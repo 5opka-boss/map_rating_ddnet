@@ -36,12 +36,25 @@ jobs:
 
       - name: Download DDNet SQLite archive
         run: |
-          curl -fSL --retry 3 --retry-delay 10 -o ddnet-stats.sqlite.zip "https://ddnet.org/stats/ddnet-stats.sqlite.zip"
-          ls -lh ddnet-stats.sqlite.zip
+          URL="https://ddnet.org/stats/ddnet.sqlite.zip"
+          if ! curl -fSL --retry 2 --retry-delay 5 -o ddnet.sqlite.zip "$URL"; then
+            echo "Прямая ссылка не сработала, ищем актуальную на https://ddnet.org/stats/ ..."
+            URL=$(python3 - <<'EOF'
+          import re, urllib.request, urllib.parse
+          html = urllib.request.urlopen("https://ddnet.org/stats/", timeout=15).read().decode("utf-8", "ignore")
+          m = re.search(r'''href=["']([^"']*sqlite[^"']*\.zip)["']''', html, re.I)
+          print(urllib.parse.urljoin("https://ddnet.org/stats/", m.group(1)) if m else "")
+          EOF
+          )
+            echo "Found URL: $URL"
+            test -n "$URL"
+            curl -fSL --retry 3 --retry-delay 10 -o ddnet.sqlite.zip "$URL"
+          fi
+          ls -lh ddnet.sqlite.zip
 
       - name: Unzip and immediately remove archive
         run: |
-          unzip -o ddnet-stats.sqlite.zip
+          unzip -o ddnet.sqlite.zip
           rm -f *.zip
           ls -lh *.sqlite*
           df -h
