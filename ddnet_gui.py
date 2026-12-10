@@ -22,9 +22,10 @@ DEFAULT_GITHUB_URL = (
 RATING_FILENAME = "maps_rating.json"
 CONFIG_FILENAME = "ddnet_planner_config.json"
 
-MANUAL_REFRESH_COOLDOWN = 60     # секунд между ручными обновлениями с GitHub
-PLAYER_CACHE_TTL = 300           # 5 минут кэш профилей в памяти сессии
-DEFAULT_TTL_HOURS = 24           # автообновление JSON раз в 24 часа
+MANUAL_REFRESH_COOLDOWN = 60
+PLAYER_CACHE_TTL = 300
+DEFAULT_TTL_HOURS = 24
+MAX_PLAYERS = 10
 
 ALL_CATEGORIES = [
     "Novice", "Moderate", "Brutal", "Insane", "Dummy",
@@ -53,9 +54,8 @@ MECHANICS_INFO = [
 ]
 MECHANIC_LABELS = dict(MECHANICS_INFO)
 
-# Пресеты сортировки: (название, (w_skill, w_time, alpha_median) или None)
 SORT_PRESETS = {
-    "Баланс: Профит (очки / скилл+время)": (1.0, 1.0, 0.6),
+    "Баланс: Профит (очки / усилия)": (1.0, 1.0, 0.6),
     "Спид-гринд (быстрее добить очки)": (0.4, 1.8, 0.5),
     "Чилл-гринд (проще, пусть и дольше)": (1.8, 0.3, 0.7),
     "Очки в час (макс. pts/час)": None,
@@ -66,6 +66,90 @@ SORT_PRESETS = {
     "Сначала новые карты (по дате релиза)": None,
     "Свой баланс (по слайдерам)": None,
 }
+
+# ==============================================================================
+# ВСПЛЫВАЮЩИЕ ПОДСКАЗКИ (TOOLTIPS)
+# ==============================================================================
+class ToolTip:
+    def __init__(self, widget, text: str, delay_ms: int = 350):
+        self.widget = widget
+        self.text = text
+        self.delay_ms = delay_ms
+        self._after_id = None
+        self._tip_window = None
+
+        widget.bind("<Enter>", self._on_enter, add="+")
+        widget.bind("<Leave>", self._on_leave, add="+")
+        widget.bind("<ButtonPress>", self._on_leave, add="+")
+
+    def _on_enter(self, _event=None):
+        self._cancel()
+        self._after_id = self.widget.after(self.delay_ms, self._show)
+
+    def _on_leave(self, _event=None):
+        self._cancel()
+        self._hide()
+
+    def _cancel(self):
+        if self._after_id is not None:
+            try:
+                self.widget.after_cancel(self._after_id)
+            except tk.TclError:
+                pass
+            self._after_id = None
+
+    def _show(self):
+        if self._tip_window or not self.text:
+            return
+        try:
+            x = self.widget.winfo_rootx() + 18
+            y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+        except tk.TclError:
+            return
+
+        tw = tk.Toplevel(self.widget)
+        tw.wm_overrideredirect(True)
+        tw.wm_attributes("-topmost", True)
+        tw.configure(bg="#3f6fa6")
+
+        inner = tk.Label(
+            tw,
+            text=self.text,
+            justify="left",
+            bg="#1b1d22",
+            fg="#f0f0f0",
+            relief="flat",
+            font=("Segoe UI", 9),
+            wraplength=310,
+            padx=9,
+            pady=6,
+        )
+        inner.pack(padx=1, pady=1)
+
+        tw.update_idletasks()
+        screen_w = tw.winfo_screenwidth()
+        screen_h = tw.winfo_screenheight()
+        w = tw.winfo_reqwidth()
+        h = tw.winfo_reqheight()
+        if x + w > screen_w - 10:
+            x = max(10, screen_w - w - 10)
+        if y + h > screen_h - 10:
+            y = max(10, self.widget.winfo_rooty() - h - 6)
+
+        tw.wm_geometry(f"+{x}+{y}")
+        self._tip_window = tw
+
+    def _hide(self):
+        if self._tip_window is not None:
+            try:
+                self._tip_window.destroy()
+            except tk.TclError:
+                pass
+            self._tip_window = None
+
+
+def attach_tip(widget, text: str):
+    ToolTip(widget, text)
 
 
 def get_app_dir() -> Path:
@@ -87,11 +171,19 @@ def get_app_dir() -> Path:
 
 def format_duration(sec: float) -> str:
     sec = max(0, int(round(sec)))
+    if sec < 60:
+        return f"{sec}с"
     h, rem = divmod(sec, 3600)
     m, _ = divmod(rem, 60)
     if h > 0:
         return f"{h}ч {m:02d}м"
     return f"{m}м"
+
+
+def format_stars(stars: int) -> str:
+    if 0 <= stars <= 5:
+        return "★" * stars + "☆" * (5 - stars)
+    return f"{stars}★"
 
 
 def format_age(seconds: float) -> str:
@@ -112,23 +204,26 @@ class DDNetPlannerApp(ctk.CTk):
         ctk.set_default_color_theme("blue")
 
         self.title("DDNet Route & Difficulty Planner")
-        self.geometry("1380x850")
-        self.minsize(1140, 700)
+        self.geometry("1400x860")
+        self.minsize(960, 600)
 
         self.app_dir = get_app_dir()
         self.rating_path = self.app_dir / RATING_FILENAME
         self.config_path = self.app_dir / CONFIG_FILENAME
 
         self.all_maps: list[dict] = []
+        self.has_trio_field: bool = False
         self.player_cache: dict[str, tuple[float, int, set[str]]] = {}
         self.last_manual_refresh: float = 0.0
         self.last_route_maps: list[dict] = []
+        self.route_map_names: set[str] = set()
         self.displayed_rows: list[dict] = []
         self.col_sort_reverse: dict[str, bool] = {}
         self.is_busy: bool = False
         self._reapply_job = None
         self._updating_sliders = False
 
+        self.player_rows: list[dict] = []
         self.config_data = self._load_config()
 
         self._build_ui()
@@ -140,10 +235,7 @@ class DDNetPlannerApp(ctk.CTk):
     # ------------------------------------------------------------------
     def _load_config(self) -> dict:
         default = {
-            "nick1": "",
-            "nick2": "",
-            "target1": "10000",
-            "target2": "",
+            "players": [{"nick": "", "target": "10000"}],
             "github_url": DEFAULT_GITHUB_URL,
             "ttl_hours": DEFAULT_TTL_HOURS,
         }
@@ -151,16 +243,27 @@ class DDNetPlannerApp(ctk.CTk):
             try:
                 with open(self.config_path, "r", encoding="utf-8") as f:
                     loaded = json.load(f)
+                # Миграция со старого формата nick1/nick2
+                if "players" not in loaded and ("nick1" in loaded or "nick2" in loaded):
+                    plist = [{"nick": loaded.get("nick1", ""), "target": loaded.get("target1", "10000")}]
+                    if loaded.get("nick2", "").strip():
+                        plist.append({"nick": loaded.get("nick2", ""), "target": loaded.get("target2", "")})
+                    loaded["players"] = plist
                 default.update(loaded)
             except Exception:
                 pass
+        if not default.get("players"):
+            default["players"] = [{"nick": "", "target": "10000"}]
         return default
 
     def _save_config(self):
-        self.config_data["nick1"] = self.nick1_var.get().strip()
-        self.config_data["nick2"] = self.nick2_var.get().strip()
-        self.config_data["target1"] = self.target1_var.get().strip()
-        self.config_data["target2"] = self.target2_var.get().strip()
+        players_saved = []
+        for row in self.player_rows:
+            players_saved.append({
+                "nick": row["nick_var"].get().strip(),
+                "target": row["target_var"].get().strip(),
+            })
+        self.config_data["players"] = players_saved
         try:
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(self.config_data, f, ensure_ascii=False, indent=2)
@@ -175,160 +278,247 @@ class DDNetPlannerApp(ctk.CTk):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        # === ЛЕВАЯ ПАНЕЛЬ ===
-        sidebar = ctk.CTkFrame(self, width=380, corner_radius=0)
+        # === ЛЕВАЯ ПАНЕЛЬ (прокручиваемая + закреплённый низ) ===
+        sidebar = ctk.CTkFrame(self, width=410, corner_radius=0)
         sidebar.grid(row=0, column=0, sticky="nsew", padx=(0, 2), pady=0)
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(2, weight=1)
+        sidebar.grid_rowconfigure(0, weight=1)
+        sidebar.grid_rowconfigure(1, weight=0)
         sidebar.grid_columnconfigure(0, weight=1)
 
-        # 1. Игроки и цели
-        players_frame = ctk.CTkFrame(sidebar)
-        players_frame.grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 8))
-        players_frame.grid_columnconfigure(0, weight=3)
-        players_frame.grid_columnconfigure(1, weight=2)
+        self.scroll_panel = ctk.CTkScrollableFrame(sidebar, fg_color="transparent")
+        self.scroll_panel.grid(row=0, column=0, sticky="nsew", padx=6, pady=(6, 0))
+        self.scroll_panel.grid_columnconfigure(0, weight=1)
 
-        ctk.CTkLabel(
-            players_frame, text="Игроки и цели (pts)", font=ctk.CTkFont(size=14, weight="bold")
-        ).grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(8, 4))
+        # 1. Блок игроков (1..10)
+        players_box = ctk.CTkFrame(self.scroll_panel)
+        players_box.grid(row=0, column=0, sticky="ew", padx=6, pady=(4, 8))
+        players_box.grid_columnconfigure(0, weight=1)
 
-        self.nick1_var = tk.StringVar(value=self.config_data["nick1"])
-        self.target1_var = tk.StringVar(value=self.config_data["target1"])
-        self.nick2_var = tk.StringVar(value=self.config_data["nick2"])
-        self.target2_var = tk.StringVar(value=self.config_data["target2"])
-
-        ctk.CTkLabel(players_frame, text="Мой ник:").grid(row=1, column=0, sticky="w", padx=(10, 4))
-        ctk.CTkLabel(players_frame, text="Моя цель:").grid(row=1, column=1, sticky="w", padx=(4, 10))
-
-        ctk.CTkEntry(players_frame, textvariable=self.nick1_var, placeholder_text="Ник в DDNet").grid(
-            row=2, column=0, sticky="ew", padx=(10, 4), pady=(0, 6)
+        p_header = ctk.CTkFrame(players_box, fg_color="transparent")
+        p_header.grid(row=0, column=0, sticky="ew", padx=10, pady=(8, 4))
+        p_lbl = ctk.CTkLabel(
+            p_header, text="Игроки и цели (?)", font=ctk.CTkFont(size=14, weight="bold")
         )
-        ctk.CTkEntry(players_frame, textvariable=self.target1_var, placeholder_text="10000").grid(
-            row=2, column=1, sticky="ew", padx=(4, 10), pady=(0, 6)
+        p_lbl.pack(side="left")
+        attach_tip(
+            p_lbl,
+            "Можно указать от 1 до 10 игроков.\n"
+            "• Поле «Цель» можно оставить пустым для друга, если поинты нужны только тебе.\n"
+            "• Карты будут подобраны так, чтобы они подходили всей компании сразу.",
         )
 
-        ctk.CTkLabel(players_frame, text="Друг / дамми (необяз.):").grid(row=3, column=0, sticky="w", padx=(10, 4))
-        ctk.CTkLabel(players_frame, text="Цель друга:").grid(row=3, column=1, sticky="w", padx=(4, 10))
-
-        ctk.CTkEntry(players_frame, textvariable=self.nick2_var, placeholder_text="Пусто = соло").grid(
-            row=4, column=0, sticky="ew", padx=(10, 4), pady=(0, 10)
+        self.add_player_btn = ctk.CTkButton(
+            p_header, text="+ Друг", width=72, height=24, command=lambda: self._add_player_row("", "")
         )
-        ctk.CTkEntry(players_frame, textvariable=self.target2_var, placeholder_text="Пусто = не ему").grid(
-            row=4, column=1, sticky="ew", padx=(4, 10), pady=(0, 10)
+        self.add_player_btn.pack(side="right")
+        attach_tip(self.add_player_btn, "Добавить ещё одного игрока (максимум 10).")
+
+        self.players_list_frame = ctk.CTkFrame(players_box, fg_color="transparent")
+        self.players_list_frame.grid(row=1, column=0, sticky="ew", padx=8, pady=(0, 4))
+        self.players_list_frame.grid_columnconfigure(0, weight=3)
+        self.players_list_frame.grid_columnconfigure(1, weight=2)
+        self.players_list_frame.grid_columnconfigure(2, weight=0)
+
+        ctk.CTkLabel(self.players_list_frame, text="Ник DDNet", font=ctk.CTkFont(size=11), text_color="gray75").grid(
+            row=0, column=0, sticky="w", padx=(2, 4)
+        )
+        ctk.CTkLabel(self.players_list_frame, text="Цель (pts)", font=ctk.CTkFont(size=11), text_color="gray75").grid(
+            row=0, column=1, sticky="w", padx=(4, 4)
         )
 
-        # 2. Сортировка, слайдеры и лимиты
-        opts_frame = ctk.CTkFrame(sidebar)
-        opts_frame.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 8))
+        for p_item in self.config_data.get("players", [])[:MAX_PLAYERS]:
+            self._add_player_row(p_item.get("nick", ""), p_item.get("target", ""))
+
+        self.include_no_target_done_var = tk.BooleanVar(value=True)
+        chk_no_tgt = ctk.CTkCheckBox(
+            players_box,
+            text="Учитывать пройденное у друзей без цели",
+            variable=self.include_no_target_done_var,
+            font=ctk.CTkFont(size=12),
+            command=self._schedule_reapply,
+        )
+        chk_no_tgt.grid(row=2, column=0, sticky="w", padx=10, pady=(2, 8))
+        attach_tip(
+            chk_no_tgt,
+            "Если включено — исключаются карты, которые уже прошёл любой из добавленных игроков.\n"
+            "Если выключено — не учитываются пройденные карты тех, у кого поле «Цель» пустое.",
+        )
+
+        # 2. Настройки сортировки и фильтры времени/коопа
+        opts_frame = ctk.CTkFrame(self.scroll_panel)
+        opts_frame.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 8))
         opts_frame.grid_columnconfigure(1, weight=1)
 
-        ctk.CTkLabel(
-            opts_frame, text="Режим сортировки:", font=ctk.CTkFont(size=12, weight="bold")
-        ).grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(8, 4))
+        s_hdr = ctk.CTkLabel(
+            opts_frame, text="Как подбирать маршрут (?)", font=ctk.CTkFont(size=13, weight="bold")
+        )
+        s_hdr.grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(8, 4))
+        attach_tip(
+            s_hdr,
+            "Режим определяет порядок карт в списке:\n"
+            "• Баланс: максимум поинтов за единицу сложности и времени.\n"
+            "• Спид-гринд: упор на самые быстрые карты.\n"
+            "• Чилл-гринд: упор на самые лёгкие карты.\n"
+            "• Очки в час: сколько поинтов в среднем приносит карта в час.",
+        )
 
-        self.sort_var = tk.StringVar(value="Баланс: Профит (очки / скилл+время)")
+        self.sort_var = tk.StringVar(value="Баланс: Профит (очки / усилия)")
         self.sort_menu = ctk.CTkOptionMenu(
             opts_frame,
             variable=self.sort_var,
             values=list(SORT_PRESETS.keys()),
             command=self._on_sort_preset_changed,
         )
-        self.sort_menu.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=(0, 6))
+        self.sort_menu.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=(0, 8))
 
-        # Слайдеры весов
         self.w_skill_var = tk.DoubleVar(value=1.0)
         self.w_time_var = tk.DoubleVar(value=1.0)
         self.alpha_var = tk.DoubleVar(value=0.6)
 
-        self.w_skill_lbl = ctk.CTkLabel(opts_frame, text="Вес скилла: 1.0", font=ctk.CTkFont(size=11))
+        self.w_skill_lbl = ctk.CTkLabel(opts_frame, text="Важность лёгкости: 1.0 (?)", font=ctk.CTkFont(size=11))
         self.w_skill_lbl.grid(row=2, column=0, sticky="w", padx=10)
+        attach_tip(
+            self.w_skill_lbl,
+            "Насколько сильно при сортировке избегать сложных карт.\n"
+            "0.0 = сложность не важна.\n"
+            "2.0 = приоритет максимально простым по скиллу картам.",
+        )
         ctk.CTkSlider(
             opts_frame, from_=0.0, to=2.0, number_of_steps=20, variable=self.w_skill_var,
             command=lambda v: self._on_weight_slider("skill", v),
         ).grid(row=2, column=1, sticky="ew", padx=(4, 10), pady=2)
 
-        self.w_time_lbl = ctk.CTkLabel(opts_frame, text="Вес времени: 1.0", font=ctk.CTkFont(size=11))
+        self.w_time_lbl = ctk.CTkLabel(opts_frame, text="Важность скорости: 1.0 (?)", font=ctk.CTkFont(size=11))
         self.w_time_lbl.grid(row=3, column=0, sticky="w", padx=10)
+        attach_tip(
+            self.w_time_lbl,
+            "Насколько сильно избегать долгих карт.\n"
+            "0.0 = длительность карты не важна.\n"
+            "2.0 = приоритет коротким картам (быстрый гринд за вечер).",
+        )
         ctk.CTkSlider(
             opts_frame, from_=0.0, to=2.0, number_of_steps=20, variable=self.w_time_var,
             command=lambda v: self._on_weight_slider("time", v),
         ).grid(row=3, column=1, sticky="ew", padx=(4, 10), pady=2)
 
-        self.alpha_lbl = ctk.CTkLabel(opts_frame, text="Порог↔Медиана: 60%", font=ctk.CTkFont(size=11))
+        self.alpha_lbl = ctk.CTkLabel(opts_frame, text="Ориентир скилла: 60% (?)", font=ctk.CTkFont(size=11))
         self.alpha_lbl.grid(row=4, column=0, sticky="w", padx=10)
+        attach_tip(
+            self.alpha_lbl,
+            "Какой показатель сложности важнее в расчётах:\n"
+            "• 0% = только «Порог входа» (минимум pts, с которым карту начинают проходить).\n"
+            "• 100% = только «Медиана» (типичный уровень игрока, уверенно проходящего карту).\n"
+            "• 60% (по умолчанию) = 40% порога + 60% медианы: баланс между «реально пройти» и «без лишней боли».",
+        )
         ctk.CTkSlider(
             opts_frame, from_=0.0, to=1.0, number_of_steps=10, variable=self.alpha_var,
             command=lambda v: self._on_weight_slider("alpha", v),
         ).grid(row=4, column=1, sticky="ew", padx=(4, 10), pady=2)
 
-        # Мин Дуо % и Макс время
-        self.duo_label = ctk.CTkLabel(opts_frame, text="Мин. Дуо %: 0%", font=ctk.CTkFont(size=11))
+        # Кооп фильтры (Дуо % и Трио+ %)
+        self.duo_label = ctk.CTkLabel(opts_frame, text="Мин. вдвоём (Дуо): 0% (?)", font=ctk.CTkFont(size=11))
         self.duo_label.grid(row=5, column=0, sticky="w", padx=10, pady=(4, 0))
+        attach_tip(
+            self.duo_label,
+            "Минимальный % командных финишей ровно вдвоём (из таблицы teamrace).\n"
+            "Удобно, если идёте строго вдвоём или с дамми.\n"
+            "У Solo и Race карт значение всегда 0%.",
+        )
         self.duo_var = tk.DoubleVar(value=0.0)
         ctk.CTkSlider(
             opts_frame, from_=0, to=100, number_of_steps=20, variable=self.duo_var,
             command=self._on_duo_slider,
         ).grid(row=5, column=1, sticky="ew", padx=(4, 10), pady=(4, 2))
 
+        self.trio_label = ctk.CTkLabel(opts_frame, text="Мин. втроём+ (Трио): 0% (?)", font=ctk.CTkFont(size=11))
+        self.trio_label.grid(row=6, column=0, sticky="w", padx=10, pady=(2, 0))
+        attach_tip(
+            self.trio_label,
+            "Минимальный % командных финишей составом от 3 и более игроков.\n"
+            "Помогает искать карты для компании 3+ человек (требуется обновлённый maps_rating.json).",
+        )
+        self.trio_var = tk.DoubleVar(value=0.0)
+        ctk.CTkSlider(
+            opts_frame, from_=0, to=100, number_of_steps=20, variable=self.trio_var,
+            command=self._on_trio_slider,
+        ).grid(row=6, column=1, sticky="ew", padx=(4, 10), pady=(2, 2))
+
         max_time_row = ctk.CTkFrame(opts_frame, fg_color="transparent")
-        max_time_row.grid(row=6, column=0, columnspan=2, sticky="ew", padx=10, pady=(2, 2))
-        ctk.CTkLabel(max_time_row, text="Макс. время карты (мин):", font=ctk.CTkFont(size=11)).pack(side="left")
+        max_time_row.grid(row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=(4, 2))
+        mt_lbl = ctk.CTkLabel(max_time_row, text="Макс. время карты (мин) (?):", font=ctk.CTkFont(size=11))
+        mt_lbl.pack(side="left")
+        attach_tip(mt_lbl, "Скрыть карты, у которых медианное время прохождения дольше указанного (в минутах).")
         self.max_time_var = tk.StringVar(value="")
-        ctk.CTkEntry(
-            max_time_row, textvariable=self.max_time_var, width=70, height=24, placeholder_text="без лим."
-        ).pack(side="right")
+        mt_entry = ctk.CTkEntry(
+            max_time_row, textvariable=self.max_time_var, width=72, height=24, placeholder_text="без лим."
+        )
+        mt_entry.pack(side="right")
+        mt_entry.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
 
         self.hide_zero_var = tk.BooleanVar(value=True)
-        ctk.CTkCheckBox(
+        chk_zero = ctk.CTkCheckBox(
             opts_frame, text="Скрыть карты на 0 pts (Fun)", variable=self.hide_zero_var,
             command=self._schedule_reapply,
-        ).grid(row=7, column=0, columnspan=2, sticky="w", padx=10, pady=2)
+        )
+        chk_zero.grid(row=8, column=0, columnspan=2, sticky="w", padx=10, pady=2)
+        attach_tip(chk_zero, "Исключить карты, за которые не дают рейтинговые очки.")
 
         self.auto_exclude_solo_var = tk.BooleanVar(value=True)
-        ctk.CTkCheckBox(
-            opts_frame, text="Авто-исключать Solo в коопе (2 игрока)", variable=self.auto_exclude_solo_var,
+        chk_solo = ctk.CTkCheckBox(
+            opts_frame, text="Авто-исключать Solo, если игроков >= 2", variable=self.auto_exclude_solo_var,
             command=self._schedule_reapply,
-        ).grid(row=8, column=0, columnspan=2, sticky="w", padx=10, pady=(2, 8))
+        )
+        chk_solo.grid(row=9, column=0, columnspan=2, sticky="w", padx=10, pady=(2, 8))
+        attach_tip(chk_solo, "При поиске маршрута для 2+ друзей автоматически убирает категорию Solo.")
 
-        # 3. Вкладки Категории / Механики
-        tabs = ctk.CTkTabview(sidebar)
-        tabs.grid(row=2, column=0, sticky="nsew", padx=12, pady=(0, 8))
+        # 3. Вкладки Категории / Механики (фиксированная высота внутри скролл-панели)
+        tabs = ctk.CTkTabview(self.scroll_panel, height=290)
+        tabs.grid(row=2, column=0, sticky="ew", padx=6, pady=(0, 8))
         tab_cats = tabs.add("Категории")
         tab_mechs = tabs.add("Механики")
 
         # --- Вкладка Категории ---
         cat_btn_row = ctk.CTkFrame(tab_cats, fg_color="transparent")
         cat_btn_row.pack(fill="x", pady=(0, 6))
-        ctk.CTkButton(cat_btn_row, text="Все", width=70, height=26, command=self._select_all_cats).pack(
+        ctk.CTkButton(cat_btn_row, text="Все", width=65, height=25, command=self._select_all_cats).pack(
             side="left", padx=(0, 4)
         )
-        ctk.CTkButton(cat_btn_row, text="Без тяжёлых", width=110, height=26, command=self._select_chill_cats).pack(
+        ctk.CTkButton(cat_btn_row, text="Без тяжёлых", width=110, height=25, command=self._select_chill_cats).pack(
             side="left", padx=4
         )
-        ctk.CTkButton(cat_btn_row, text="Сброс", width=70, height=26, command=self._clear_all_cats).pack(
+        ctk.CTkButton(cat_btn_row, text="Сброс", width=65, height=25, command=self._clear_all_cats).pack(
             side="right"
         )
 
-        cat_scroll = ctk.CTkScrollableFrame(tab_cats)
-        cat_scroll.pack(fill="both", expand=True)
+        cat_grid = ctk.CTkFrame(tab_cats, fg_color="transparent")
+        cat_grid.pack(fill="both", expand=True)
 
         self.cat_vars: dict[str, tk.BooleanVar] = {}
         for i, cat in enumerate(ALL_CATEGORIES):
             var = tk.BooleanVar(value=(cat != "Fun"))
             self.cat_vars[cat] = var
             ctk.CTkCheckBox(
-                cat_scroll, text=cat, variable=var, command=self._schedule_reapply
+                cat_grid, text=cat, variable=var, command=self._schedule_reapply
             ).grid(row=i // 2, column=i % 2, sticky="w", padx=6, pady=3)
 
         # --- Вкладка Механики ---
         mech_top = ctk.CTkFrame(tab_mechs, fg_color="transparent")
         mech_top.pack(fill="x", pady=(0, 6))
-        ctk.CTkLabel(
-            mech_top, text="• не важно   |   + нужна   |   − без неё", font=ctk.CTkFont(size=11)
-        ).pack(side="left")
-        ctk.CTkButton(mech_top, text="Сброс", width=65, height=24, command=self._reset_mechs).pack(side="right")
+        mech_hint = ctk.CTkLabel(
+            mech_top, text="• не важно  |  + нужна  |  − без неё (?)", font=ctk.CTkFont(size=11)
+        )
+        mech_hint.pack(side="left")
+        attach_tip(
+            mech_hint,
+            "Фильтр по тайлам/оружию внутри самой карты (из mapinfo):\n"
+            "• не важно\n"
+            "+ на карте обязательно должна быть эта механика\n"
+            "− скрыть карты с этой механикой",
+        )
+        ctk.CTkButton(mech_top, text="Сброс", width=60, height=24, command=self._reset_mechs).pack(side="right")
 
-        mech_scroll = ctk.CTkScrollableFrame(tab_mechs)
+        mech_scroll = ctk.CTkScrollableFrame(tab_mechs, height=200)
         mech_scroll.pack(fill="both", expand=True)
         mech_scroll.grid_columnconfigure(0, weight=1)
 
@@ -342,9 +532,9 @@ class DDNetPlannerApp(ctk.CTk):
                 command=lambda _v: self._schedule_reapply(),
             ).grid(row=idx, column=1, sticky="e", padx=4, pady=3)
 
-        # 4. Кнопки действий внизу сайдбара
+        # 4. Закреплённый низ сайдбара
         actions_frame = ctk.CTkFrame(sidebar, fg_color="transparent")
-        actions_frame.grid(row=3, column=0, sticky="ew", padx=12, pady=(0, 12))
+        actions_frame.grid(row=1, column=0, sticky="ew", padx=12, pady=(8, 12))
         actions_frame.grid_columnconfigure(0, weight=1)
 
         self.search_btn = ctk.CTkButton(
@@ -355,6 +545,7 @@ class DDNetPlannerApp(ctk.CTk):
             command=self.on_search_clicked,
         )
         self.search_btn.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        attach_tip(self.search_btn, "Загрузить профили игроков с ddnet.org и построить оптимальный маршрут.")
 
         db_row = ctk.CTkFrame(actions_frame, fg_color="transparent")
         db_row.grid(row=1, column=0, sticky="ew")
@@ -369,8 +560,9 @@ class DDNetPlannerApp(ctk.CTk):
             command=self.on_manual_refresh_clicked,
         )
         self.refresh_btn.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        attach_tip(self.refresh_btn, "Скачать свежий maps_rating.json с GitHub (кулдаун 60 сек).")
 
-        ctk.CTkButton(
+        cfg_btn = ctk.CTkButton(
             db_row,
             text="⚙",
             width=34,
@@ -378,7 +570,9 @@ class DDNetPlannerApp(ctk.CTk):
             fg_color="#3b3b3b",
             hover_color="#4f4f4f",
             command=self._open_settings_dialog,
-        ).grid(row=0, column=1)
+        )
+        cfg_btn.grid(row=0, column=1)
+        attach_tip(cfg_btn, "Настройки ссылки на GitHub и срока жизни локального кэша (TTL).")
 
         self.cache_status_lbl = ctk.CTkLabel(
             actions_frame, text="База карт: загрузка...", font=ctk.CTkFont(size=11), text_color="gray70"
@@ -398,15 +592,16 @@ class DDNetPlannerApp(ctk.CTk):
 
         self.players_summary_lbl = ctk.CTkLabel(
             summary_frame,
-            text="Введи ник(и) слева и нажми «Подобрать маршрут».",
+            text="Добавь игроков слева и нажми «Подобрать маршрут».",
             font=ctk.CTkFont(size=13, weight="bold"),
             anchor="w",
+            justify="left",
         )
         self.players_summary_lbl.grid(row=0, column=0, sticky="ew", padx=12, pady=(8, 2))
 
         self.route_summary_lbl = ctk.CTkLabel(
             summary_frame,
-            text="Двойной клик по карте копирует название. Клик по заголовку колонки сортирует таблицу.",
+            text="Двойной клик по карте копирует название • ПКМ открывает меню • Клик по заголовку сортирует таблицу.",
             font=ctk.CTkFont(size=12),
             text_color="gray75",
             anchor="w",
@@ -414,12 +609,17 @@ class DDNetPlannerApp(ctk.CTk):
         self.route_summary_lbl.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 8))
 
         self.show_all_var = tk.BooleanVar(value=False)
-        ctk.CTkCheckBox(
+        chk_all = ctk.CTkCheckBox(
             summary_frame,
-            text="Показать все подходящие (не только до цели)",
+            text="Показать все подходящие\n(не только до цели)",
             variable=self.show_all_var,
             command=self._schedule_reapply,
-        ).grid(row=0, column=1, rowspan=2, padx=12, pady=8)
+        )
+        chk_all.grid(row=0, column=1, rowspan=2, padx=12, pady=8)
+        attach_tip(
+            chk_all,
+            "Если включено — покажет и запасные карты сверх цели (они будут слегка затемнены).",
+        )
 
         # Таблица результатов
         table_container = ctk.CTkFrame(main_area)
@@ -431,10 +631,10 @@ class DDNetPlannerApp(ctk.CTk):
         style.theme_use("clam")
         style.configure(
             "DDNet.Treeview",
-            background="#242424",
-            foreground="#e6e6e6",
-            fieldbackground="#242424",
-            rowheight=26,
+            background="#232323",
+            foreground="#eaeaea",
+            fieldbackground="#232323",
+            rowheight=28,
             borderwidth=0,
             font=("Segoe UI", 10),
         )
@@ -443,57 +643,136 @@ class DDNetPlannerApp(ctk.CTk):
             background="#1f538d",
             foreground="#ffffff",
             relief="flat",
+            padding=(4, 6),
             font=("Segoe UI", 10, "bold"),
         )
-        style.map("DDNet.Treeview", background=[("selected", "#144870")])
+        style.map("DDNet.Treeview.Heading", background=[("active", "#2a69b0")])
+        style.map("DDNet.Treeview", background=[("selected", "#194f82")])
 
         columns = (
             "num", "map", "category", "stars", "points",
-            "entry", "median", "time", "duo", "released", "mechanics"
+            "entry", "median", "time", "duo", "trio", "released", "mechanics"
         )
         self.tree = ttk.Treeview(
             table_container, columns=columns, show="headings", style="DDNet.Treeview", selectmode="browse"
         )
 
         headings = [
-            ("num", "№", 42, "center"),
-            ("map", "Карта", 195, "w"),
-            ("category", "Категория", 100, "center"),
-            ("stars", "★", 36, "center"),
-            ("points", "+Очки", 58, "center"),
-            ("entry", "Порог входа", 92, "center"),
-            ("median", "Медиана", 85, "center"),
-            ("time", "Время (мед.)", 90, "center"),
-            ("duo", "Дуо %", 60, "center"),
-            ("released", "Релиз", 82, "center"),
-            ("mechanics", "Механики", 210, "w"),
+            ("num", "№", 42, "center", False),
+            ("map", "Карта", 195, "w", True),
+            ("category", "Категория", 96, "center", False),
+            ("stars", "Сложность", 82, "center", False),
+            ("points", "+Очки", 60, "center", False),
+            ("entry", "Порог входа", 92, "center", False),
+            ("median", "Медиана", 80, "center", False),
+            ("time", "Время", 74, "center", False),
+            ("duo", "Дуо %", 58, "center", False),
+            ("trio", "Трио+ %", 64, "center", False),
+            ("released", "Релиз", 82, "center", False),
+            ("mechanics", "Механики", 210, "w", True),
         ]
-        for col, title, width, anchor in headings:
+        for col, title, width, anchor, stretch in headings:
             self.tree.heading(col, text=title, command=lambda c=col: self._sort_table_by_column(c))
-            self.tree.column(col, width=width, minwidth=36, anchor=anchor)
+            self.tree.column(col, width=width, minwidth=40, anchor=anchor, stretch=stretch)
+
+        self.tree.tag_configure("odd", background="#232323", foreground="#eaeaea")
+        self.tree.tag_configure("even", background="#2b2d33", foreground="#eaeaea")
+        self.tree.tag_configure("extra", background="#1d1e22", foreground="#8b909a")
 
         vsb = ttk.Scrollbar(table_container, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=vsb.set)
-        self.tree.grid(row=0, column=0, sticky="nsew", padx=(4, 0), pady=4)
-        vsb.grid(row=0, column=1, sticky="ns", pady=4, padx=(0, 4))
+        hsb = ttk.Scrollbar(table_container, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self.tree.grid(row=0, column=0, sticky="nsew", padx=(4, 0), pady=(4, 0))
+        vsb.grid(row=0, column=1, sticky="ns", pady=(4, 0), padx=(0, 4))
+        hsb.grid(row=1, column=0, sticky="ew", padx=(4, 0), pady=(0, 4))
 
         self.tree.bind("<Double-1>", self._on_tree_double_click)
+        self.tree.bind("<Button-3>", self._on_tree_right_click)
+
+        self.context_menu = tk.Menu(self, tearoff=0, bg="#242424", fg="#f0f0f0", activebackground="#1f538d")
+        self.context_menu.add_command(label="Копировать название карты", command=self._copy_selected_map)
+        self.context_menu.add_command(label="Открыть карту на ddnet.org", command=self._open_selected_on_web)
 
         # Нижняя панель кнопок + статус
         bottom_bar = ctk.CTkFrame(main_area, fg_color="transparent")
         bottom_bar.grid(row=2, column=0, sticky="ew", pady=(8, 0))
-        bottom_bar.grid_columnconfigure(2, weight=1)
+        bottom_bar.grid_columnconfigure(3, weight=1)
 
         ctk.CTkButton(
-            bottom_bar, text="Открыть на ddnet.org", width=165, height=30, command=self._open_selected_on_web
+            bottom_bar, text="Копировать карту", width=140, height=30, command=self._copy_selected_map
         ).grid(row=0, column=0, padx=(0, 8))
 
         ctk.CTkButton(
-            bottom_bar, text="Экспорт маршрута (.txt)", width=170, height=30, command=self._export_route
-        ).grid(row=0, column=1, padx=(0, 12))
+            bottom_bar, text="Открыть на ddnet.org", width=155, height=30, command=self._open_selected_on_web
+        ).grid(row=0, column=1, padx=(0, 8))
+
+        ctk.CTkButton(
+            bottom_bar, text="Экспорт (.txt)", width=125, height=30, command=self._export_route
+        ).grid(row=0, column=2, padx=(0, 12))
 
         self.status_lbl = ctk.CTkLabel(bottom_bar, text="Готово.", anchor="e", text_color="gray75")
-        self.status_lbl.grid(row=0, column=2, sticky="ew")
+        self.status_lbl.grid(row=0, column=3, sticky="ew")
+
+    # ------------------------------------------------------------------
+    # Управление динамическим списком игроков (1..10)
+    # ------------------------------------------------------------------
+    def _add_player_row(self, nick: str = "", target: str = ""):
+        if len(self.player_rows) >= MAX_PLAYERS:
+            return
+        idx = len(self.player_rows) + 1
+        nick_var = tk.StringVar(value=nick)
+        target_var = tk.StringVar(value=target)
+
+        nick_entry = ctk.CTkEntry(
+            self.players_list_frame, textvariable=nick_var, height=26,
+            placeholder_text="Твой ник" if idx == 1 else f"Друг #{idx - 1}",
+        )
+        target_entry = ctk.CTkEntry(
+            self.players_list_frame, textvariable=target_var, height=26,
+            placeholder_text="10000" if idx == 1 else "необяз.",
+        )
+
+        row_data = {
+            "nick_var": nick_var,
+            "target_var": target_var,
+            "nick_entry": nick_entry,
+            "target_entry": target_entry,
+            "remove_btn": None,
+        }
+
+        if idx > 1:
+            rem_btn = ctk.CTkButton(
+                self.players_list_frame, text="✕", width=26, height=26,
+                fg_color="#4a2c2c", hover_color="#6e3636",
+                command=lambda r=row_data: self._remove_player_row(r),
+            )
+            row_data["remove_btn"] = rem_btn
+
+        self.player_rows.append(row_data)
+        self._relayout_player_rows()
+
+    def _remove_player_row(self, row_data: dict):
+        if len(self.player_rows) <= 1:
+            return
+        row_data["nick_entry"].destroy()
+        row_data["target_entry"].destroy()
+        if row_data["remove_btn"] is not None:
+            row_data["remove_btn"].destroy()
+        self.player_rows.remove(row_data)
+        self._relayout_player_rows()
+        self._schedule_reapply()
+
+    def _relayout_player_rows(self):
+        for i, row_data in enumerate(self.player_rows, start=1):
+            row_data["nick_entry"].grid(row=i, column=0, sticky="ew", padx=(0, 4), pady=2)
+            row_data["target_entry"].grid(row=i, column=1, sticky="ew", padx=(4, 4), pady=2)
+            if row_data["remove_btn"] is not None:
+                row_data["remove_btn"].grid(row=i, column=2, padx=(2, 0), pady=2)
+
+        if len(self.player_rows) >= MAX_PLAYERS:
+            self.add_player_btn.configure(state="disabled", text="Макс. 10")
+        else:
+            self.add_player_btn.configure(state="normal", text=f"+ Друг ({len(self.player_rows)}/{MAX_PLAYERS})")
 
     # ------------------------------------------------------------------
     # Обработчики пресетов и слайдеров
@@ -518,13 +797,21 @@ class DDNetPlannerApp(ctk.CTk):
         self._schedule_reapply()
 
     def _on_duo_slider(self, val: float):
-        self.duo_label.configure(text=f"Мин. Дуо %: {int(val)}%")
+        self.duo_label.configure(text=f"Мин. вдвоём (Дуо): {int(val)}% (?)")
+        self._schedule_reapply()
+
+    def _on_trio_slider(self, val: float):
+        self.trio_label.configure(text=f"Мин. втроём+ (Трио): {int(val)}% (?)")
+        if val > 0 and self.all_maps and not self.has_trio_field:
+            self.status_lbl.configure(
+                text="В текущей базе карт ещё нет trio_percent — обнови её после прогона нового analyze.py."
+            )
         self._schedule_reapply()
 
     def _refresh_slider_labels(self):
-        self.w_skill_lbl.configure(text=f"Вес скилла: {self.w_skill_var.get():.1f}")
-        self.w_time_lbl.configure(text=f"Вес времени: {self.w_time_var.get():.1f}")
-        self.alpha_lbl.configure(text=f"Порог↔Медиана: {int(round(self.alpha_var.get() * 100))}%")
+        self.w_skill_lbl.configure(text=f"Важность лёгкости: {self.w_skill_var.get():.1f} (?)")
+        self.w_time_lbl.configure(text=f"Важность скорости: {self.w_time_var.get():.1f} (?)")
+        self.alpha_lbl.configure(text=f"Ориентир скилла: {int(round(self.alpha_var.get() * 100))}% (?)")
 
     def _schedule_reapply(self):
         if self._reapply_job is not None:
@@ -567,6 +854,11 @@ class DDNetPlannerApp(ctk.CTk):
             text=f"База: {len(self.all_maps)} карт | обновлена {format_age(age)}"
         )
 
+    def _set_loaded_maps(self, data: list[dict]):
+        self.all_maps = data
+        self.has_trio_field = bool(data and "trio_percent" in data[0])
+        self._update_cache_label()
+
     def _load_rating_from_disk(self) -> bool:
         if not self.rating_path.exists():
             return False
@@ -574,8 +866,7 @@ class DDNetPlannerApp(ctk.CTk):
             with open(self.rating_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, list) and data:
-                self.all_maps = data
-                self._update_cache_label()
+                self._set_loaded_maps(data)
                 return True
         except Exception as e:
             self.status_lbl.configure(text=f"Ошибка чтения локальной базы: {e}")
@@ -598,9 +889,7 @@ class DDNetPlannerApp(ctk.CTk):
             self.status_lbl.configure(text="Автообновление базы карт с GitHub...")
             threading.Thread(target=self._download_rating_worker, args=(url, False), daemon=True).start()
         elif not loaded:
-            self.status_lbl.configure(
-                text="Локальный maps_rating.json не найден. Укажи URL GitHub в ⚙."
-            )
+            self.status_lbl.configure(text="Локальный maps_rating.json не найден. Укажи URL GitHub в ⚙.")
 
     def on_manual_refresh_clicked(self):
         elapsed = time.time() - self.last_manual_refresh
@@ -638,8 +927,7 @@ class DDNetPlannerApp(ctk.CTk):
             self.after(0, lambda err=str(e): self._on_rating_download_error(err, manual))
 
     def _on_rating_downloaded(self, parsed: list[dict], manual: bool):
-        self.all_maps = parsed
-        self._update_cache_label()
+        self._set_loaded_maps(parsed)
         self.status_lbl.configure(text=f"База карт успешно обновлена ({len(parsed)} карт).")
         if manual:
             self._reapply_if_cached()
@@ -731,14 +1019,26 @@ class DDNetPlannerApp(ctk.CTk):
     # ------------------------------------------------------------------
     # Подбор и сортировка маршрута
     # ------------------------------------------------------------------
-    def _parse_optional_int(self, val: str, field_name: str):
-        val = val.strip()
-        if not val:
-            return None
-        try:
-            return int(val)
-        except ValueError:
-            raise ValueError(f"Поле «{field_name}» должно быть целым числом или пустым.")
+    def _collect_players_input(self) -> list[tuple[str, int | None]]:
+        players = []
+        seen = set()
+        for row in self.player_rows:
+            nick = row["nick_var"].get().strip()
+            t_str = row["target_var"].get().strip()
+            if not nick:
+                continue
+            if nick in seen:
+                continue
+            seen.add(nick)
+            if not t_str:
+                target = None
+            else:
+                try:
+                    target = int(t_str)
+                except ValueError:
+                    raise ValueError(f"Цель для игрока '{nick}' должна быть целым числом или пустой.")
+            players.append((nick, target))
+        return players
 
     def on_search_clicked(self):
         if self.is_busy:
@@ -747,49 +1047,42 @@ class DDNetPlannerApp(ctk.CTk):
             messagebox.showwarning("Нет базы карт", "Файл maps_rating.json ещё не загружен.")
             return
 
-        nick1 = self.nick1_var.get().strip()
-        nick2 = self.nick2_var.get().strip()
-        if not nick1:
-            messagebox.showwarning("Не указан ник", "Введи свой ник в DDNet.")
-            return
-
         try:
-            target1 = self._parse_optional_int(self.target1_var.get(), "Моя цель")
-            target2 = self._parse_optional_int(self.target2_var.get(), "Цель друга") if nick2 else None
+            players_input = self._collect_players_input()
         except ValueError as e:
             messagebox.showwarning("Ошибка ввода", str(e))
             return
 
-        if not nick2 and target1 is None:
-            messagebox.showwarning("Не указана цель", "Введи целевое количество поинтов.")
+        if not players_input:
+            messagebox.showwarning("Не указан ник", "Введи хотя бы один ник в DDNet.")
             return
-        if nick2 and target1 is None and target2 is None:
-            messagebox.showwarning("Не указана цель", "Укажи цель хотя бы одному из игроков.")
+
+        if all(tgt is None for _, tgt in players_input):
+            messagebox.showwarning("Не указана цель", "Укажи цель по поинтам хотя бы одному игроку.")
             return
 
         self._save_config()
         self.is_busy = True
         self.search_btn.configure(state="disabled", text="Загрузка профилей...")
-        self.status_lbl.configure(text=f"Запрашиваем профиль '{nick1}'...")
 
         threading.Thread(
             target=self._search_worker,
-            args=(nick1, nick2, target1, target2),
+            args=(players_input,),
             daemon=True,
         ).start()
 
-    def _search_worker(self, nick1: str, nick2: str, target1, target2):
+    def _search_worker(self, players_input: list[tuple[str, int | None]]):
         try:
-            pts1, done1 = self._fetch_player_cached(nick1)
-            pts2, done2 = (0, set())
-            if nick2:
-                self.after(0, lambda: self.status_lbl.configure(text=f"Запрашиваем профиль '{nick2}'..."))
-                pts2, done2 = self._fetch_player_cached(nick2)
+            results = []
+            total = len(players_input)
+            for idx, (nick, target) in enumerate(players_input, start=1):
+                self.after(0, lambda i=idx, t=total, n=nick: self.status_lbl.configure(
+                    text=f"Загружаем профиль {i}/{t}: {n}..."
+                ))
+                pts, done = self._fetch_player_cached(nick)
+                results.append((nick, target, pts, done))
 
-            self.after(
-                0,
-                lambda: self._finish_search(nick1, nick2, target1, target2, pts1, done1, pts2, done2),
-            )
+            self.after(0, lambda: self._finish_search(results))
         except Exception as e:
             self.after(0, lambda err=str(e): self._on_search_error(err))
 
@@ -801,23 +1094,20 @@ class DDNetPlannerApp(ctk.CTk):
 
     def _reapply_if_cached(self):
         self._reapply_job = None
-        nick1 = self.nick1_var.get().strip()
-        nick2 = self.nick2_var.get().strip()
-        if not nick1 or nick1 not in self.player_cache:
-            return
-        if nick2 and nick2 not in self.player_cache:
-            return
         try:
-            target1 = self._parse_optional_int(self.target1_var.get(), "Моя цель")
-            target2 = self._parse_optional_int(self.target2_var.get(), "Цель друга") if nick2 else None
+            players_input = self._collect_players_input()
         except ValueError:
             return
-        if (not nick2 and target1 is None) or (nick2 and target1 is None and target2 is None):
+        if not players_input or all(tgt is None for _, tgt in players_input):
+            return
+        if any(nick not in self.player_cache for nick, _ in players_input):
             return
 
-        _, pts1, done1 = self.player_cache[nick1]
-        _, pts2, done2 = self.player_cache[nick2] if nick2 else (0, 0, set())
-        self._finish_search(nick1, nick2, target1, target2, pts1, done1, pts2, done2)
+        results = []
+        for nick, target in players_input:
+            _, pts, done = self.player_cache[nick]
+            results.append((nick, target, pts, done))
+        self._finish_search(results)
 
     def _sort_candidates(self, candidates: list[dict]):
         mode = self.sort_var.get()
@@ -853,31 +1143,39 @@ class DDNetPlannerApp(ctk.CTk):
             candidates.sort(key=lambda m: (m["median_skill_pts"], -m["points"]))
             candidates.sort(key=lambda m: m.get("released", ""), reverse=True)
         else:
-            # Все профит-режимы ("Баланс", "Спид-гринд", "Чилл-гринд", "Свой баланс")
             candidates.sort(
                 key=lambda m: m["points"] / (0.2 + combined_cost(m)),
                 reverse=True,
             )
 
-    def _finish_search(self, nick1, nick2, target1, target2, pts1, done1, pts2, done2):
+    def _finish_search(self, results: list[tuple[str, int | None, int, set[str]]]):
         self.is_busy = False
         self.search_btn.configure(state="normal", text="Подобрать маршрут")
 
-        needed1 = max(0, target1 - pts1) if target1 is not None else 0
-        needed2 = max(0, target2 - pts2) if (nick2 and target2 is not None) else 0
-        max_needed = max(needed1, needed2)
+        # Сводка по игрокам (разбиваем по 3 на строку для читаемости при 4-10 друзьях)
+        summary_parts = []
+        max_needed = 0
+        combined_done: set[str] = set()
+        include_no_target = self.include_no_target_done_var.get()
 
-        if nick2:
-            p1_txt = f"{nick1}: {pts1:,} pts" + (f" (цель {target1:,}, нужно +{needed1:,})" if target1 is not None else "")
-            p2_txt = f"{nick2}: {pts2:,} pts" + (f" (цель {target2:,}, нужно +{needed2:,})" if target2 is not None else "")
-            self.players_summary_lbl.configure(text=f"{p1_txt}   |   {p2_txt}")
-        else:
-            self.players_summary_lbl.configure(
-                text=f"{nick1}: {pts1:,} pts (пройдено {len(done1)} карт)   |   Цель: {target1:,} pts (нужно +{needed1:,})"
-            )
+        for nick, target, pts, done in results:
+            if target is not None:
+                needed = max(0, target - pts)
+                if needed > max_needed:
+                    max_needed = needed
+                summary_parts.append(f"{nick}: {pts:,} → {target:,} (+{needed:,})")
+                combined_done |= done
+            else:
+                summary_parts.append(f"{nick}: {pts:,} pts (помощь)")
+                if include_no_target:
+                    combined_done |= done
+
+        lines = ["   |   ".join(summary_parts[i:i + 3]) for i in range(0, len(summary_parts), 3)]
+        self.players_summary_lbl.configure(text="\n".join(lines))
 
         if max_needed == 0:
             self.last_route_maps = []
+            self.route_map_names = set()
             self._populate_table([])
             self.route_summary_lbl.configure(text="Все заданные цели по поинтам уже выполнены!")
             self.status_lbl.configure(text="Готово.")
@@ -885,14 +1183,14 @@ class DDNetPlannerApp(ctk.CTk):
 
         # Фильтры
         allowed_cats = {cat.lower() for cat, var in self.cat_vars.items() if var.get()}
-        if nick2 and self.auto_exclude_solo_var.get():
+        if len(results) >= 2 and self.auto_exclude_solo_var.get():
             allowed_cats.discard("solo")
 
         req_mechs = {k for k, v in self.mech_vars.items() if v.get() == "+"}
         exc_mechs = {k for k, v in self.mech_vars.items() if v.get() == "−"}
         min_duo = float(self.duo_var.get())
+        min_trio = float(self.trio_var.get())
         hide_zero = self.hide_zero_var.get()
-        combined_done = done1 | done2
 
         max_time_sec = None
         mt_str = self.max_time_var.get().strip()
@@ -914,6 +1212,8 @@ class DDNetPlannerApp(ctk.CTk):
                 continue
             if m["duo_percent"] < min_duo:
                 continue
+            if min_trio > 0 and m.get("trio_percent", 0.0) < min_trio:
+                continue
             if max_time_sec is not None and m["median_time_sec"] > max_time_sec:
                 continue
             m_mechs = set(m.get("mechanics", []))
@@ -927,6 +1227,7 @@ class DDNetPlannerApp(ctk.CTk):
 
         show_all = self.show_all_var.get()
         selected = []
+        route_names = set()
         gained = 0
         total_time_sec = 0.0
         target_reached = False
@@ -937,6 +1238,7 @@ class DDNetPlannerApp(ctk.CTk):
                 break
             selected.append(m)
             if not target_reached:
+                route_names.add(m["map"])
                 gained += m["points"]
                 total_time_sec += m["median_time_sec"]
                 route_count += 1
@@ -944,39 +1246,45 @@ class DDNetPlannerApp(ctk.CTk):
                     target_reached = True
 
         self.last_route_maps = selected
+        self.route_map_names = route_names
         self.col_sort_reverse.clear()
         self._populate_table(selected)
 
         if target_reached:
             self.route_summary_lbl.configure(
-                text=f"Маршрут до цели: {route_count} карт (+{gained:,} pts, время ~{format_duration(total_time_sec)}). "
+                text=f"Маршрут до цели: {route_count} карт (+{gained:,} pts, суммарно ~{format_duration(total_time_sec)}). "
                      f"Показано в таблице: {len(selected)}"
             )
         else:
             self.route_summary_lbl.configure(
-                text=f"Подходящие карты закончились: можно добрать максимум +{gained:,} из +{max_needed:,} pts ({len(selected)} карт)."
+                text=f"Подходящие карты закончились: можно добрать +{gained:,} из +{max_needed:,} pts ({len(selected)} карт)."
             )
 
-        self.status_lbl.configure(text=f"Найдено подходящих карт: {len(candidates)}")
+        self.status_lbl.configure(text=f"Подходящих карт: {len(candidates)} | Игроков в группе: {len(results)}")
 
     def _populate_table(self, rows: list[dict]):
         self.displayed_rows = list(rows)
         self.tree.delete(*self.tree.get_children())
         for idx, m in enumerate(rows, 1):
             mechs_str = ", ".join(MECHANIC_LABELS.get(t, t) for t in m.get("mechanics", []))
+            trio_str = f"{m['trio_percent']}%" if "trio_percent" in m else "—"
+            in_route = m["map"] in self.route_map_names
+            tag = ("even" if idx % 2 == 0 else "odd") if in_route else "extra"
             self.tree.insert(
                 "",
                 "end",
+                tags=(tag,),
                 values=(
                     idx,
                     m["map"],
                     m["category"],
-                    m["stars"],
+                    format_stars(int(m["stars"])),
                     f"+{m['points']}",
                     f"{m['entry_skill_pts']:,}",
                     f"{m['median_skill_pts']:,}",
                     format_duration(m["median_time_sec"]),
                     f"{m['duo_percent']}%",
+                    trio_str,
                     m.get("released", ""),
                     mechs_str,
                 ),
@@ -1002,6 +1310,7 @@ class DDNetPlannerApp(ctk.CTk):
             "median": lambda m: m["median_skill_pts"],
             "time": lambda m: m["median_time_sec"],
             "duo": lambda m: m["duo_percent"],
+            "trio": lambda m: m.get("trio_percent", -1.0),
             "released": lambda m: m.get("released", ""),
             "mechanics": lambda m: len(m.get("mechanics", [])),
         }
@@ -1018,13 +1327,24 @@ class DDNetPlannerApp(ctk.CTk):
         vals = self.tree.item(sel[0], "values")
         return str(vals[1]) if vals else None
 
-    def _on_tree_double_click(self, _event):
+    def _copy_selected_map(self):
         m_name = self._get_selected_map_name()
         if not m_name:
+            messagebox.showinfo("Выбери карту", "Кликни на строку с картой в таблице.")
             return
         self.clipboard_clear()
         self.clipboard_append(m_name)
         self.status_lbl.configure(text=f"Скопировано в буфер: {m_name}")
+
+    def _on_tree_double_click(self, _event):
+        if self._get_selected_map_name():
+            self._copy_selected_map()
+
+    def _on_tree_right_click(self, event):
+        row_id = self.tree.identify_row(event.y)
+        if row_id:
+            self.tree.selection_set(row_id)
+            self.context_menu.tk_popup(event.x_root, event.y_root)
 
     def _open_selected_on_web(self):
         m_name = self._get_selected_map_name()
