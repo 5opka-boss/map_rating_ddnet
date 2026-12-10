@@ -1,0 +1,71 @@
+name: Update DDNet Maps Rating
+
+on:
+  schedule:
+    # Запуск раз в неделю: каждый понедельник в 04:00 UTC
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rating:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          echo "=== Disk space BEFORE cleanup ==="
+          df -h
+          sudo rm -rf /usr/share/dotnet \
+                      /usr/local/lib/android \
+                      /opt/ghc \
+                      /usr/local/.ghcup \
+                      /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost \
+                      /usr/share/swift \
+                      /usr/local/julia* || true
+          sudo docker image prune -af || true
+          sudo docker system prune -af || true
+          echo "=== Disk space AFTER cleanup ==="
+          df -h
+
+      - name: Download DDNet SQLite archive
+        run: |
+          curl -fSL --retry 3 --retry-delay 10 -o ddnet-stats.sqlite.zip "https://ddnet.org/stats/ddnet-stats.sqlite.zip"
+          ls -lh ddnet-stats.sqlite.zip
+
+      - name: Unzip and immediately remove archive
+        run: |
+          unzip -o ddnet-stats.sqlite.zip
+          rm -f *.zip
+          ls -lh *.sqlite*
+          df -h
+
+      - name: Run analyze.py
+        env:
+          SQLITE_TMPDIR: ${{ github.workspace }}
+        run: |
+          python3 analyze.py
+
+      - name: Remove unpacked SQLite database
+        if: always()
+        run: |
+          rm -f *.sqlite *.sqlite3 *.db *.zip
+          df -h
+
+      - name: Commit and push updated maps_rating.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add maps_rating.json
+          if git diff --staged --quiet; then
+            echo "maps_rating.json не изменился — коммит не требуется."
+          else
+            git commit -m "chore: update maps_rating.json [skip ci]"
+            git push
+          fi
