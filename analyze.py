@@ -341,6 +341,12 @@ def main():
         time_p10 = sorted_times[int(finishes_count * SMURF_FAST_PERCENTILE)]
         del sorted_times
 
+        # Грубая медиана по всем финишам устойчива к нижним 15% твинков
+        sorted_raw_skills = sorted(skills)
+        raw_median = fast_median(sorted_raw_skills)
+        del sorted_raw_skills
+        outlier_floor = max(0, int(raw_median * 0.25) - 250)
+
         clean_skills = array.array("I")
         for i in range(finishes_count):
             f = flags[i]
@@ -348,6 +354,9 @@ def main():
                 total_carries_filtered += 1
                 continue
             if (f & FLAG_LOW_PTS) and times[i] <= time_p10:
+                total_smurfs_filtered += 1
+                continue
+            if skills[i] < outlier_floor:
                 total_smurfs_filtered += 1
                 continue
             clean_skills.append(skills[i])
