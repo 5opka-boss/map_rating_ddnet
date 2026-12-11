@@ -67,6 +67,25 @@ SORT_PRESETS = {
     "Свой баланс (по слайдерам)": None,
 }
 
+TABLE_COLUMNS = (
+    "num", "map", "category", "stars", "points",
+    "entry", "median", "time", "duo", "released", "mechanics"
+)
+
+COLUMN_TOOLTIPS = {
+    "num": "Порядковый номер карты в подобранном маршруте.\nКлик по «№» возвращает исходный порядок сортировки.",
+    "map": "Точное название карты в DDNet.\nДвойной клик по строке копирует название в буфер обмена.",
+    "category": "Официальная категория сервера (Novice, Moderate, Brutal, Insane, Dummy, Oldschool, Solo и др.).",
+    "stars": "Официальные звёзды сложности от маппера (0–5★).\nЧасто не отражают реальную сложность — для неё смотри соседние колонки скилла.",
+    "points": "Количество рейтинговых очков (pts), которое даётся за прохождение карты.",
+    "entry": "Порог входа (15-й перцентиль): минимум поинтов, с которым игроки реально начинают проходить эту карту\n(уже очищено от твинков, паровозиков и приведено к современным очкам).",
+    "median": "Медианный скилл (50-й перцентиль): сколько поинтов в среднем у типичного игрока, проходящего карту.",
+    "time": "Медианное время первого прохождения карты игроками.",
+    "duo": "Процент командных финишей ровно вдвоём (из teamrace).\nМалый % на кооп-картах обычно значит, что карта рассчитана на 3–5 игроков.",
+    "released": "Дата выхода карты в базе DDNet (используется для расчёта инфляции очков и сортировки новинок).",
+    "mechanics": "Игровые тайлы и оружие на карте (из mapinfo).\nНаведи на ячейку, если список обрезался.",
+}
+
 
 # ==============================================================================
 # ВСПЛЫВАЮЩИЕ ПОДСКАЗКИ (TOOLTIPS)
@@ -107,38 +126,7 @@ class ToolTip:
             y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
         except tk.TclError:
             return
-
-        tw = tk.Toplevel(self.widget)
-        tw.wm_overrideredirect(True)
-        tw.wm_attributes("-topmost", True)
-        tw.configure(bg="#3f6fa6")
-
-        inner = tk.Label(
-            tw,
-            text=self.text,
-            justify="left",
-            bg="#1b1d22",
-            fg="#f0f0f0",
-            relief="flat",
-            font=("Segoe UI", 9),
-            wraplength=310,
-            padx=9,
-            pady=6,
-        )
-        inner.pack(padx=1, pady=1)
-
-        tw.update_idletasks()
-        screen_w = tw.winfo_screenwidth()
-        screen_h = tw.winfo_screenheight()
-        w = tw.winfo_reqwidth()
-        h = tw.winfo_reqheight()
-        if x + w > screen_w - 10:
-            x = max(10, screen_w - w - 10)
-        if y + h > screen_h - 10:
-            y = max(10, self.widget.winfo_rooty() - h - 6)
-
-        tw.wm_geometry(f"+{x}+{y}")
-        self._tip_window = tw
+        self._tip_window = _create_tip_toplevel(self.widget, self.text, x, y)
 
     def _hide(self):
         if self._tip_window is not None:
@@ -147,6 +135,118 @@ class ToolTip:
             except tk.TclError:
                 pass
             self._tip_window = None
+
+
+class TreeToolTip:
+    """Всплывающая подсказка для заголовков и длинных ячеек ttk.Treeview."""
+
+    def __init__(self, tree: ttk.Treeview, delay_ms: int = 350):
+        self.tree = tree
+        self.delay_ms = delay_ms
+        self._after_id = None
+        self._tip_window = None
+        self._last_key = None
+
+        tree.bind("<Motion>", self._on_motion, add="+")
+        tree.bind("<Leave>", self._on_leave, add="+")
+        tree.bind("<ButtonPress>", self._on_leave, add="+")
+
+    def _get_target_tip(self, event):
+        region = self.tree.identify_region(event.x, event.y)
+        col_ref = self.tree.identify_column(event.x)
+        if not col_ref.startswith("#"):
+            return None, None
+        try:
+            col_idx = int(col_ref[1:]) - 1
+            col_name = TABLE_COLUMNS[col_idx]
+        except (ValueError, IndexError):
+            return None, None
+
+        if region == "heading":
+            return ("heading", col_name), COLUMN_TOOLTIPS.get(col_name)
+
+        if region == "cell" and col_name in ("mechanics", "map"):
+            row_id = self.tree.identify_row(event.y)
+            if row_id:
+                vals = self.tree.item(row_id, "values")
+                if vals and len(vals) > col_idx:
+                    val_str = str(vals[col_idx]).strip()
+                    if col_name == "mechanics" and val_str:
+                        return ("cell", row_id, col_name), f"Механики карты:\n{val_str}"
+                    if col_name == "map" and len(val_str) > 22:
+                        return ("cell", row_id, col_name), val_str
+        return None, None
+
+    def _on_motion(self, event):
+        key, text = self._get_target_tip(event)
+        if key == self._last_key:
+            return
+        self._hide()
+        self._cancel()
+        self._last_key = key
+        if text:
+            rx, ry = event.x_root + 14, event.y_root + 18
+            self._after_id = self.tree.after(self.delay_ms, lambda: self._show(text, rx, ry))
+
+    def _on_leave(self, _event=None):
+        self._last_key = None
+        self._cancel()
+        self._hide()
+
+    def _cancel(self):
+        if self._after_id is not None:
+            try:
+                self.tree.after_cancel(self._after_id)
+            except tk.TclError:
+                pass
+            self._after_id = None
+
+    def _show(self, text: str, x: int, y: int):
+        if self._tip_window:
+            return
+        self._tip_window = _create_tip_toplevel(self.tree, text, x, y)
+
+    def _hide(self):
+        if self._tip_window is not None:
+            try:
+                self._tip_window.destroy()
+            except tk.TclError:
+                pass
+            self._tip_window = None
+
+
+def _create_tip_toplevel(parent, text: str, x: int, y: int) -> tk.Toplevel:
+    tw = tk.Toplevel(parent)
+    tw.wm_overrideredirect(True)
+    tw.wm_attributes("-topmost", True)
+    tw.configure(bg="#4a84c7")
+
+    inner = tk.Label(
+        tw,
+        text=text,
+        justify="left",
+        bg="#161b24",
+        fg="#f0f4fa",
+        relief="flat",
+        font=("Segoe UI", 9),
+        wraplength=320,
+        padx=9,
+        pady=6,
+    )
+    inner.pack(padx=1, pady=1)
+
+    tw.update_idletasks()
+    screen_w = tw.winfo_screenwidth()
+    screen_h = tw.winfo_screenheight()
+    w = tw.winfo_reqwidth()
+    h = tw.winfo_reqheight()
+    if x + w > screen_w - 10:
+        x = max(10, screen_w - w - 10)
+    if y + h > screen_h - 10:
+        y = max(10, y - h - 24)
+
+    tw.wm_geometry(f"+{x}+{y}")
+    return tw
 
 
 def attach_tip(widget, text: str):
@@ -277,7 +377,7 @@ class DDNetPlannerApp(ctk.CTk):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        # === ЛЕВАЯ ПАНЕЛЬ (прокручиваемая + закреплённый низ) ===
+        # === ЛЕВАЯ ПАНЕЛЬ ===
         sidebar = ctk.CTkFrame(self, width=410, corner_radius=0)
         sidebar.grid(row=0, column=0, sticky="nsew", padx=(0, 2), pady=0)
         sidebar.grid_propagate(False)
@@ -289,7 +389,7 @@ class DDNetPlannerApp(ctk.CTk):
         self.scroll_panel.grid(row=0, column=0, sticky="nsew", padx=6, pady=(6, 0))
         self.scroll_panel.grid_columnconfigure(0, weight=1)
 
-        # 1. Блок игроков (1..10)
+        # 1. Игроки (1..10)
         players_box = ctk.CTkFrame(self.scroll_panel)
         players_box.grid(row=0, column=0, sticky="ew", padx=6, pady=(4, 8))
         players_box.grid_columnconfigure(0, weight=1)
@@ -344,7 +444,7 @@ class DDNetPlannerApp(ctk.CTk):
             "Если выключено — не учитываются пройденные карты тех, у кого поле «Цель» пустое.",
         )
 
-        # 2. Настройки сортировки и фильтры диапазонов (от — до)
+        # 2. Настройки сортировки и фильтры диапазонов
         opts_frame = ctk.CTkFrame(self.scroll_panel)
         opts_frame.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 8))
         opts_frame.grid_columnconfigure(1, weight=1)
@@ -415,7 +515,6 @@ class DDNetPlannerApp(ctk.CTk):
             command=lambda v: self._on_weight_slider("alpha", v),
         ).grid(row=4, column=1, sticky="ew", padx=(4, 10), pady=2)
 
-        # Дуо %: Мин и Макс
         self.min_duo_var = tk.DoubleVar(value=0.0)
         self.max_duo_var = tk.DoubleVar(value=100.0)
 
@@ -444,7 +543,6 @@ class DDNetPlannerApp(ctk.CTk):
             command=self._on_max_duo_slider,
         ).grid(row=6, column=1, sticky="ew", padx=(4, 10), pady=2)
 
-        # Компактные диапазоны от — до (Время, Скилл, Очки)
         ranges_frame = ctk.CTkFrame(opts_frame, fg_color="transparent")
         ranges_frame.grid(row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=(6, 4))
         ranges_frame.grid_columnconfigure(0, weight=1)
@@ -494,7 +592,6 @@ class DDNetPlannerApp(ctk.CTk):
         tab_cats = tabs.add("Категории")
         tab_mechs = tabs.add("Механики")
 
-        # --- Вкладка Категории ---
         cat_btn_row = ctk.CTkFrame(tab_cats, fg_color="transparent")
         cat_btn_row.pack(fill="x", pady=(0, 6))
         ctk.CTkButton(cat_btn_row, text="Все", width=65, height=25, command=self._select_all_cats).pack(
@@ -518,7 +615,6 @@ class DDNetPlannerApp(ctk.CTk):
                 cat_grid, text=cat, variable=var, command=self._schedule_reapply
             ).grid(row=i // 2, column=i % 2, sticky="w", padx=6, pady=3)
 
-        # --- Вкладка Механики ---
         mech_top = ctk.CTkFrame(tab_mechs, fg_color="transparent")
         mech_top.pack(fill="x", pady=(0, 6))
         mech_hint = ctk.CTkLabel(
@@ -601,7 +697,6 @@ class DDNetPlannerApp(ctk.CTk):
         main_area.grid_rowconfigure(1, weight=1)
         main_area.grid_columnconfigure(0, weight=1)
 
-        # Верхняя сводка
         summary_frame = ctk.CTkFrame(main_area)
         summary_frame.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         summary_frame.grid_columnconfigure(0, weight=1)
@@ -617,7 +712,7 @@ class DDNetPlannerApp(ctk.CTk):
 
         self.route_summary_lbl = ctk.CTkLabel(
             summary_frame,
-            text="Двойной клик по карте копирует название • ПКМ открывает меню • Клик по заголовку сортирует таблицу.",
+            text="Наведи на любой заголовок колонки для пояснения • Двойной клик копирует карту • ПКМ — меню.",
             font=ctk.CTkFont(size=12),
             text_color="gray75",
             anchor="w",
@@ -634,10 +729,10 @@ class DDNetPlannerApp(ctk.CTk):
         chk_all.grid(row=0, column=1, rowspan=2, padx=12, pady=8)
         attach_tip(
             chk_all,
-            "Если включено — покажет и запасные карты сверх цели (они будут слегка затемнены).",
+            "Если включено — покажет и запасные карты сверх цели (они будут приглушённого цвета).",
         )
 
-        # Таблица результатов
+        # Таблица результатов (синий / светло-синий)
         table_container = ctk.CTkFrame(main_area)
         table_container.grid(row=1, column=0, sticky="nsew")
         table_container.grid_rowconfigure(0, weight=1)
@@ -647,52 +742,51 @@ class DDNetPlannerApp(ctk.CTk):
         style.theme_use("clam")
         style.configure(
             "DDNet.Treeview",
-            background="#232323",
-            foreground="#eaeaea",
-            fieldbackground="#232323",
+            background="#1b2c44",
+            foreground="#f2f6fc",
+            fieldbackground="#1b2c44",
             rowheight=28,
             borderwidth=0,
             font=("Segoe UI", 10),
         )
         style.configure(
             "DDNet.Treeview.Heading",
-            background="#1f538d",
+            background="#143661",
             foreground="#ffffff",
             relief="flat",
             padding=(4, 6),
             font=("Segoe UI", 10, "bold"),
         )
-        style.map("DDNet.Treeview.Heading", background=[("active", "#2a69b0")])
-        style.map("DDNet.Treeview", background=[("selected", "#194f82")])
+        style.map("DDNet.Treeview.Heading", background=[("active", "#1f4f8c")])
+        style.map("DDNet.Treeview", background=[("selected", "#356cb5")], foreground=[("selected", "#ffffff")])
 
-        columns = (
-            "num", "map", "category", "stars", "points",
-            "entry", "median", "time", "duo", "released", "mechanics"
-        )
         self.tree = ttk.Treeview(
-            table_container, columns=columns, show="headings", style="DDNet.Treeview", selectmode="browse"
+            table_container, columns=TABLE_COLUMNS, show="headings", style="DDNet.Treeview", selectmode="browse"
         )
 
         headings = [
             ("num", "№", 42, "center", False),
-            ("map", "Карта", 200, "w", True),
+            ("map", "Карта", 205, "w", True),
             ("category", "Категория", 98, "center", False),
-            ("stars", "Сложность", 84, "center", False),
-            ("points", "+Очки", 60, "center", False),
+            ("stars", "★", 64, "center", False),
+            ("points", "+Очки", 58, "center", False),
             ("entry", "Порог входа", 92, "center", False),
             ("median", "Медиана", 82, "center", False),
             ("time", "Время", 74, "center", False),
             ("duo", "Дуо %", 60, "center", False),
             ("released", "Релиз", 84, "center", False),
-            ("mechanics", "Механики", 220, "w", True),
+            ("mechanics", "Механики", 225, "w", True),
         ]
         for col, title, width, anchor, stretch in headings:
             self.tree.heading(col, text=title, command=lambda c=col: self._sort_table_by_column(c))
-            self.tree.column(col, width=width, minwidth=40, anchor=anchor, stretch=stretch)
+            self.tree.column(col, width=width, minwidth=36, anchor=anchor, stretch=stretch)
 
-        self.tree.tag_configure("odd", background="#232323", foreground="#eaeaea")
-        self.tree.tag_configure("even", background="#2b2d33", foreground="#eaeaea")
-        self.tree.tag_configure("extra", background="#1d1e22", foreground="#8b909a")
+        # Порядное чередование: синий / светло-синий (+ приглушённый для карт сверх цели)
+        self.tree.tag_configure("odd", background="#1b2c44", foreground="#f2f6fc")
+        self.tree.tag_configure("even", background="#253b59", foreground="#f2f6fc")
+        self.tree.tag_configure("extra", background="#151e2b", foreground="#8495ab")
+
+        TreeToolTip(self.tree)
 
         vsb = ttk.Scrollbar(table_container, orient="vertical", command=self.tree.yview)
         hsb = ttk.Scrollbar(table_container, orient="horizontal", command=self.tree.xview)
@@ -704,11 +798,10 @@ class DDNetPlannerApp(ctk.CTk):
         self.tree.bind("<Double-1>", self._on_tree_double_click)
         self.tree.bind("<Button-3>", self._on_tree_right_click)
 
-        self.context_menu = tk.Menu(self, tearoff=0, bg="#242424", fg="#f0f0f0", activebackground="#1f538d")
+        self.context_menu = tk.Menu(self, tearoff=0, bg="#1b2c44", fg="#f2f6fc", activebackground="#356cb5")
         self.context_menu.add_command(label="Копировать название карты", command=self._copy_selected_map)
         self.context_menu.add_command(label="Открыть карту на ddnet.org", command=self._open_selected_on_web)
 
-        # Нижняя панель кнопок + статус
         bottom_bar = ctk.CTkFrame(main_area, fg_color="transparent")
         bottom_bar.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         bottom_bar.grid_columnconfigure(3, weight=1)
@@ -1221,7 +1314,6 @@ class DDNetPlannerApp(ctk.CTk):
             self.status_lbl.configure(text="Готово.")
             return
 
-        # Фильтры
         allowed_cats = {cat.lower() for cat, var in self.cat_vars.items() if var.get()}
         if len(results) >= 2 and self.auto_exclude_solo_var.get():
             allowed_cats.discard("solo")
