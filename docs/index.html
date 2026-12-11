@@ -1,1 +1,1722 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDNet Route & Difficulty Planner</title>
+<style>
+  :root {
+    --bg: #0f141d;
+    --panel: #161d29;
+    --card: #1c2636;
+    --border: #2a3a54;
+    --accent: #2f6fd6;
+    --accent-hover: #3f82ed;
+    --text: #eef3fb;
+    --muted: #93a3ba;
+    --row-odd: #1b2c44;
+    --row-even: #243957;
+    --row-extra: #141c28;
+    --row-hover: #2f4e78;
+    --ok: #34c77b;
+    --warn: #f0ad4e;
+    --bad: #e05d5d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  a { color: #7cb3ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
 
+  /* Header */
+  header {
+    background: #121a26;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-badge {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .btn-sm {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn-sm:hover { border-color: #4f79b8; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-secondary {
+    background: #253247;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .btn-secondary:hover { background: #2f405c; }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 14px;
+    padding: 14px 18px;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 10px; }
+  }
+  .sidebar { display: flex; flex-direction: column; gap: 10px; }
+  .box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .box-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    background: #101620;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .player-row {
+    display: grid;
+    grid-template-columns: 1fr 95px 28px;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  .btn-del {
+    background: #46262a;
+    color: #ffbcbc;
+    border: 1px solid #6b353b;
+    border-radius: 6px;
+    height: 29px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .slider-row { margin-bottom: 8px; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #cfd9e8;
+    margin-bottom: 2px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .range-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .range-item {
+    display: grid;
+    grid-template-columns: 1fr 68px 14px 68px;
+    gap: 4px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .range-item span.dash { text-align: center; color: var(--muted); }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    margin-top: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chk-row input { width: auto; accent-color: var(--accent); }
+
+  /* Cats & Mechs */
+  .subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .cats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+    font-size: 12.5px;
+  }
+  .mechs-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 4px;
+  }
+  .mech-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+  }
+  .seg3 { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg3 button {
+    background: #111824;
+    color: var(--muted);
+    border: none;
+    padding: 3px 9px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .seg3 button.active-neu { background: #2d4466; color: #fff; }
+  .seg3 button.active-req { background: #1e6e48; color: #fff; }
+  .seg3 button.active-exc { background: #7a2e33; color: #fff; }
+
+  /* Main Area */
+  .main-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .summary-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: auto;
+    max-height: 68vh;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  thead th {
+    background: #143661;
+    color: #fff;
+    padding: 9px 10px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #234f8a;
+  }
+  thead th:hover { background: #1c4a85; }
+  tbody tr.odd { background: var(--row-odd); }
+  tbody tr.even { background: var(--row-even); }
+  tbody tr.extra { background: var(--row-extra); color: #8495ab; }
+  tbody tr:hover { background: var(--row-hover); }
+  td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .map-cell { font-weight: 600; cursor: pointer; }
+  .map-cell:hover { color: #8ec0ff; text-decoration: underline; }
+  .stars { color: #ffd166; letter-spacing: 1px; font-size: 12px; }
+  .cp-mini-btn {
+    background: #1b3e6e;
+    color: #d7e8ff;
+    border: 1px solid #356cb5;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .cp-mini-btn:hover { background: #285796; }
+
+  /* Checkpoints View */
+  .cp-container {
+    max-width: 1080px;
+    margin: 18px auto;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .suggestions {
+    background: #101620;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 4px;
+    display: none;
+  }
+  .sug-item {
+    padding: 7px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .sug-item:hover { background: #223654; }
+  .cp-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .cp-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 11px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .cp-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .eta-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .eta-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .eta-card h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--muted); }
+  .eta-card .val { font-size: 20px; font-weight: 700; }
+  .seg-bar-row {
+    display: grid;
+    grid-template-columns: 95px 1fr 165px;
+    gap: 10px;
+    align-items: center;
+    margin: 6px 0;
+    font-size: 12.5px;
+  }
+  @media (max-width: 640px) {
+    .seg-bar-row { grid-template-columns: 75px 1fr 125px; font-size: 11.5px; }
+  }
+  .bar-bg {
+    background: #101620;
+    height: 14px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill { height: 100%; border-radius: 7px; }
+
+  /* Tooltip */
+  [data-tip] { position: relative; }
+  .tip-icon {
+    display: inline-block;
+    color: #82b4ff;
+    font-size: 11px;
+    margin-left: 3px;
+    cursor: help;
+  }
+  #floatingTip {
+    position: fixed;
+    z-index: 100;
+    background: #141a24;
+    color: #f0f4fa;
+    border: 1px solid #4a84c7;
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12px;
+    max-width: 310px;
+    pointer-events: none;
+    display: none;
+    white-space: pre-line;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+
+  /* Modal & Toast */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    max-width: 520px; width: 100%; padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #toast {
+    position: fixed; bottom: 18px; right: 18px;
+    background: #1f538d; color: #fff;
+    padding: 9px 14px; border-radius: 8px;
+    font-weight: 600; font-size: 13px;
+    display: none; z-index: 90;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>🗺 DDNet Route &amp; Difficulty Planner</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" id="tabBtnRoute" data-i18n="nav_route">Подборщик маршрута</button>
+    <button class="tab-btn" id="tabBtnCp" data-i18n="nav_cp">Чекпоинты &amp; ETA</button>
+  </div>
+  <div class="header-right">
+    <span class="pill-badge" id="dbBadge">Загрузка базы...</span>
+    <button class="btn-sm" id="langBtn">RU / EN</button>
+    <button class="btn-sm" id="settingsBtn">⚙</button>
+    <a class="btn-sm" href="https://github.com/5opka-boss/map_rating_ddnet" target="_blank">GitHub</a>
+  </div>
+</header>
+
+<!-- ===================== TAB 1: ROUTE PLANNER ===================== -->
+<div id="viewRoute" class="layout">
+  <aside class="sidebar">
+    <!-- Players -->
+    <div class="box">
+      <div class="box-title">
+        <span data-i18n="players_hdr" data-tip-key="players_tip">Игроки и цели <span class="tip-icon">(?)</span></span>
+        <button class="btn-sm" id="addPlayerBtn">+ Друг</button>
+      </div>
+      <div id="playersList"></div>
+      <label class="chk-row" data-tip-key="inc_no_tgt_tip">
+        <input type="checkbox" id="incNoTgtChk" checked>
+        <span data-i18n="inc_no_tgt">Учитывать пройденное у друзей без цели</span>
+      </label>
+    </div>
+
+    <!-- Sorting & Sliders -->
+    <div class="box">
+      <div class="box-title">
+        <span data-i18n="sort_hdr" data-tip-key="sort_tip">Сортировка и веса <span class="tip-icon">(?)</span></span>
+      </div>
+      <select id="sortSelect"></select>
+
+      <div class="slider-row" style="margin-top:8px;">
+        <div class="slider-head" data-tip-key="bias_tip">
+          <span id="biasLabel">Упор на лёгкость: +1.0 (?)</span>
+        </div>
+        <input type="range" id="biasSlider" min="-1" max="2" step="0.1" value="1.0">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head" data-tip-key="speed_tip">
+          <span id="speedLabel">Важность скорости: 1.0 (?)</span>
+        </div>
+        <input type="range" id="speedSlider" min="0" max="2" step="0.1" value="1.0">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head" data-tip-key="alpha_tip">
+          <span id="alphaLabel">Ориентир скилла: 60% (?)</span>
+        </div>
+        <input type="range" id="alphaSlider" min="0" max="1" step="0.1" value="0.6">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head" data-tip-key="min_duo_tip">
+          <span id="minDuoLabel">Дуо % от: 0% (?)</span>
+        </div>
+        <input type="range" id="minDuoSlider" min="0" max="100" step="5" value="0">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head" data-tip-key="max_duo_tip">
+          <span id="maxDuoLabel">Дуо % до: 100% (?)</span>
+        </div>
+        <input type="range" id="maxDuoSlider" min="0" max="100" step="5" value="100">
+      </div>
+
+      <div class="range-grid">
+        <div class="range-item">
+          <span data-i18n="range_time" data-tip-key="range_time_tip">Время (мин) (?):</span>
+          <input type="text" id="minTimeIn" placeholder="от">
+          <span class="dash">—</span>
+          <input type="text" id="maxTimeIn" placeholder="до">
+        </div>
+        <div class="range-item">
+          <span data-i18n="range_skill" data-tip-key="range_skill_tip">Скилл медиана (?):</span>
+          <input type="text" id="minSkillIn" placeholder="от">
+          <span class="dash">—</span>
+          <input type="text" id="maxSkillIn" placeholder="до">
+        </div>
+        <div class="range-item">
+          <span data-i18n="range_pts" data-tip-key="range_pts_tip">Очки карты (?):</span>
+          <input type="text" id="minPtsIn" placeholder="от">
+          <span class="dash">—</span>
+          <input type="text" id="maxPtsIn" placeholder="до">
+        </div>
+      </div>
+
+      <label class="chk-row">
+        <input type="checkbox" id="hideZeroChk" checked>
+        <span data-i18n="hide_zero">Скрыть карты на 0 pts (Fun)</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="autoSoloChk" checked>
+        <span data-i18n="auto_solo">Авто-исключать Solo, если игроков &gt;= 2</span>
+      </label>
+    </div>
+
+    <!-- Categories & Mechanics -->
+    <div class="box">
+      <div class="subtabs">
+        <button class="tab-btn active" id="subCatsBtn" data-i18n="tab_cats">Категории</button>
+        <button class="tab-btn" id="subMechsBtn" data-i18n="tab_mechs">Механики</button>
+      </div>
+      <div id="catsPanel">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <button class="btn-sm" id="catAllBtn" data-i18n="btn_all">Все</button>
+          <button class="btn-sm" id="catChillBtn" data-i18n="btn_chill">Без тяжёлых</button>
+          <button class="btn-sm" id="catNoneBtn" data-i18n="btn_clear">Сброс</button>
+        </div>
+        <div class="cats-grid" id="catsGrid"></div>
+      </div>
+      <div id="mechsPanel" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
+          <span data-i18n="mech_hint">• не важно | + нужна | − без неё</span>
+          <button class="btn-sm" id="mechResetBtn" data-i18n="btn_clear">Сброс</button>
+        </div>
+        <div class="mechs-list" id="mechsList"></div>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">🔍 Подобрать маршрут (с профилями)</button>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+        <button class="btn-secondary" id="catalogOnlyBtn" data-i18n="btn_catalog">📋 Каталог без профилей</button>
+        <button class="btn-secondary" id="exportBtn" data-i18n="btn_export">💾 .txt</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-col">
+    <div class="summary-card">
+      <div>
+        <div id="summaryPlayers" style="font-weight:700; margin-bottom:3px;" data-i18n="summary_empty">
+          Добавь игроков слева или нажми «Каталог без профилей».
+        </div>
+        <div id="summaryRoute" style="font-size:12.5px; color:var(--muted);" data-i18n="summary_hint">
+          Клик по названию карты копирует её • Наведение на шапку таблицы показывает пояснения.
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <input type="text" id="searchMapIn" style="width:180px;" placeholder="Поиск карты...">
+        <label class="chk-row" style="margin-top:0;">
+          <input type="checkbox" id="showAllChk">
+          <span data-i18n="show_all">Показать сверх цели</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="tableHeadRow"></tr>
+        </thead>
+        <tbody id="routeTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ===================== TAB 2: CHECKPOINTS & ETA ===================== -->
+<div id="viewCp" class="cp-container hidden">
+  <div class="box">
+    <div class="box-title">
+      <span data-i18n="cp_title">⏱ Калькулятор чекпоинтов и карта сложности по частям</span>
+      <span class="pill-badge" id="cpDbCount">—</span>
+    </div>
+    <p style="margin:0 0 10px 0; color:var(--muted); font-size:13px;" data-i18n="cp_desc">
+      Выбери карту, чтобы увидеть распределение времени по чекпоинтам (на основе реальных первых прохождений), или вбей свой текущий чек и таймер для оценки оставшегося времени.
+    </p>
+    <div style="position:relative;">
+      <input type="text" id="cpMapInput" placeholder="Начни вводить название карты (например: Multimap, Kobra 4, Ravillion)...">
+      <div class="suggestions" id="cpSuggestions"></div>
+    </div>
+  </div>
+
+  <div id="cpContent" class="hidden">
+    <div class="box">
+      <div class="box-title">
+        <span id="cpSelectedTitle">—</span>
+        <span class="pill-badge" id="cpSelectedMeta">—</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; align-items:end;">
+        <div>
+          <label style="font-size:12px; color:var(--muted);" data-i18n="cp_lbl_num">Текущий чекпоинт №:</label>
+          <input type="number" id="cpNumInput" min="1" max="25" value="1">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted);" data-i18n="cp_lbl_timer">Текущее время на таймере (мин):</label>
+          <input type="number" id="cpTimerInput" min="0.1" step="0.5" placeholder="например 30">
+        </div>
+      </div>
+      <div class="cp-pills" id="cpButtonsRow"></div>
+      <div id="cpCalcResult"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">
+        <span data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам (где основной пот)</span>
+      </div>
+      <div id="cpBreakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="box-title">
+      <span data-i18n="cfg_title">Настройки источника данных и прокси</span>
+      <button class="btn-sm" id="closeSettingsBtn">✕</button>
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_worker_lbl">
+        URL Cloudflare Worker (нужен только для загрузки профилей DDNet в обход CORS):
+      </label>
+      <input type="text" id="workerUrlIn" placeholder="https://ddnet-planner-bot.yourname.workers.dev">
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_rating_lbl">
+        URL базы maps_rating.json:
+      </label>
+      <input type="text" id="ratingUrlIn">
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_cp_lbl">
+        URL базы maps_checkpoints.json:
+      </label>
+      <input type="text" id="cpUrlIn">
+    </div>
+    <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
+      <button class="btn-secondary" id="refreshCacheBtn" data-i18n="cfg_refresh">Обновить кэш JSON</button>
+      <button class="btn-primary" id="saveSettingsBtn" data-i18n="cfg_save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="floatingTip"></div>
+<div id="toast"></div>
+
+<script>
+// При желании впиши сюда свой URL воркера (без слэша на конце), чтобы профили грузились у всех из коробки:
+const DEFAULT_WORKER_URL = "";
+const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
+const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
+const PLAYER_TTL_MS = 10 * 60 * 1000;
+
+const ALL_CATEGORIES = [
+  "Novice", "Moderate", "Brutal", "Insane", "Dummy",
+  "DDmaX.Easy", "DDmaX.Next", "DDmaX.Pro", "DDmaX.Nut",
+  "Oldschool", "Solo", "Race", "Event", "Fun"
+];
+
+const MECHANICS = [
+  ["rifle", "Laser / Rifle", "Laser / Rifle"],
+  ["grenade", "Grenade", "Grenade"],
+  ["shotgun", "Shotgun", "Shotgun"],
+  ["jetpack", "Jetpack", "Jetpack"],
+  ["walljump", "Walljump", "Walljump"],
+  ["dragger", "Dragger", "Dragger"],
+  ["dfreeze", "Deep Freeze", "Deep Freeze"],
+  ["ehook", "Endless Hook", "Endless Hook"],
+  ["tele_laser", "Tele-Laser", "Tele-Laser"],
+  ["tele_gun", "Tele-Gun", "Tele-Gun"],
+  ["tele_grenade", "Tele-Grenade", "Tele-Grenade"],
+  ["ninja", "Ninja", "Ninja"],
+  ["plasma", "Plasma", "Plasma"],
+  ["solo_part", "Solo-части", "Solo parts"],
+  ["oldlaser", "Oldschool Laser", "Oldschool Laser"],
+  ["crazy_shotgun", "Crazy Shotgun", "Crazy Shotgun"],
+  ["tune", "Tune-зоны", "Tune zones"],
+];
+
+const SORT_MODES = [
+  { key: "balance", ru: "Баланс: Профит (очки / усилия)", en: "Balanced: Profit (pts / effort)", preset: [1.0, 1.0, 0.6] },
+  { key: "speed", ru: "Спид-гринд (быстрее добить)", en: "Speed-grind (faster points)", preset: [0.4, 1.8, 0.5] },
+  { key: "chill", ru: "Чилл-гринд (проще карты)", en: "Chill-grind (easier maps)", preset: [1.8, 0.3, 0.7] },
+  { key: "hard_profit", ru: "Хард-профит (сложные + очки)", en: "Hard profit (challenging + pts)", preset: [-1.0, 0.3, 0.6] },
+  { key: "pts_hour", ru: "Очки в час (макс. pts/час)", en: "Points per hour (pts/h)", preset: null },
+  { key: "easy_fast", ru: "Лёгкие и быстрые (мин. усилий)", en: "Easy & fast (min effort)", preset: [1.0, 1.0, 0.6] },
+  { key: "easy_med", ru: "От самых лёгких (медиана скилла)", en: "Easiest (median skill)", preset: [1.0, 0.0, 1.0] },
+  { key: "easy_entry", ru: "От самых лёгких (порог входа)", en: "Easiest (entry skill)", preset: [1.0, 0.0, 0.0] },
+  { key: "hardest", ru: "Сначала самые сложные (челлендж)", en: "Hardest first (challenge)", preset: [-1.0, 0.0, 0.6] },
+  { key: "fat", ru: "Сначала жирные (+очки за карту)", en: "Highest points per map", preset: null },
+  { key: "newest", ru: "Сначала новые карты", en: "Newest maps first", preset: null },
+  { key: "custom", ru: "Свой баланс (по слайдерам)", en: "Custom balance (sliders)", preset: null },
+];
+
+const COLUMNS = [
+  { key: "num", ru: "№", en: "#" },
+  { key: "map", ru: "Карта", en: "Map" },
+  { key: "category", ru: "Категория", en: "Category" },
+  { key: "stars", ru: "★", en: "★" },
+  { key: "points", ru: "+Очки", en: "+Pts" },
+  { key: "entry", ru: "Порог входа", en: "Entry" },
+  { key: "median", ru: "Медиана", en: "Median" },
+  { key: "time", ru: "Время", en: "Time" },
+  { key: "duo", ru: "Дуо %", en: "Duo %" },
+  { key: "released", ru: "Релиз", en: "Released" },
+  { key: "mechanics", ru: "Механики", en: "Mechanics" },
+  { key: "cp_act", ru: "Чеки", en: "CPs" },
+];
+
+const I18N = {
+  ru: {
+    nav_route: "Подборщик маршрута", nav_cp: "Чекпоинты & ETA",
+    players_hdr: "Игроки и цели (?)", inc_no_tgt: "Учитывать пройденное у друзей без цели",
+    sort_hdr: "Сортировка и веса (?)",
+    range_time: "Время (мин) (?):", range_skill: "Скилл медиана (?):", range_pts: "Очки карты (?):",
+    hide_zero: "Скрыть карты на 0 pts (Fun)", auto_solo: "Авто-исключать Solo, если игроков >= 2",
+    tab_cats: "Категории", tab_mechs: "Механики",
+    btn_all: "Все", btn_chill: "Без тяжёлых", btn_clear: "Сброс",
+    mech_hint: "• не важно | + нужна | − без неё",
+    btn_find: "🔍 Подобрать маршрут (с профилями)", btn_catalog: "📋 Каталог без профилей", btn_export: "💾 .txt",
+    summary_empty: "Добавь игроков слева или нажми «Каталог без профилей».",
+    summary_hint: "Клик по названию карты копирует её • Наведение на шапку таблицы показывает пояснения.",
+    show_all: "Показать сверх цели",
+    cp_title: "⏱ Калькулятор чекпоинтов и карта сложности по частям",
+    cp_desc: "Выбери карту, чтобы увидеть распределение времени по чекпоинтам (на основе реальных первых прохождений), или вбей свой текущий чек и таймер для оценки оставшегося времени.",
+    cp_lbl_num: "Текущий чекпоинт №:", cp_lbl_timer: "Текущее время на таймере (мин):",
+    cp_breakdown_hdr: "Разрез карты по чекпоинтам (где основной пот)",
+    cfg_title: "Настройки источника данных и прокси",
+    cfg_worker_lbl: "URL Cloudflare Worker (нужен только для загрузки профилей DDNet в обход CORS):",
+    cfg_rating_lbl: "URL базы maps_rating.json:", cfg_cp_lbl: "URL базы maps_checkpoints.json:",
+    cfg_refresh: "Обновить кэш JSON", cfg_save: "Сохранить",
+    add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты...", cp_ph: "Введи название карты...",
+    bias_easy: "Упор на лёгкость: +{v} (?)", bias_hard: "Упор на сложность: {v} (?)", bias_zero: "Скилл не важен: 0.0 (?)",
+    speed_lbl: "Важность скорости: {v} (?)", alpha_lbl: "Ориентир скилла: {v}% (?)",
+    min_duo_lbl: "Дуо % от: {v}% (?)", max_duo_lbl: "Дуо % до: {v}% (?)",
+    tips: {
+      players_tip: "От 1 до 10 игроков. Другу без цели можно оставить поле пустым.",
+      inc_no_tgt_tip: "Если включено — не предлагает карты, уже пройденные друзьями без цели.",
+      sort_tip: "Режим сортировки карт в маршруте.",
+      bias_tip: "> 0: упор на лёгкие карты.\n0.0: нейтрально.\n< 0: упор на сложные карты (челлендж).",
+      speed_tip: "Насколько сильно избегать долгих карт (0 = не важно, 2 = только быстрые).",
+      alpha_tip: "0% = Порог входа (15%), 100% = Медиана (50%), 60% = сбалансированный ориентир.",
+      min_duo_tip: "Мин. % прохождений вдвоём. Поставьте 50%+, чтобы убрать карты для 3–5 игроков.",
+      max_duo_tip: "Макс. % прохождений вдвоём (например, ≤30% для поиска карт под 3+ игроков).",
+      range_time_tip: "Медианное время карты в минутах.", range_skill_tip: "Медианный скилл карты (pts).", range_pts_tip: "Награда за карту (pts).",
+      col_num: "Порядковый номер в маршруте. Клик возвращает исходный порядок.",
+      col_map: "Название карты. Клик копирует в буфер обмена.",
+      col_category: "Категория сервера DDNet.",
+      col_stars: "Звёзды сложности от маппера (0–5★).",
+      col_points: "Очки (pts), даваемые за карту.",
+      col_entry: "Порог входа (15-й перцентиль): минимум pts, с которым начинают проходить карту.",
+      col_median: "Медианный скилл (50-й перцентиль) проходящих карту.",
+      col_time: "Медианное время первого прохождения.",
+      col_duo: "Процент командных финишей вдвоём (teamrace).",
+      col_released: "Дата выхода карты в базе.",
+      col_mechanics: "Тайлы и оружие на карте (из mapinfo).",
+      col_cp_act: "Открыть калькулятор чекпоинтов этой карты."
+    }
+  },
+  en: {
+    nav_route: "Route Planner", nav_cp: "Checkpoints & ETA",
+    players_hdr: "Players & Targets (?)", inc_no_tgt: "Exclude maps beaten by friends without target",
+    sort_hdr: "Sorting & Weights (?)",
+    range_time: "Time (min) (?):", range_skill: "Median skill (?):", range_pts: "Map points (?):",
+    hide_zero: "Hide 0-pt maps (Fun)", auto_solo: "Auto-exclude Solo when players >= 2",
+    tab_cats: "Categories", tab_mechs: "Mechanics",
+    btn_all: "All", btn_chill: "No Brutal+", btn_clear: "Clear",
+    mech_hint: "• any | + require | − exclude",
+    btn_find: "🔍 Find Route (with profiles)", btn_catalog: "📋 Browse Catalog (no profiles)", btn_export: "💾 .txt",
+    summary_empty: "Add players on the left or click «Browse Catalog».",
+    summary_hint: "Click a map name to copy • Hover headers for explanations.",
+    show_all: "Show beyond target",
+    cp_title: "⏱ Checkpoint ETA Calculator & Map Breakdown",
+    cp_desc: "Pick a map to see time distribution across checkpoints (from real first completions), or enter your current checkpoint & timer to estimate remaining time.",
+    cp_lbl_num: "Current checkpoint #:", cp_lbl_timer: "Current timer (minutes):",
+    cp_breakdown_hdr: "Map breakdown by checkpoints (where the hard parts are)",
+    cfg_title: "Data Source & Proxy Settings",
+    cfg_worker_lbl: "Cloudflare Worker URL (only needed to fetch DDNet profiles bypassing browser CORS):",
+    cfg_rating_lbl: "maps_rating.json URL:", cfg_cp_lbl: "maps_checkpoints.json URL:",
+    cfg_refresh: "Refresh JSON cache", cfg_save: "Save",
+    add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map...", cp_ph: "Type map name...",
+    bias_easy: "Prefer easier: +{v} (?)", bias_hard: "Prefer harder: {v} (?)", bias_zero: "Skill neutral: 0.0 (?)",
+    speed_lbl: "Speed importance: {v} (?)", alpha_lbl: "Skill reference: {v}% (?)",
+    min_duo_lbl: "Duo % min: {v}% (?)", max_duo_lbl: "Duo % max: {v}% (?)",
+    tips: {
+      players_tip: "1 to 10 players. Leave target empty for helper friends.",
+      inc_no_tgt_tip: "When enabled, excludes maps beaten by helper friends too.",
+      sort_tip: "Controls route ranking order.",
+      bias_tip: "> 0: prefer easier maps.\n0.0: neutral.\n< 0: prefer harder maps (challenge).",
+      speed_tip: "How strongly to avoid long maps (0 = don't care, 2 = fast only).",
+      alpha_tip: "0% = Entry skill (15th pct), 100% = Median (50th pct), 60% = balanced.",
+      min_duo_tip: "Min % of 2-player finishes. Set 50%+ to hide 3–5 player maps.",
+      max_duo_tip: "Max % of 2-player finishes (e.g. ≤30% to find 3+ player maps).",
+      range_time_tip: "Median completion time (minutes).", range_skill_tip: "Median skill (pts).", range_pts_tip: "Map points (pts).",
+      col_num: "Route step number. Click to restore route order.",
+      col_map: "Map name. Click to copy to clipboard.",
+      col_category: "DDNet server category.",
+      col_stars: "Mapper star rating (0–5★).",
+      col_points: "Rank points awarded.",
+      col_entry: "Entry skill (15th percentile): minimum pts players typically start beating it with.",
+      col_median: "Median skill (50th percentile) of finishers.",
+      col_time: "Median first-completion time.",
+      col_duo: "Percentage of 2-player teamrace finishes.",
+      col_released: "Map release date.",
+      col_mechanics: "Map tiles & weapons (from mapinfo).",
+      col_cp_act: "Open checkpoint ETA calculator for this map."
+    }
+  }
+};
+
+// State
+let state = loadState();
+let allMaps = [];
+let checkpointsData = null;
+let playerCache = {}; // nick -> { ts, pts, done: Set }
+let lastFetchedPlayers = null; // null if catalog mode
+let lastSelectedRows = [];
+let routeNamesSet = new Set();
+let displayedRows = [];
+let colSortState = {};
+let selectedCpMap = null;
+
+function loadState() {
+  const def = {
+    lang: "ru",
+    workerUrl: DEFAULT_WORKER_URL,
+    ratingUrl: DEFAULT_RATING_URL,
+    cpUrl: DEFAULT_CP_URL,
+    players: [{ nick: "", target: "10000" }],
+    sort: "balance",
+    bias: 1.0,
+    speed: 1.0,
+    alpha: 0.6,
+    minDuo: 0,
+    maxDuo: 100,
+    cats: ALL_CATEGORIES.filter(c => c !== "Fun"),
+    reqMechs: [],
+    excMechs: [],
+    hideZero: true,
+    autoSolo: true,
+    incNoTgt: true,
+    showAll: false,
+  };
+  try {
+    const raw = localStorage.getItem("ddnet_web_state_v1");
+    if (raw) return { ...def, ...JSON.parse(raw) };
+  } catch {}
+  return def;
+}
+
+function saveState() {
+  try { localStorage.setItem("ddnet_web_state_v1", JSON.stringify(state)); } catch {}
+}
+
+function tr(k) { return I18N[state.lang][k] || k; }
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function fmtDur(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  if (s < 60) return `${s}${state.lang === "en" ? "s" : "с"}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (state.lang === "en") return h > 0 ? `${h}h ${String(m).padStart(2,"0")}m` : `${m}m`;
+  return h > 0 ? `${h}ч ${String(m).padStart(2,"0")}м` : `${m}м`;
+}
+function fmtStars(st) {
+  const n = Number(st) || 0;
+  return (n >= 0 && n <= 5) ? ("★".repeat(n) + "☆".repeat(5 - n)) : `${n}★`;
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+}
+
+// ============================================================================
+// INIT UI & EVENTS
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+
+function init() {
+  // Tab switches
+  $("tabBtnRoute").onclick = () => switchMainTab("route");
+  $("tabBtnCp").onclick = () => switchMainTab("cp");
+  $("subCatsBtn").onclick = () => switchSubTab("cats");
+  $("subMechsBtn").onclick = () => switchSubTab("mechs");
+
+  $("langBtn").onclick = () => {
+    state.lang = state.lang === "ru" ? "en" : "ru";
+    saveState();
+    applyLanguage();
+    recalcCurrentView();
+    if (selectedCpMap) renderCpSelected();
+  };
+
+  // Settings modal
+  $("settingsBtn").onclick = () => {
+    $("workerUrlIn").value = state.workerUrl || "";
+    $("ratingUrlIn").value = state.ratingUrl || DEFAULT_RATING_URL;
+    $("cpUrlIn").value = state.cpUrl || DEFAULT_CP_URL;
+    $("settingsModal").style.display = "flex";
+  };
+  $("closeSettingsBtn").onclick = () => { $("settingsModal").style.display = "none"; };
+  $("saveSettingsBtn").onclick = () => {
+    state.workerUrl = $("workerUrlIn").value.trim().replace(/\/+$/, "");
+    state.ratingUrl = $("ratingUrlIn").value.trim() || DEFAULT_RATING_URL;
+    state.cpUrl = $("cpUrlIn").value.trim() || DEFAULT_CP_URL;
+    saveState();
+    $("settingsModal").style.display = "none";
+    toast(state.lang === "en" ? "Settings saved!" : "Настройки сохранены!");
+  };
+  $("refreshCacheBtn").onclick = async () => {
+    $("settingsModal").style.display = "none";
+    checkpointsData = null;
+    await loadRatingData(true);
+    if (!$("viewCp").classList.contains("hidden")) await ensureCheckpointsLoaded();
+  };
+
+  // Players
+  $("addPlayerBtn").onclick = () => {
+    if (state.players.length < 10) {
+      state.players.push({ nick: "", target: "" });
+      saveState();
+      renderPlayers();
+    }
+  };
+  $("incNoTgtChk").checked = state.incNoTgt;
+  $("incNoTgtChk").onchange = () => { state.incNoTgt = $("incNoTgtChk").checked; saveState(); recalcCurrentView(); };
+
+  // Sliders
+  $("biasSlider").value = state.bias;
+  $("speedSlider").value = state.speed;
+  $("alphaSlider").value = state.alpha;
+  $("minDuoSlider").value = state.minDuo;
+  $("maxDuoSlider").value = state.maxDuo;
+
+  $("sortSelect").onchange = () => {
+    const k = $("sortSelect").value;
+    state.sort = k;
+    const m = SORT_MODES.find(x => x.key === k);
+    if (m && m.preset) {
+      state.bias = m.preset[0]; state.speed = m.preset[1]; state.alpha = m.preset[2];
+      $("biasSlider").value = state.bias;
+      $("speedSlider").value = state.speed;
+      $("alphaSlider").value = state.alpha;
+      updateSliderLabels();
+    }
+    saveState();
+    recalcCurrentView();
+  };
+
+  const onWeightChange = () => {
+    state.bias = parseFloat($("biasSlider").value);
+    state.speed = parseFloat($("speedSlider").value);
+    state.alpha = parseFloat($("alphaSlider").value);
+    state.sort = "custom";
+    $("sortSelect").value = "custom";
+    updateSliderLabels();
+    saveState();
+    recalcCurrentView();
+  };
+  $("biasSlider").oninput = onWeightChange;
+  $("speedSlider").oninput = onWeightChange;
+  $("alphaSlider").oninput = onWeightChange;
+
+  $("minDuoSlider").oninput = () => {
+    state.minDuo = parseInt($("minDuoSlider").value, 10);
+    if (state.minDuo > state.maxDuo) { state.maxDuo = state.minDuo; $("maxDuoSlider").value = state.maxDuo; }
+    updateDuoLabels(); saveState(); recalcCurrentView();
+  };
+  $("maxDuoSlider").oninput = () => {
+    state.maxDuo = parseInt($("maxDuoSlider").value, 10);
+    if (state.maxDuo < state.minDuo) { state.minDuo = state.maxDuo; $("minDuoSlider").value = state.minDuo; }
+    updateDuoLabels(); saveState(); recalcCurrentView();
+  };
+
+  ["minTimeIn","maxTimeIn","minSkillIn","maxSkillIn","minPtsIn","maxPtsIn","searchMapIn"].forEach(id => {
+    $(id).oninput = () => recalcCurrentView();
+  });
+  $("hideZeroChk").checked = state.hideZero;
+  $("hideZeroChk").onchange = () => { state.hideZero = $("hideZeroChk").checked; saveState(); recalcCurrentView(); };
+  $("autoSoloChk").checked = state.autoSolo;
+  $("autoSoloChk").onchange = () => { state.autoSolo = $("autoSoloChk").checked; saveState(); recalcCurrentView(); };
+  $("showAllChk").checked = state.showAll;
+  $("showAllChk").onchange = () => { state.showAll = $("showAllChk").checked; saveState(); recalcCurrentView(); };
+
+  // Cats & Mechs buttons
+  $("catAllBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => c !== "Fun"); saveState(); renderCats(); recalcCurrentView(); };
+  $("catChillBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => !["Brutal","Insane","Fun"].includes(c)); saveState(); renderCats(); recalcCurrentView(); };
+  $("catNoneBtn").onclick = () => { state.cats = []; saveState(); renderCats(); recalcCurrentView(); };
+  $("mechResetBtn").onclick = () => { state.reqMechs = []; state.excMechs = []; saveState(); renderMechs(); recalcCurrentView(); };
+
+  // Run buttons
+  $("findRouteBtn").onclick = () => runWithProfiles();
+  $("catalogOnlyBtn").onclick = () => { lastFetchedPlayers = null; recalcCurrentView(true); };
+  $("exportBtn").onclick = exportTxt;
+
+  // Checkpoints events
+  $("cpMapInput").oninput = onCpSearchInput;
+  $("cpNumInput").oninput = renderCpEta;
+  $("cpTimerInput").oninput = renderCpEta;
+
+  // Floating tooltips
+  setupTooltips();
+
+  applyLanguage();
+  renderPlayers();
+  renderCats();
+  renderMechs();
+  loadRatingData(false);
+}
+
+function switchMainTab(tab) {
+  if (tab === "route") {
+    $("viewRoute").classList.remove("hidden");
+    $("viewCp").classList.add("hidden");
+    $("tabBtnRoute").classList.add("active");
+    $("tabBtnCp").classList.remove("active");
+  } else {
+    $("viewRoute").classList.add("hidden");
+    $("viewCp").classList.remove("hidden");
+    $("tabBtnRoute").classList.remove("active");
+    $("tabBtnCp").classList.add("active");
+    ensureCheckpointsLoaded();
+  }
+}
+
+function switchSubTab(t) {
+  if (t === "cats") {
+    $("catsPanel").classList.remove("hidden"); $("mechsPanel").classList.add("hidden");
+    $("subCatsBtn").classList.add("active"); $("subMechsBtn").classList.remove("active");
+  } else {
+    $("catsPanel").classList.add("hidden"); $("mechsPanel").classList.remove("hidden");
+    $("subCatsBtn").classList.remove("active"); $("subMechsBtn").classList.add("active");
+  }
+}
+
+function applyLanguage() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (I18N[state.lang][k]) {
+      if (el.querySelector(".tip-icon")) {
+        el.innerHTML = esc(tr(k).replace(" (?)", "")) + ' <span class="tip-icon">(?)</span>';
+      } else {
+        el.textContent = tr(k);
+      }
+    }
+  });
+  $("minTimeIn").placeholder = $("minSkillIn").placeholder = $("minPtsIn").placeholder = tr("from");
+  $("maxTimeIn").placeholder = $("maxSkillIn").placeholder = $("maxPtsIn").placeholder = tr("to");
+  $("searchMapIn").placeholder = tr("search_ph");
+  $("cpMapInput").placeholder = tr("cp_ph");
+  $("addPlayerBtn").textContent = tr("add_friend");
+
+  // Sort dropdown
+  const sel = $("sortSelect");
+  sel.innerHTML = SORT_MODES.map(m =>
+    `<option value="${m.key}">${esc(state.lang === "en" ? m.en : m.ru)}</option>`
+  ).join("");
+  sel.value = state.sort;
+
+  // Table headers
+  const headRow = $("tableHeadRow");
+  headRow.innerHTML = COLUMNS.map(c =>
+    `<th data-col="${c.key}" data-tip-key="col_${c.key}">${esc(state.lang === "en" ? c.en : c.ru)}</th>`
+  ).join("");
+  headRow.querySelectorAll("th").forEach(th => {
+    th.onclick = () => sortDisplayedByCol(th.getAttribute("data-col"));
+  });
+
+  updateSliderLabels();
+  updateDuoLabels();
+  renderMechs();
+  renderPlayers();
+  updateDbBadge();
+}
+
+function updateSliderLabels() {
+  const b = Number(state.bias);
+  if (b > 0.05) $("biasLabel").textContent = tr("bias_easy").replace("{v}", b.toFixed(1));
+  else if (b < -0.05) $("biasLabel").textContent = tr("bias_hard").replace("{v}", Math.abs(b).toFixed(1));
+  else $("biasLabel").textContent = tr("bias_zero");
+  $("speedLabel").textContent = tr("speed_lbl").replace("{v}", Number(state.speed).toFixed(1));
+  $("alphaLabel").textContent = tr("alpha_lbl").replace("{v}", Math.round(state.alpha * 100));
+}
+
+function updateDuoLabels() {
+  $("minDuoLabel").textContent = tr("min_duo_lbl").replace("{v}", state.minDuo);
+  $("maxDuoLabel").textContent = tr("max_duo_lbl").replace("{v}", state.maxDuo);
+}
+
+function renderPlayers() {
+  const wrap = $("playersList");
+  wrap.innerHTML = "";
+  state.players.forEach((p, idx) => {
+    const row = document.createElement("div");
+    row.className = "player-row";
+    const nPh = idx === 0 ? (state.lang === "en" ? "Your nick" : "Твой ник") : (state.lang === "en" ? `Friend #${idx}` : `Друг #${idx}`);
+    const tPh = idx === 0 ? "10000" : (state.lang === "en" ? "optional" : "необяз.");
+
+    const nIn = document.createElement("input");
+    nIn.type = "text"; nIn.value = p.nick; nIn.placeholder = nPh;
+    nIn.oninput = () => { state.players[idx].nick = nIn.value; saveState(); };
+
+    const tIn = document.createElement("input");
+    tIn.type = "text"; tIn.value = p.target; tIn.placeholder = tPh;
+    tIn.oninput = () => { state.players[idx].target = tIn.value; saveState(); };
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-del"; delBtn.textContent = "✕";
+    delBtn.disabled = state.players.length <= 1;
+    delBtn.style.opacity = state.players.length <= 1 ? "0.35" : "1";
+    delBtn.onclick = () => {
+      if (state.players.length <= 1) return;
+      state.players.splice(idx, 1); saveState(); renderPlayers();
+    };
+    row.append(nIn, tIn, delBtn);
+    wrap.appendChild(row);
+  });
+  $("addPlayerBtn").disabled = state.players.length >= 10;
+}
+
+function renderCats() {
+  const grid = $("catsGrid");
+  const enabled = new Set(state.cats);
+  grid.innerHTML = "";
+  ALL_CATEGORIES.forEach(cat => {
+    const lbl = document.createElement("label");
+    lbl.className = "chk-row";
+    lbl.style.marginTop = "0";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = enabled.has(cat);
+    cb.onchange = () => {
+      const s = new Set(state.cats);
+      if (cb.checked) s.add(cat); else s.delete(cat);
+      state.cats = Array.from(s);
+      saveState(); recalcCurrentView();
+    };
+    lbl.append(cb, document.createTextNode(cat));
+    grid.appendChild(lbl);
+  });
+}
+
+function renderMechs() {
+  const list = $("mechsList");
+  const req = new Set(state.reqMechs);
+  const exc = new Set(state.excMechs);
+  list.innerHTML = "";
+  MECHANICS.forEach(([key, ruL, enL]) => {
+    const row = document.createElement("div");
+    row.className = "mech-row";
+    const span = document.createElement("span");
+    span.textContent = state.lang === "en" ? enL : ruL;
+    const seg = document.createElement("div");
+    seg.className = "seg3";
+
+    const st = req.has(key) ? "+" : exc.has(key) ? "-" : ".";
+    [["•","."],["+","+" ],["−","-"]].forEach(([txt, val]) => {
+      const b = document.createElement("button");
+      b.textContent = txt;
+      if (st === val) {
+        b.className = val === "." ? "active-neu" : val === "+" ? "active-req" : "active-exc";
+      }
+      b.onclick = () => {
+        const r = new Set(state.reqMechs), e = new Set(state.excMechs);
+        r.delete(key); e.delete(key);
+        if (val === "+") r.add(key);
+        if (val === "-") e.add(key);
+        state.reqMechs = Array.from(r);
+        state.excMechs = Array.from(e);
+        saveState(); renderMechs(); recalcCurrentView();
+      };
+      seg.appendChild(b);
+    });
+    row.append(span, seg);
+    list.appendChild(row);
+  });
+}
+
+function setupTooltips() {
+  const tipBox = $("floatingTip");
+  document.addEventListener("mouseover", (e) => {
+    const target = e.target.closest("[data-tip-key]");
+    if (!target) return;
+    const key = target.getAttribute("data-tip-key");
+    const txt = I18N[state.lang].tips[key];
+    if (!txt) return;
+    tipBox.textContent = txt;
+    tipBox.style.display = "block";
+    moveTip(e);
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (tipBox.style.display === "block") moveTip(e);
+  });
+  document.addEventListener("mouseout", (e) => {
+    if (e.target.closest("[data-tip-key]")) tipBox.style.display = "none";
+  });
+  function moveTip(e) {
+    let x = e.clientX + 14, y = e.clientY + 16;
+    if (x + 320 > window.innerWidth) x = Math.max(8, window.innerWidth - 325);
+    if (y + 130 > window.innerHeight) y = Math.max(8, e.clientY - 90);
+    tipBox.style.left = x + "px";
+    tipBox.style.top = y + "px";
+  }
+}
+
+// ============================================================================
+// DATA LOADING
+// ============================================================================
+function updateDbBadge() {
+  if (!allMaps.length) {
+    $("dbBadge").textContent = state.lang === "en" ? "Loading DB..." : "Загрузка базы...";
+  } else {
+    $("dbBadge").textContent = state.lang === "en" ? `${allMaps.length} maps` : `${allMaps.length} карт`;
+  }
+}
+
+async function loadRatingData(bust = false) {
+  try {
+    const url = bust ? `${state.ratingUrl}?t=${Date.now()}` : state.ratingUrl;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    allMaps = await resp.json();
+    updateDbBadge();
+    recalcCurrentView(true);
+  } catch (e) {
+    $("dbBadge").textContent = "DB error";
+    toast(`maps_rating.json error: ${e.message}`);
+  }
+}
+
+async function ensureCheckpointsLoaded() {
+  if (checkpointsData !== null) return true;
+  $("cpDbCount").textContent = state.lang === "en" ? "Loading..." : "Загрузка...";
+  try {
+    const resp = await fetch(state.cpUrl);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    checkpointsData = await resp.json();
+    const cnt = Object.keys(checkpointsData).length;
+    $("cpDbCount").textContent = state.lang === "en" ? `${cnt} maps with CPs` : `${cnt} карт с чеками`;
+    return true;
+  } catch (e) {
+    $("cpDbCount").textContent = state.lang === "en" ? "Not found yet" : "Файл ещё не создан";
+    toast(state.lang === "en"
+      ? "maps_checkpoints.json not found yet. Run Update DDNet Maps Rating action!"
+      : "maps_checkpoints.json пока не найден. Запусти пересчёт в GitHub Actions!");
+    return false;
+  }
+}
+
+async function fetchPlayerViaWorker(nick) {
+  const now = Date.now();
+  const cached = playerCache[nick];
+  if (cached && now - cached.ts < PLAYER_TTL_MS) return cached;
+
+  const base = (state.workerUrl || "").trim().replace(/\/+$/, "");
+  if (!base) {
+    throw new Error(
+      state.lang === "en"
+        ? "Set your Cloudflare Worker URL in ⚙ Settings to load DDNet player profiles (CORS), or use 'Browse Catalog'."
+        : "Укажи URL своего Cloudflare Worker в ⚙ (нужен для обхода CORS при загрузке профилей DDNet), либо нажми «Каталог без профилей»."
+    );
+  }
+  const resp = await fetch(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  const entry = { ts: now, pts: data.pts, done: new Set(data.done || []) };
+  playerCache[nick] = entry;
+  return entry;
+}
+
+// ============================================================================
+// PLANNER LOGIC
+// ============================================================================
+async function runWithProfiles() {
+  if (!allMaps.length) return;
+  const active = [];
+  const seen = new Set();
+  for (const p of state.players) {
+    const nick = p.nick.trim();
+    if (!nick || seen.has(nick)) continue;
+    seen.add(nick);
+    const tStr = p.target.trim();
+    const target = tStr ? parseInt(tStr, 10) : null;
+    if (tStr && isNaN(target)) { toast(`Invalid target for ${nick}`); return; }
+    active.push({ nick, target });
+  }
+  if (!active.length) { toast(state.lang === "en" ? "Enter a nickname" : "Введи хотя бы один ник"); return; }
+  if (active.every(p => p.target === null)) { toast(state.lang === "en" ? "Set at least one target" : "Укажи цель хотя бы одному игроку"); return; }
+
+  const btn = $("findRouteBtn");
+  btn.disabled = true;
+  try {
+    const fetched = [];
+    for (let i = 0; i < active.length; i++) {
+      btn.textContent = `${i + 1}/${active.length}: ${active[i].nick}...`;
+      const prof = await fetchPlayerViaWorker(active[i].nick);
+      fetched.push({ nick: active[i].nick, target: active[i].target, pts: prof.pts, done: prof.done });
+    }
+    lastFetchedPlayers = fetched;
+    recalcCurrentView(true);
+  } catch (e) {
+    toast(e.message);
+    if (!state.workerUrl) $("settingsBtn").click();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = tr("btn_find");
+  }
+}
+
+function parseOptNum(id) {
+  const s = $(id).value.trim().replace(",", ".");
+  if (!s) return null;
+  const v = parseFloat(s);
+  return Number.isFinite(v) ? v : null;
+}
+
+function sortCandidates(cands) {
+  const key = state.sort;
+  const bias = Number(state.bias);
+  const wT = Number(state.speed);
+  const alpha = Number(state.alpha);
+  const effSkill = (m) => (1 - alpha) * m.entry_skill_pts + alpha * m.median_skill_pts;
+  const cost = (m) => Math.max(0, bias) * (effSkill(m) / 1000) + wT * (m.median_time_sec / 1800);
+
+  if (key === "pts_hour") {
+    cands.sort((a,b) => (b.points / Math.max(b.median_time_sec / 3600, 0.02)) - (a.points / Math.max(a.median_time_sec / 3600, 0.02)) || a.median_skill_pts - b.median_skill_pts);
+  } else if (key === "easy_fast") {
+    cands.sort((a,b) => cost(a) - cost(b) || b.points - a.points);
+  } else if (key === "easy_med") {
+    cands.sort((a,b) => a.median_skill_pts - b.median_skill_pts || a.entry_skill_pts - b.entry_skill_pts || b.points - a.points);
+  } else if (key === "easy_entry") {
+    cands.sort((a,b) => a.entry_skill_pts - b.entry_skill_pts || a.median_skill_pts - b.median_skill_pts || b.points - a.points);
+  } else if (key === "hardest") {
+    cands.sort((a,b) => effSkill(b) - effSkill(a) || b.points - a.points);
+  } else if (key === "fat") {
+    cands.sort((a,b) => b.points - a.points || a.median_skill_pts - b.median_skill_pts);
+  } else if (key === "newest") {
+    cands.sort((a,b) => (b.released || "").localeCompare(a.released || "") || a.median_skill_pts - b.median_skill_pts);
+  } else {
+    const score = (m) => {
+      const sn = effSkill(m) / 1000, tn = m.median_time_sec / 1800;
+      if (bias >= 0) return m.points / (0.2 + bias * sn + wT * tn);
+      const hm = 1 + Math.abs(bias) * Math.min(sn, 15);
+      return (m.points * hm) / (0.2 + wT * tn);
+    };
+    cands.sort((a,b) => score(b) - score(a));
+  }
+}
+
+function recalcCurrentView(forceRender = false) {
+  if (!allMaps.length) return;
+  const en = state.lang === "en";
+  let maxNeeded = Infinity;
+  const combinedDone = new Set();
+
+  if (lastFetchedPlayers) {
+    maxNeeded = 0;
+    const parts = [];
+    for (const p of lastFetchedPlayers) {
+      if (p.target !== null) {
+        const need = Math.max(0, p.target - p.pts);
+        if (need > maxNeeded) maxNeeded = need;
+        parts.push(`${p.nick}: ${p.pts.toLocaleString()} → ${p.target.toLocaleString()} (+${need.toLocaleString()})`);
+        p.done.forEach(m => combinedDone.add(m));
+      } else {
+        parts.push(`${p.nick}: ${p.pts.toLocaleString()} pts`);
+        if (state.incNoTgt) p.done.forEach(m => combinedDone.add(m));
+      }
+    }
+    $("summaryPlayers").textContent = parts.join("   |   ");
+    if (maxNeeded === 0) {
+      lastSelectedRows = []; routeNamesSet = new Set();
+      renderTable([]);
+      $("summaryRoute").textContent = en ? "All point targets already reached!" : "Все заданные цели уже выполнены!";
+      return;
+    }
+  } else if (forceRender) {
+    $("summaryPlayers").textContent = en ? "Map Catalog Mode (no player profile filter)" : "Режим каталога карт (без фильтра пройденных)";
+  } else if (!displayedRows.length) {
+    return;
+  }
+
+  const allowedCats = new Set(state.cats.map(c => c.toLowerCase()));
+  if (lastFetchedPlayers && lastFetchedPlayers.length >= 2 && state.autoSolo) {
+    allowedCats.delete("solo");
+  }
+  const reqM = state.reqMechs;
+  const excM = new Set(state.excMechs);
+  const minT = parseOptNum("minTimeIn"), maxT = parseOptNum("maxTimeIn");
+  const minS = parseOptNum("minSkillIn"), maxS = parseOptNum("maxSkillIn");
+  const minP = parseOptNum("minPtsIn"), maxP = parseOptNum("maxPtsIn");
+  const q = $("searchMapIn").value.trim().toLowerCase();
+
+  const cands = [];
+  for (const m of allMaps) {
+    if (combinedDone.has(m.map)) continue;
+    if (state.hideZero && m.points <= 0) continue;
+    if (!allowedCats.has(m.category.toLowerCase())) continue;
+    if (m.duo_percent < state.minDuo || m.duo_percent > state.maxDuo) continue;
+    if (minT !== null && minT > 0 && m.median_time_sec < minT * 60) continue;
+    if (maxT !== null && maxT > 0 && m.median_time_sec > maxT * 60) continue;
+    if (minS !== null && m.median_skill_pts < minS) continue;
+    if (maxS !== null && m.median_skill_pts > maxS) continue;
+    if (minP !== null && m.points < minP) continue;
+    if (maxP !== null && m.points > maxP) continue;
+    if (q && !m.map.toLowerCase().includes(q)) continue;
+    const mm = m.mechanics || [];
+    if (reqM.length && !reqM.every(x => mm.includes(x))) continue;
+    if (excM.size && mm.some(x => excM.has(x))) continue;
+    cands.push(m);
+  }
+
+  sortCandidates(cands);
+
+  const selected = [];
+  const rNames = new Set();
+  let gained = 0, totalSec = 0, rCount = 0, reached = false;
+
+  if (lastFetchedPlayers) {
+    for (const m of cands) {
+      if (!state.showAll && reached) break;
+      selected.push(m);
+      if (!reached) {
+        rNames.add(m.map); gained += m.points; totalSec += m.median_time_sec; rCount++;
+        if (gained >= maxNeeded) reached = true;
+      }
+    }
+    $("summaryRoute").textContent = reached
+      ? (en ? `Route: ${rCount} maps (+${gained} pts, ~${fmtDur(totalSec)}). Shown: ${selected.length}`
+            : `Маршрут: ${rCount} карт (+${gained} pts, ~${fmtDur(totalSec)}). Показано: ${selected.length}`)
+      : (en ? `Max available: +${gained} of +${maxNeeded} pts (${selected.length} maps)`
+            : `Можно добрать максимум +${gained} из +${maxNeeded} pts (${selected.length} карт)`);
+  } else {
+    cands.forEach(m => { selected.push(m); rNames.add(m.map); });
+    $("summaryRoute").textContent = en ? `Found ${selected.length} maps` : `Найдено карт: ${selected.length}`;
+  }
+
+  lastSelectedRows = selected;
+  routeNamesSet = rNames;
+  colSortState = {};
+  renderTable(selected);
+}
+
+function renderTable(rows) {
+  displayedRows = rows;
+  const tbody = $("routeTableBody");
+  const mechMap = Object.fromEntries(MECHANICS.map(([k, r, e]) => [k, state.lang === "en" ? e : r]));
+
+  const html = rows.slice(0, 600).map((m, idx) => {
+    const inRoute = routeNamesSet.has(m.map);
+    const cls = inRoute ? ((idx + 1) % 2 === 0 ? "even" : "odd") : "extra";
+    const mechs = (m.mechanics || []).map(t => mechMap[t] || t).join(", ");
+    const ddUrl = `https://ddnet.org/maps/${encodeURIComponent(m.map)}`;
+    return `<tr class="${cls}">
+      <td>${idx + 1}</td>
+      <td class="map-cell" data-copy="${esc(m.map)}" title="Click to copy">${esc(m.map)} <a href="${ddUrl}" target="_blank" onclick="event.stopPropagation()">↗</a></td>
+      <td>${esc(m.category)}</td>
+      <td class="stars">${fmtStars(m.stars)}</td>
+      <td><b>+${m.points}</b></td>
+      <td>${m.entry_skill_pts.toLocaleString()}</td>
+      <td>${m.median_skill_pts.toLocaleString()}</td>
+      <td>${fmtDur(m.median_time_sec)}</td>
+      <td>${m.duo_percent}%</td>
+      <td>${esc(m.released || "")}</td>
+      <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis;" title="${esc(mechs)}">${esc(mechs)}</td>
+      <td><button class="cp-mini-btn" data-cp-map="${esc(m.map)}">⏱</button></td>
+    </tr>`;
+  }).join("");
+  tbody.innerHTML = html;
+
+  tbody.querySelectorAll(".map-cell").forEach(td => {
+    td.onclick = () => {
+      const name = td.getAttribute("data-copy");
+      navigator.clipboard?.writeText(name);
+      toast(`${state.lang === "en" ? "Copied" : "Скопировано"}: ${name}`);
+    };
+  });
+  tbody.querySelectorAll(".cp-mini-btn").forEach(btn => {
+    btn.onclick = () => openMapInCheckpoints(btn.getAttribute("data-cp-map"));
+  });
+}
+
+function sortDisplayedByCol(col) {
+  if (!lastSelectedRows.length) return;
+  if (col === "num" || col === "cp_act") {
+    colSortState = {};
+    renderTable(lastSelectedRows);
+    return;
+  }
+  const rev = !colSortState[col];
+  colSortState[col] = rev;
+  const fns = {
+    map: m => m.map.toLowerCase(),
+    category: m => m.category.toLowerCase(),
+    stars: m => m.stars,
+    points: m => m.points,
+    entry: m => m.entry_skill_pts,
+    median: m => m.median_skill_pts,
+    time: m => m.median_time_sec,
+    duo: m => m.duo_percent,
+    released: m => m.released || "",
+    mechanics: m => (m.mechanics || []).length,
+  };
+  const fn = fns[col];
+  if (!fn) return;
+  const copy = [...displayedRows].sort((a, b) => {
+    const va = fn(a), vb = fn(b);
+    if (va < vb) return rev ? 1 : -1;
+    if (va > vb) return rev ? -1 : 1;
+    return 0;
+  });
+  renderTable(copy);
+}
+
+function exportTxt() {
+  if (!displayedRows.length) return;
+  const lines = [
+    `DDNet Route (${new Date().toISOString().slice(0,16).replace("T"," ")})`,
+    $("summaryPlayers").textContent,
+    $("summaryRoute").textContent,
+    "-".repeat(75),
+    ...displayedRows.map((m, i) =>
+      `${i+1}. ${m.map} [${m.category}, ${m.stars}★] +${m.points} pts | entry ${m.entry_skill_pts} / med ${m.median_skill_pts} | ~${fmtDur(m.median_time_sec)} | duo ${m.duo_percent}%`
+    )
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ddnet_route.txt";
+  a.click();
+}
+
+// ============================================================================
+// CHECKPOINTS & ETA TAB
+// ============================================================================
+async function openMapInCheckpoints(mapName) {
+  switchMainTab("cp");
+  const ok = await ensureCheckpointsLoaded();
+  if (!ok) return;
+  if (!checkpointsData[mapName]) {
+    toast(state.lang === "en" ? `No checkpoint stats for ${mapName}` : `Для «${mapName}» нет статистики чекпоинтов`);
+    return;
+  }
+  selectCpMap(mapName);
+}
+
+function onCpSearchInput() {
+  const sug = $("cpSuggestions");
+  if (!checkpointsData) { ensureCheckpointsLoaded(); return; }
+  const q = $("cpMapInput").value.trim().toLowerCase();
+  if (!q) { sug.style.display = "none"; return; }
+  const matches = Object.keys(checkpointsData).filter(k => k.toLowerCase().includes(q)).slice(0, 25);
+  if (!matches.length) { sug.style.display = "none"; return; }
+  sug.innerHTML = matches.map(m =>
+    `<div class="sug-item" data-m="${esc(m)}"><span>${esc(m)}</span><span style="color:var(--muted)">${Object.keys(checkpointsData[m].cps).length} CPs</span></div>`
+  ).join("");
+  sug.style.display = "block";
+  sug.querySelectorAll(".sug-item").forEach(el => {
+    el.onclick = () => {
+      sug.style.display = "none";
+      selectCpMap(el.getAttribute("data-m"));
+    };
+  });
+}
+
+function selectCpMap(mapName) {
+  selectedCpMap = mapName;
+  $("cpMapInput").value = mapName;
+  $("cpContent").classList.remove("hidden");
+  renderCpSelected();
+}
+
+function renderCpSelected() {
+  if (!selectedCpMap || !checkpointsData || !checkpointsData[selectedCpMap]) return;
+  const info = checkpointsData[selectedCpMap];
+  const en = state.lang === "en";
+  const cpKeys = Object.keys(info.cps).map(Number).sort((a,b) => a - b);
+
+  $("cpSelectedTitle").textContent = selectedCpMap;
+  $("cpSelectedMeta").textContent = en
+    ? `Checkpoints: ${cpKeys.length} (max #${info.max_cp})`
+    : `Чекпоинтов: ${cpKeys.length} (макс. №${info.max_cp})`;
+
+  if (!cpKeys.includes(parseInt($("cpNumInput").value, 10))) {
+    $("cpNumInput").value = cpKeys[0] || 1;
+  }
+
+  const pillsWrap = $("cpButtonsRow");
+  pillsWrap.innerHTML = cpKeys.map(k =>
+    `<button class="cp-pill ${parseInt($("cpNumInput").value,10) === k ? "active" : ""}" data-k="${k}">${en ? "CP" : "Чек"} ${k}</button>`
+  ).join("");
+  pillsWrap.querySelectorAll(".cp-pill").forEach(b => {
+    b.onclick = () => { $("cpNumInput").value = b.getAttribute("data-k"); renderCpSelected(); };
+  });
+
+  renderCpEta();
+  renderCpBreakdown(info, cpKeys);
+}
+
+function renderCpEta() {
+  if (!selectedCpMap || !checkpointsData || !checkpointsData[selectedCpMap]) return;
+  const info = checkpointsData[selectedCpMap];
+  const en = state.lang === "en";
+  const cpNum = String(parseInt($("cpNumInput").value, 10));
+  const timerMin = parseFloat(($("cpTimerInput").value || "").replace(",", "."));
+
+  document.querySelectorAll(".cp-pill").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-k") === cpNum);
+  });
+
+  const cpStat = info.cps[cpNum];
+  const out = $("cpCalcResult");
+  if (!cpStat) {
+    out.innerHTML = `<div style="color:var(--warn); margin-top:8px;">${
+      en ? `No data for checkpoint #${cpNum} on this map.` : `Нет статистики для чекпоинта №${cpNum} на этой карте.`
+    }</div>`;
+    return;
+  }
+
+  const [cp25, cp50, cp75] = cpStat.cp;
+  const [rem25, rem50, rem75] = cpStat.rem;
+
+  if (!Number.isFinite(timerMin) || timerMin <= 0) {
+    out.innerHTML = `
+      <div class="eta-cards">
+        <div class="eta-card"><h4>${en ? `Median time to CP ${cpNum}` : `Медиана пути до чека ${cpNum}`}</h4><div class="val">${fmtDur(cp50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(cp25)} – ${fmtDur(cp75)} (${cpStat.n} runs)</div></div>
+        <div class="eta-card"><h4>${en ? `Typical remaining from CP ${cpNum}` : `Типичный остаток после чека ${cpNum}`}</h4><div class="val">${fmtDur(rem50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(rem25)} – ${fmtDur(rem75)}</div></div>
+      </div>`;
+    return;
+  }
+
+  const userSec = timerMin * 60;
+  const pace = Math.max(0.25, Math.min(4.0, userSec / Math.max(cp50, 1)));
+  // Демпфированный коэффициент темпа: если застрял в начале, остаток не улетает в бесконечность
+  const adjFactor = 0.25 + 0.75 * pace;
+  const estFast = rem25 * (0.4 + 0.6 * pace);
+  const estReal = rem50 * adjFactor;
+  const estSlow = rem75 * adjFactor;
+  const pctDone = Math.min(99, Math.max(1, Math.round((cp50 / (cp50 + rem50)) * 100)));
+
+  out.innerHTML = `
+    <div style="margin-top:8px; font-size:13px; color:#b8d3ff;">
+      ${en ? `Your pace to CP ${cpNum}:` : `Твой темп до чека ${cpNum}:`} <b>${pace.toFixed(2)}×</b>
+      ${en ? "of median" : "от медианы"} (${fmtDur(cp50)}) •
+      ${en ? `Typical progress at this CP: ~${pctDone}%` : `Обычный прогресс на этом чеке: ~${pctDone}%`}
+    </div>
+    <div class="eta-cards">
+      <div class="eta-card">
+        <h4 style="color:var(--ok)">🟢 ${en ? "If goes smoothly" : "Если пойдёт бодро"}</h4>
+        <div class="val">~${fmtDur(estFast)}</div>
+        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estFast)}</div>
+      </div>
+      <div class="eta-card" style="border-color:var(--accent);">
+        <h4 style="color:#7cb3ff">🔵 ${en ? "Realistic remaining" : "Реалистично осталось"}</h4>
+        <div class="val">~${fmtDur(estReal)}</div>
+        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estReal)}</div>
+      </div>
+      <div class="eta-card">
+        <h4 style="color:var(--warn)">🟠 ${en ? "If you get stuck" : "Если будут затупы"}</h4>
+        <div class="val">~${fmtDur(estSlow)}</div>
+        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estSlow)}</div>
+      </div>
+    </div>`;
+}
+
+function renderCpBreakdown(info, cpKeys) {
+  const en = state.lang === "en";
+  const segments = [];
+  let prevMed = 0;
+
+  for (const k of cpKeys) {
+    const s = info.cps[String(k)];
+    const segDur = Math.max(1, s.cp[1] - prevMed);
+    segments.push({
+      label: prevMed === 0 ? (en ? `Start → CP ${k}` : `Старт → Чек ${k}`) : (en ? `CP ${k-1} → CP ${k}` : `Чек ${k-1} → ${k}`),
+      dur: segDur,
+      cum: s.cp[1],
+      rem: s.rem[1],
+    });
+    prevMed = s.cp[1];
+  }
+  const last = info.cps[String(cpKeys[cpKeys.length - 1])];
+  segments.push({
+    label: en ? `CP ${cpKeys[cpKeys.length - 1]} → Finish` : `Чек ${cpKeys[cpKeys.length - 1]} → Финиш`,
+    dur: Math.max(1, last.rem[1]),
+    cum: last.cp[1] + last.rem[1],
+    rem: 0,
+  });
+
+  const maxSeg = Math.max(...segments.map(x => x.dur), 1);
+  $("cpBreakdown").innerHTML = segments.map(seg => {
+    const ratio = seg.dur / maxSeg;
+    const wPct = Math.max(4, Math.round(ratio * 100));
+    const color = ratio > 0.75 ? "#e05d5d" : ratio > 0.45 ? "#f0ad4e" : "#3a86ff";
+    return `<div class="seg-bar-row">
+      <span>${esc(seg.label)}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${wPct}%; background:${color};"></div></div>
+      <span style="text-align:right; color:var(--muted);">+${fmtDur(seg.dur)} <small>(∑ ${fmtDur(seg.cum)})</small></span>
+    </div>`;
+  }).join("");
+}
+
+init();
+</script>
+</body>
+</html>
