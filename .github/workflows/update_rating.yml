@@ -71,14 +71,14 @@ jobs:
           rm -f *.sqlite *.sqlite3 *.db *.zip
           df -h
 
-      - name: Commit and push updated maps_rating.json
+      - name: Commit and push updated JSON files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add maps_rating.json
+          git add maps_rating.json maps_checkpoints.json
           if git diff --staged --quiet; then
-            echo "maps_rating.json не изменился — коммит не требуется."
+            echo "Файлы не изменились — коммит не требуется."
           else
-            git commit -m "chore: update maps_rating.json [skip ci]"
+            git commit -m "chore: update maps_rating.json and maps_checkpoints.json [skip ci]"
             git push
           fi
