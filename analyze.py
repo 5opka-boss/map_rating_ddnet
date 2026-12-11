@@ -7,6 +7,7 @@ import sys
 import time
 
 OUTPUT_JSON = "maps_rating.json"
+OUTPUT_CHECKPOINTS_JSON = "maps_checkpoints.json"
 
 # Пороги и веса фильтров
 SMURF_MAX_RAW_PTS = 500
@@ -14,9 +15,10 @@ SMURF_FAST_PERCENTILE = 0.10
 CARRY_PRO_NORM_PTS = 5000
 CARRY_NOOB_NORM_PTS = 300
 CARRY_TEAM_WEIGHT = 0.2
+MIN_CP_SAMPLES = 20
 
 FLAG_LOW_PTS = 1 << 0   # < 500 raw pts на момент финиша
-FLAG_CARRIED = 1 << 1   # < 200 norm pts в команде с 10 000+ pts игроком
+FLAG_CARRIED = 1 << 1   # < 300 norm pts в команде с 5 000+ pts игроком
 
 # Колонки mapinfo -> теги механик в JSON
 MECHANIC_COLUMNS = [
@@ -64,6 +66,42 @@ def fast_median(sorted_vals) -> float:
     return (sorted_vals[mid - 1] + sorted_vals[mid]) / 2.0
 
 
+def percentile_sorted(sorted_vals, p: float) -> float:
+    n = len(sorted_vals)
+    if n == 0:
+        return 0.0
+    return round(float(sorted_vals[int((n - 1) * p)]), 1)
+
+
+def finalize_map_checkpoints(cp_arrs, rem_arrs) -> dict | None:
+    cps_out = {}
+    max_cp = 0
+    for cp_num in range(1, 26):
+        c_arr = cp_arrs[cp_num]
+        n = len(c_arr)
+        if n < MIN_CP_SAMPLES:
+            continue
+        sc = sorted(c_arr)
+        sr = sorted(rem_arrs[cp_num])
+        cps_out[str(cp_num)] = {
+            "n": n,
+            "cp": [
+                percentile_sorted(sc, 0.25),
+                percentile_sorted(sc, 0.50),
+                percentile_sorted(sc, 0.75),
+            ],
+            "rem": [
+                percentile_sorted(sr, 0.25),
+                percentile_sorted(sr, 0.50),
+                percentile_sorted(sr, 0.75),
+            ],
+        }
+        max_cp = cp_num
+    if not cps_out:
+        return None
+    return {"max_cp": max_cp, "cps": cps_out}
+
+
 def main():
     start_total = time.time()
     db_path = find_sqlite_db()
@@ -75,9 +113,9 @@ def main():
     conn.execute("PRAGMA query_only = ON;")
 
     # ------------------------------------------------------------------
-    # [1/5] Загрузка карт, дат релиза (инфляция) и механик из mapinfo
+    # [1/6] Загрузка карт, дат релиза (инфляция) и механик из mapinfo
     # ------------------------------------------------------------------
-    print("[1/5] Загружаем карты, даты релиза и механики из mapinfo...")
+    print("[1/6] Загружаем карты, даты релиза и механики из mapinfo...")
     cur = conn.cursor()
     cur.execute("SELECT Map, Server, Points, Stars, Timestamp FROM maps")
 
@@ -134,13 +172,12 @@ def main():
     cur.close()
 
     # ------------------------------------------------------------------
-    # [2/5] Подготовка хронологических потоков race и teamrace
+    # [2/6] Подготовка хронологических потоков race и teamrace
     # ------------------------------------------------------------------
-    print("[2/5] Сортируем первые финиши (race) и командные финиши (teamrace) на диске...")
+    print("[2/6] Сортируем первые финиши (race) и командные финиши (teamrace) на диске...")
     t0 = time.time()
 
     cur_race = conn.cursor()
-    # В SQLite при MIN(Timestamp) голый столбец Time берётся именно из строки первого финиша
     cur_race.execute("""
         SELECT Name, Map, MIN(Timestamp) AS first_ts, Time
         FROM race
@@ -157,9 +194,9 @@ def main():
     """)
 
     # ------------------------------------------------------------------
-    # [3/5] Хронологический merge-проход: инфляция + анти-паровозик
+    # [3/6] Хронологический merge-проход: инфляция + анти-паровозик
     # ------------------------------------------------------------------
-    print("[3/5] Считаем исторический скилл, инфляцию и анти-паровозик потоком...")
+    print("[3/6] Считаем исторический скилл, инфляцию и анти-паровозик потоком...")
 
     player_to_id = {}
     player_points = array.array("I")
@@ -306,7 +343,6 @@ def main():
 
     cur_race.close()
     cur_team.close()
-    conn.close()
 
     print(
         f" -> Поток завершён: {processed_race:,} уник. финишей, {processed_teams:,} команд "
@@ -319,9 +355,9 @@ def main():
     del map_to_id
 
     # ------------------------------------------------------------------
-    # [4/5] Фильтрация твинков и подсчёт итоговых метрик
+    # [4/6] Фильтрация твинков и сохранение maps_rating.json
     # ------------------------------------------------------------------
-    print("[4/5] Применяем анти-твинк фильтр и считаем рейтинги карт...")
+    print("[4/6] Применяем анти-твинк фильтр и сохраняем maps_rating.json...")
     result = []
     total_smurfs_filtered = 0
     total_carries_filtered = 0
@@ -341,7 +377,6 @@ def main():
         time_p10 = sorted_times[int(finishes_count * SMURF_FAST_PERCENTILE)]
         del sorted_times
 
-        # Грубая медиана по всем финишам устойчива к нижним 15% твинков
         sorted_raw_skills = sorted(skills)
         raw_median = fast_median(sorted_raw_skills)
         del sorted_raw_skills
@@ -392,20 +427,90 @@ def main():
             "released": data["released"],
         })
 
-    # ------------------------------------------------------------------
-    # [5/5] Сохранение JSON
-    # ------------------------------------------------------------------
-    print("[5/5] Сортируем и сохраняем JSON...")
     result.sort(key=lambda x: (x["entry_skill_pts"], x["median_skill_pts"]))
 
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
 
     print(
-        f"\nГОТОВО! Файл {OUTPUT_JSON} создан ({len(result)} карт).\n"
-        f"Отфильтровано твинков: {total_smurfs_filtered:,} | Отфильтровано паровозиков: {total_carries_filtered:,}\n"
-        f"Общее время: {time.time() - start_total:.1f} сек."
+        f" -> Файл {OUTPUT_JSON} сохранён ({len(result)} карт). "
+        f"Отфильтровано твинков: {total_smurfs_filtered:,} | паровозиков: {total_carries_filtered:,}"
     )
+
+    # ------------------------------------------------------------------
+    # [5/6] Подсчёт статистики чекпоинтов (по одной карте за раз -> минимум RAM)
+    # ------------------------------------------------------------------
+    print("[5/6] Считаем статистику чекпоинтов (cp1..cp25) для веба...")
+    t_cp = time.time()
+    valid_map_names = {x["map"] for x in result}
+    del result
+
+    cp_cols = ", ".join(f"cp{i}" for i in range(1, 26))
+    cur_cp = conn.cursor()
+    cur_cp.execute(f"""
+        SELECT Map, MIN(Timestamp), Time, {cp_cols}
+        FROM race
+        GROUP BY Map, Name
+        ORDER BY Map ASC
+    """)
+
+    checkpoints_result = {}
+    current_map = None
+    cp_arrs = None
+    rem_arrs = None
+    cp_processed = 0
+
+    while True:
+        rows = cur_cp.fetchmany(100_000)
+        if not rows:
+            break
+        for row in rows:
+            cp_processed += 1
+            if cp_processed % 1_000_000 == 0:
+                print(
+                    f" -> Чекпоинты: обработано {cp_processed:,} уник. финишей "
+                    f"({time.time() - t_cp:.1f} сек)"
+                )
+
+            m_name = row[0]
+            if m_name not in valid_map_names:
+                continue
+
+            if m_name != current_map:
+                if current_map is not None and cp_arrs is not None:
+                    entry = finalize_map_checkpoints(cp_arrs, rem_arrs)
+                    if entry is not None:
+                        checkpoints_result[current_map] = entry
+                current_map = m_name
+                cp_arrs = [array.array("f") for _ in range(26)]
+                rem_arrs = [array.array("f") for _ in range(26)]
+
+            f_time = row[2]
+            if f_time is None or f_time <= 0.0:
+                continue
+            f_time = float(f_time)
+
+            for cp_num, cp_val in enumerate(row[3:], start=1):
+                if cp_val and 0.0 < cp_val < f_time:
+                    cp_arrs[cp_num].append(cp_val)
+                    rem_arrs[cp_num].append(f_time - cp_val)
+
+    if current_map is not None and cp_arrs is not None:
+        entry = finalize_map_checkpoints(cp_arrs, rem_arrs)
+        if entry is not None:
+            checkpoints_result[current_map] = entry
+
+    cur_cp.close()
+    conn.close()
+
+    # ------------------------------------------------------------------
+    # [6/6] Сохранение maps_checkpoints.json
+    # ------------------------------------------------------------------
+    print(f"[6/6] Сохраняем {OUTPUT_CHECKPOINTS_JSON} ({len(checkpoints_result)} карт с чекпоинтами)...")
+    with open(OUTPUT_CHECKPOINTS_JSON, "w", encoding="utf-8") as f:
+        json.dump(checkpoints_result, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(f"\nГОТОВО! Общее время: {time.time() - start_total:.1f} сек.")
 
 
 if __name__ == "__main__":
