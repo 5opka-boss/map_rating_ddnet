@@ -34,7 +34,6 @@
   a { color: #7cb3ff; text-decoration: none; }
   a:hover { text-decoration: underline; }
 
-  /* Header */
   header {
     background: #121a26;
     border-bottom: 1px solid var(--border);
@@ -48,13 +47,7 @@
     top: 0;
     z-index: 30;
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    font-size: 16px;
-  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
   .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab-btn {
     background: var(--card);
@@ -111,7 +104,6 @@
   }
   .btn-secondary:hover { background: #2f405c; }
 
-  /* Layout */
   .layout {
     display: grid;
     grid-template-columns: 380px 1fr;
@@ -120,9 +112,7 @@
     max-width: 1700px;
     margin: 0 auto;
   }
-  @media (max-width: 960px) {
-    .layout { grid-template-columns: 1fr; padding: 10px; }
-  }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; padding: 10px; } }
   .sidebar { display: flex; flex-direction: column; gap: 10px; }
   .box {
     background: var(--panel);
@@ -138,8 +128,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
+    flex-wrap: wrap;
   }
-  input[type="text"], input[type="number"], select {
+  input[type="text"], input[type="number"], select, textarea {
     background: #101620;
     color: var(--text);
     border: 1px solid var(--border);
@@ -148,8 +139,9 @@
     font-size: 13px;
     outline: none;
     width: 100%;
+    font-family: inherit;
   }
-  input:focus, select:focus { border-color: var(--accent); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   .player-row {
     display: grid;
     grid-template-columns: 1fr 95px 28px;
@@ -195,14 +187,8 @@
   }
   .chk-row input { width: auto; accent-color: var(--accent); }
 
-  /* Cats & Mechs */
   .subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-  .cats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px 8px;
-    font-size: 12.5px;
-  }
+  .cats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; font-size: 12.5px; }
   .mechs-list {
     max-height: 220px;
     overflow-y: auto;
@@ -211,12 +197,7 @@
     gap: 5px;
     padding-right: 4px;
   }
-  .mech-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12.5px;
-  }
+  .mech-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
   .seg3 { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
   .seg3 button {
     background: #111824;
@@ -231,7 +212,6 @@
   .seg3 button.active-req { background: #1e6e48; color: #fff; }
   .seg3 button.active-exc { background: #7a2e33; color: #fff; }
 
-  /* Main Area */
   .main-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .summary-card {
     background: var(--panel);
@@ -251,12 +231,7 @@
     overflow: auto;
     max-height: 68vh;
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    white-space: nowrap;
-  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
   thead th {
     background: #143661;
     color: #fff;
@@ -289,9 +264,9 @@
   }
   .cp-mini-btn:hover { background: #285796; }
 
-  /* Checkpoints View */
-  .cp-container {
-    max-width: 1080px;
+  /* Containers for CP & Chart views */
+  .container-mid {
+    max-width: 1160px;
     margin: 18px auto;
     padding: 0 14px;
     display: flex;
@@ -326,30 +301,30 @@
     font-weight: 600;
   }
   .cp-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .eta-cards {
+  .cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 10px;
   }
-  .eta-card {
+  .stat-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 12px;
   }
-  .eta-card h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--muted); }
-  .eta-card .val { font-size: 20px; font-weight: 700; }
+  .stat-card h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--muted); }
+  .stat-card .val { font-size: 19px; font-weight: 700; }
   .seg-bar-row {
     display: grid;
-    grid-template-columns: 95px 1fr 165px;
+    grid-template-columns: 110px 1fr 165px;
     gap: 10px;
     align-items: center;
     margin: 6px 0;
     font-size: 12.5px;
   }
   @media (max-width: 640px) {
-    .seg-bar-row { grid-template-columns: 75px 1fr 125px; font-size: 11.5px; }
+    .seg-bar-row { grid-template-columns: 80px 1fr 120px; font-size: 11.5px; }
   }
   .bar-bg {
     background: #101620;
@@ -360,48 +335,65 @@
   }
   .bar-fill { height: 100%; border-radius: 7px; }
 
-  /* Tooltip */
-  [data-tip] { position: relative; }
-  .tip-icon {
-    display: inline-block;
-    color: #82b4ff;
-    font-size: 11px;
-    margin-left: 3px;
-    cursor: help;
+  /* Progress Chart */
+  .chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
   }
-  #floatingTip {
-    position: fixed;
-    z-index: 100;
-    background: #141a24;
-    color: #f0f4fa;
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    background: #101621;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  canvas#progressCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #chartHoverTip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(16, 22, 34, 0.96);
     border: 1px solid #4a84c7;
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 8px 10px;
     font-size: 12px;
-    max-width: 310px;
-    pointer-events: none;
     display: none;
-    white-space: pre-line;
+    z-index: 15;
+    max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 13px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
+  .heatmap-grid { display: inline-grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); gap: 3px; }
+  .hm-cell { width: 11px; height: 11px; border-radius: 2px; background: #141c29; }
+
+  .tip-icon { display: inline-block; color: #82b4ff; font-size: 11px; margin-left: 3px; cursor: help; }
+  #floatingTip {
+    position: fixed; z-index: 100; background: #141a24; color: #f0f4fa;
+    border: 1px solid #4a84c7; border-radius: 7px; padding: 8px 10px; font-size: 12px;
+    max-width: 310px; pointer-events: none; display: none; white-space: pre-line;
     box-shadow: 0 8px 24px rgba(0,0,0,0.45);
   }
-
-  /* Modal & Toast */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0,0,0,0.65);
     display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px;
   }
   .modal {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    max-width: 520px; width: 100%; padding: 18px;
+    max-width: 540px; width: 100%; padding: 18px;
     display: flex; flex-direction: column; gap: 10px;
   }
   #toast {
-    position: fixed; bottom: 18px; right: 18px;
-    background: #1f538d; color: #fff;
-    padding: 9px 14px; border-radius: 8px;
-    font-weight: 600; font-size: 13px;
-    display: none; z-index: 90;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    position: fixed; bottom: 18px; right: 18px; background: #1f538d; color: #fff;
+    padding: 9px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
+    display: none; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
   }
   .hidden { display: none !important; }
 </style>
@@ -415,10 +407,12 @@
   <div class="nav-tabs">
     <button class="tab-btn active" id="tabBtnRoute" data-i18n="nav_route">Подборщик маршрута</button>
     <button class="tab-btn" id="tabBtnCp" data-i18n="nav_cp">Чекпоинты &amp; ETA</button>
+    <button class="tab-btn" id="tabBtnChart" data-i18n="nav_chart">📈 Профиль &amp; График</button>
   </div>
   <div class="header-right">
     <span class="pill-badge" id="dbBadge">Загрузка базы...</span>
     <button class="btn-sm" id="langBtn">RU / EN</button>
+    <button class="btn-sm" id="manualJsonBtn" data-i18n="btn_paste_json">📋 Вставить JSON</button>
     <button class="btn-sm" id="settingsBtn">⚙</button>
     <a class="btn-sm" href="https://github.com/5opka-boss/map_rating_ddnet" target="_blank">GitHub</a>
   </div>
@@ -427,7 +421,6 @@
 <!-- ===================== TAB 1: ROUTE PLANNER ===================== -->
 <div id="viewRoute" class="layout">
   <aside class="sidebar">
-    <!-- Players -->
     <div class="box">
       <div class="box-title">
         <span data-i18n="players_hdr" data-tip-key="players_tip">Игроки и цели <span class="tip-icon">(?)</span></span>
@@ -440,7 +433,6 @@
       </label>
     </div>
 
-    <!-- Sorting & Sliders -->
     <div class="box">
       <div class="box-title">
         <span data-i18n="sort_hdr" data-tip-key="sort_tip">Сортировка и веса <span class="tip-icon">(?)</span></span>
@@ -448,37 +440,23 @@
       <select id="sortSelect"></select>
 
       <div class="slider-row" style="margin-top:8px;">
-        <div class="slider-head" data-tip-key="bias_tip">
-          <span id="biasLabel">Упор на лёгкость: +1.0 (?)</span>
-        </div>
+        <div class="slider-head" data-tip-key="bias_tip"><span id="biasLabel">Упор на лёгкость: +1.0 (?)</span></div>
         <input type="range" id="biasSlider" min="-1" max="2" step="0.1" value="1.0">
       </div>
-
       <div class="slider-row">
-        <div class="slider-head" data-tip-key="speed_tip">
-          <span id="speedLabel">Важность скорости: 1.0 (?)</span>
-        </div>
+        <div class="slider-head" data-tip-key="speed_tip"><span id="speedLabel">Важность скорости: 1.0 (?)</span></div>
         <input type="range" id="speedSlider" min="0" max="2" step="0.1" value="1.0">
       </div>
-
       <div class="slider-row">
-        <div class="slider-head" data-tip-key="alpha_tip">
-          <span id="alphaLabel">Ориентир скилла: 60% (?)</span>
-        </div>
+        <div class="slider-head" data-tip-key="alpha_tip"><span id="alphaLabel">Ориентир скилла: 60% (?)</span></div>
         <input type="range" id="alphaSlider" min="0" max="1" step="0.1" value="0.6">
       </div>
-
       <div class="slider-row">
-        <div class="slider-head" data-tip-key="min_duo_tip">
-          <span id="minDuoLabel">Дуо % от: 0% (?)</span>
-        </div>
+        <div class="slider-head" data-tip-key="min_duo_tip"><span id="minDuoLabel">Дуо % от: 0% (?)</span></div>
         <input type="range" id="minDuoSlider" min="0" max="100" step="5" value="0">
       </div>
-
       <div class="slider-row">
-        <div class="slider-head" data-tip-key="max_duo_tip">
-          <span id="maxDuoLabel">Дуо % до: 100% (?)</span>
-        </div>
+        <div class="slider-head" data-tip-key="max_duo_tip"><span id="maxDuoLabel">Дуо % до: 100% (?)</span></div>
         <input type="range" id="maxDuoSlider" min="0" max="100" step="5" value="100">
       </div>
 
@@ -503,17 +481,10 @@
         </div>
       </div>
 
-      <label class="chk-row">
-        <input type="checkbox" id="hideZeroChk" checked>
-        <span data-i18n="hide_zero">Скрыть карты на 0 pts (Fun)</span>
-      </label>
-      <label class="chk-row">
-        <input type="checkbox" id="autoSoloChk" checked>
-        <span data-i18n="auto_solo">Авто-исключать Solo, если игроков &gt;= 2</span>
-      </label>
+      <label class="chk-row"><input type="checkbox" id="hideZeroChk" checked><span data-i18n="hide_zero">Скрыть карты на 0 pts (Fun)</span></label>
+      <label class="chk-row"><input type="checkbox" id="autoSoloChk" checked><span data-i18n="auto_solo">Авто-исключать Solo, если игроков &gt;= 2</span></label>
     </div>
 
-    <!-- Categories & Mechanics -->
     <div class="box">
       <div class="subtabs">
         <button class="tab-btn active" id="subCatsBtn" data-i18n="tab_cats">Категории</button>
@@ -536,7 +507,6 @@
       </div>
     </div>
 
-    <!-- Action buttons -->
     <div style="display:flex; flex-direction:column; gap:6px;">
       <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">🔍 Подобрать маршрут (с профилями)</button>
       <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
@@ -567,9 +537,7 @@
 
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr id="tableHeadRow"></tr>
-        </thead>
+        <thead><tr id="tableHeadRow"></tr></thead>
         <tbody id="routeTableBody"></tbody>
       </table>
     </div>
@@ -577,7 +545,7 @@
 </div>
 
 <!-- ===================== TAB 2: CHECKPOINTS & ETA ===================== -->
-<div id="viewCp" class="cp-container hidden">
+<div id="viewCp" class="container-mid hidden">
   <div class="box">
     <div class="box-title">
       <span data-i18n="cp_title">⏱ Калькулятор чекпоинтов и карта сложности по частям</span>
@@ -587,7 +555,7 @@
       Выбери карту, чтобы увидеть распределение времени по чекпоинтам (на основе реальных первых прохождений), или вбей свой текущий чек и таймер для оценки оставшегося времени.
     </p>
     <div style="position:relative;">
-      <input type="text" id="cpMapInput" placeholder="Начни вводить название карты (например: Multimap, Kobra 4, Ravillion)...">
+      <input type="text" id="cpMapInput" placeholder="Начни вводить название карты...">
       <div class="suggestions" id="cpSuggestions"></div>
     </div>
   </div>
@@ -613,10 +581,61 @@
     </div>
 
     <div class="box">
-      <div class="box-title">
-        <span data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам (где основной пот)</span>
-      </div>
+      <div class="box-title"><span data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам (где основной пот)</span></div>
       <div id="cpBreakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TAB 3: PROGRESS CHART & PROFILE ===================== -->
+<div id="viewChart" class="container-mid hidden">
+  <div class="box">
+    <div class="box-title">
+      <span data-i18n="ch_title">📈 История роста поинтов и скилла игрока</span>
+      <button class="btn-sm" id="chSyncPlayersBtn" data-i18n="ch_sync_btn">Взять ники из подборщика</button>
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr auto; gap:8px; align-items:center;">
+      <input type="text" id="chNicksInput" placeholder="Введи 1–5 ников через запятую (например: Ник1, Ник2)">
+      <button class="btn-primary" id="chLoadBtn" data-i18n="ch_build_btn">Построить график</button>
+    </div>
+    <div style="margin-top:8px; font-size:12px; color:var(--muted);" data-i18n="ch_hint">
+      Сначала пробуем загрузить напрямую с ddnet.org; если браузер заблокирует CORS — используем прокси из ⚙ или вставку JSON через «📋 Вставить JSON».
+    </div>
+  </div>
+
+  <div id="chContent" class="hidden">
+    <div class="box">
+      <div class="chart-controls">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="tab-btn active" id="chModePtsBtn" data-i18n="ch_mode_pts">Накопленные очки (pts)</button>
+          <button class="tab-btn" id="chModeSkillBtn" data-i18n="ch_mode_skill">Сложность карт (макс. медиана)</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="tab-btn active" id="chAxisDateBtn" data-i18n="ch_axis_date">По датам</button>
+          <button class="tab-btn" id="chAxisDaysBtn" data-i18n="ch_axis_days">С 1-го дня игры</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="progressCanvas"></canvas>
+        <div id="chartHoverTip"></div>
+      </div>
+      <div class="legend-row" id="chartLegend"></div>
+    </div>
+
+    <div class="cards-grid" id="chSummaryCards"></div>
+
+    <div class="box">
+      <div class="box-title"><span data-i18n="ch_cats_hdr">Прогресс по категориям (1-й игрок)</span></div>
+      <div id="chCatBars"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">
+        <span data-i18n="ch_heat_hdr">Активность по дням за последний год (часов сыграно)</span>
+        <span class="pill-badge" id="chHoursBadge">—</span>
+      </div>
+      <div class="heatmap-wrap"><div class="heatmap-grid" id="chHeatmap"></div></div>
     </div>
   </div>
 </div>
@@ -630,20 +649,16 @@
     </div>
     <div>
       <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_worker_lbl">
-        URL Cloudflare Worker (нужен только для загрузки профилей DDNet в обход CORS):
+        URL CORS-прокси (Cloudflare Worker, нужен только если ddnet.org не отвечает напрямую из браузера):
       </label>
-      <input type="text" id="workerUrlIn" placeholder="https://ddnet-planner-bot.yourname.workers.dev">
+      <input type="text" id="workerUrlIn" placeholder="https://ddnet-web-proxy.yourname.workers.dev">
     </div>
     <div>
-      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_rating_lbl">
-        URL базы maps_rating.json:
-      </label>
+      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_rating_lbl">URL базы maps_rating.json:</label>
       <input type="text" id="ratingUrlIn">
     </div>
     <div>
-      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_cp_lbl">
-        URL базы maps_checkpoints.json:
-      </label>
+      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_cp_lbl">URL базы maps_checkpoints.json:</label>
       <input type="text" id="cpUrlIn">
     </div>
     <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
@@ -653,15 +668,37 @@
   </div>
 </div>
 
+<!-- ===================== MANUAL JSON PASTE MODAL ===================== -->
+<div class="modal-bg" id="pasteModal">
+  <div class="modal">
+    <div class="box-title">
+      <span data-i18n="paste_title">Вставить профиль ddnet.org вручную (0 запросов на сервер)</span>
+      <button class="btn-sm" id="closePasteBtn">✕</button>
+    </div>
+    <div style="font-size:12.5px; color:var(--muted);" data-i18n="paste_steps">
+      1. Введи ник и нажми «Открыть JSON» — откроется вкладка на ddnet.org.<br>
+      2. Нажми там <b>Ctrl+A</b> → <b>Ctrl+C</b> и вставь текст ниже.
+    </div>
+    <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+      <input type="text" id="pasteNickIn" placeholder="Ник игрока в DDNet">
+      <button class="btn-secondary" id="openJsonTabBtn" data-i18n="paste_open_btn">Открыть JSON ↗</button>
+    </div>
+    <textarea id="pasteJsonArea" rows="6" placeholder='{"player":"...","points":{"points":...}}'></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-primary" id="savePastedJsonBtn" data-i18n="paste_apply_btn">Сохранить профиль в кэш</button>
+    </div>
+  </div>
+</div>
+
 <div id="floatingTip"></div>
 <div id="toast"></div>
 
 <script>
-// При желании впиши сюда свой URL воркера (без слэша на конце), чтобы профили грузились у всех из коробки:
 const DEFAULT_WORKER_URL = "";
 const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
 const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
 const PLAYER_TTL_MS = 10 * 60 * 1000;
+const CHART_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#a855f7"];
 
 const ALL_CATEGORIES = [
   "Novice", "Moderate", "Brutal", "Insane", "Dummy",
@@ -721,7 +758,8 @@ const COLUMNS = [
 
 const I18N = {
   ru: {
-    nav_route: "Подборщик маршрута", nav_cp: "Чекпоинты & ETA",
+    nav_route: "Подборщик маршрута", nav_cp: "Чекпоинты & ETA", nav_chart: "📈 Профиль & График",
+    btn_paste_json: "📋 Вставить JSON",
     players_hdr: "Игроки и цели (?)", inc_no_tgt: "Учитывать пройденное у друзей без цели",
     sort_hdr: "Сортировка и веса (?)",
     range_time: "Время (мин) (?):", range_skill: "Скилл медиана (?):", range_pts: "Очки карты (?):",
@@ -737,10 +775,21 @@ const I18N = {
     cp_desc: "Выбери карту, чтобы увидеть распределение времени по чекпоинтам (на основе реальных первых прохождений), или вбей свой текущий чек и таймер для оценки оставшегося времени.",
     cp_lbl_num: "Текущий чекпоинт №:", cp_lbl_timer: "Текущее время на таймере (мин):",
     cp_breakdown_hdr: "Разрез карты по чекпоинтам (где основной пот)",
+    ch_title: "📈 История роста поинтов и скилла игрока",
+    ch_sync_btn: "Взять ники из подборщика",
+    ch_build_btn: "Построить график",
+    ch_hint: "Сначала пробуем загрузить напрямую с ddnet.org; если браузер заблокирует CORS — используем прокси из ⚙ или вставку JSON через «📋 Вставить JSON».",
+    ch_mode_pts: "Накопленные очки (pts)", ch_mode_skill: "Сложность карт (макс. медиана)",
+    ch_axis_date: "По датам", ch_axis_days: "С 1-го дня игры",
+    ch_cats_hdr: "Прогресс по категориям (1-й игрок)",
+    ch_heat_hdr: "Активность по дням за последний год (часов сыграно)",
     cfg_title: "Настройки источника данных и прокси",
-    cfg_worker_lbl: "URL Cloudflare Worker (нужен только для загрузки профилей DDNet в обход CORS):",
+    cfg_worker_lbl: "URL CORS-прокси (Cloudflare Worker, нужен только если ddnet.org не отвечает напрямую из браузера):",
     cfg_rating_lbl: "URL базы maps_rating.json:", cfg_cp_lbl: "URL базы maps_checkpoints.json:",
     cfg_refresh: "Обновить кэш JSON", cfg_save: "Сохранить",
+    paste_title: "Вставить профиль ddnet.org вручную (0 запросов на сервер)",
+    paste_steps: "1. Введи ник и нажми «Открыть JSON» — откроется вкладка на ddnet.org.<br>2. Нажми там <b>Ctrl+A</b> → <b>Ctrl+C</b> и вставь текст ниже.",
+    paste_open_btn: "Открыть JSON ↗", paste_apply_btn: "Сохранить профиль в кэш",
     add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты...", cp_ph: "Введи название карты...",
     bias_easy: "Упор на лёгкость: +{v} (?)", bias_hard: "Упор на сложность: {v} (?)", bias_zero: "Скилл не важен: 0.0 (?)",
     speed_lbl: "Важность скорости: {v} (?)", alpha_lbl: "Ориентир скилла: {v}% (?)",
@@ -770,7 +819,8 @@ const I18N = {
     }
   },
   en: {
-    nav_route: "Route Planner", nav_cp: "Checkpoints & ETA",
+    nav_route: "Route Planner", nav_cp: "Checkpoints & ETA", nav_chart: "📈 Profile & Chart",
+    btn_paste_json: "📋 Paste JSON",
     players_hdr: "Players & Targets (?)", inc_no_tgt: "Exclude maps beaten by friends without target",
     sort_hdr: "Sorting & Weights (?)",
     range_time: "Time (min) (?):", range_skill: "Median skill (?):", range_pts: "Map points (?):",
@@ -786,10 +836,21 @@ const I18N = {
     cp_desc: "Pick a map to see time distribution across checkpoints (from real first completions), or enter your current checkpoint & timer to estimate remaining time.",
     cp_lbl_num: "Current checkpoint #:", cp_lbl_timer: "Current timer (minutes):",
     cp_breakdown_hdr: "Map breakdown by checkpoints (where the hard parts are)",
+    ch_title: "📈 Player Points & Skill Progression Chart",
+    ch_sync_btn: "Import nicks from planner",
+    ch_build_btn: "Build Chart",
+    ch_hint: "Tries fetching directly from ddnet.org first; if browser blocks CORS, uses proxy from ⚙ or manual JSON via «📋 Paste JSON».",
+    ch_mode_pts: "Cumulative Points (pts)", ch_mode_skill: "Map Difficulty (max median)",
+    ch_axis_date: "Calendar dates", ch_axis_days: "Since Day 1",
+    ch_cats_hdr: "Category Progress (1st player)",
+    ch_heat_hdr: "Daily Activity Past Year (hours played)",
     cfg_title: "Data Source & Proxy Settings",
-    cfg_worker_lbl: "Cloudflare Worker URL (only needed to fetch DDNet profiles bypassing browser CORS):",
+    cfg_worker_lbl: "CORS Proxy URL (Cloudflare Worker, only needed if ddnet.org blocks direct browser fetch):",
     cfg_rating_lbl: "maps_rating.json URL:", cfg_cp_lbl: "maps_checkpoints.json URL:",
     cfg_refresh: "Refresh JSON cache", cfg_save: "Save",
+    paste_title: "Paste ddnet.org JSON manually (0 server requests)",
+    paste_steps: "1. Enter nickname & click «Open JSON» — opens ddnet.org in a new tab.<br>2. Press <b>Ctrl+A</b> → <b>Ctrl+C</b> there and paste below.",
+    paste_open_btn: "Open JSON ↗", paste_apply_btn: "Save profile to cache",
     add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map...", cp_ph: "Type map name...",
     bias_easy: "Prefer easier: +{v} (?)", bias_hard: "Prefer harder: {v} (?)", bias_zero: "Skill neutral: 0.0 (?)",
     speed_lbl: "Speed importance: {v} (?)", alpha_lbl: "Skill reference: {v}% (?)",
@@ -820,17 +881,23 @@ const I18N = {
   }
 };
 
-// State
 let state = loadState();
 let allMaps = [];
+let mapByName = {};
 let checkpointsData = null;
-let playerCache = {}; // nick -> { ts, pts, done: Set }
-let lastFetchedPlayers = null; // null if catalog mode
+let playerCache = {}; // nick -> { ts, pts, done: Set, finishes: [], activity: [], hours365: 0, catStats: {} }
+let lastFetchedPlayers = null;
 let lastSelectedRows = [];
 let routeNamesSet = new Set();
 let displayedRows = [];
 let colSortState = {};
 let selectedCpMap = null;
+
+// Chart state
+let chartPlayers = [];
+let chartMode = "pts"; // pts | skill
+let chartAxis = "date"; // date | days
+let chartRenderedSeries = [];
 
 function loadState() {
   const def = {
@@ -840,18 +907,10 @@ function loadState() {
     cpUrl: DEFAULT_CP_URL,
     players: [{ nick: "", target: "10000" }],
     sort: "balance",
-    bias: 1.0,
-    speed: 1.0,
-    alpha: 0.6,
-    minDuo: 0,
-    maxDuo: 100,
+    bias: 1.0, speed: 1.0, alpha: 0.6, minDuo: 0, maxDuo: 100,
     cats: ALL_CATEGORIES.filter(c => c !== "Fun"),
-    reqMechs: [],
-    excMechs: [],
-    hideZero: true,
-    autoSolo: true,
-    incNoTgt: true,
-    showAll: false,
+    reqMechs: [], excMechs: [],
+    hideZero: true, autoSolo: true, incNoTgt: true, showAll: false,
   };
   try {
     const raw = localStorage.getItem("ddnet_web_state_v1");
@@ -859,53 +918,37 @@ function loadState() {
   } catch {}
   return def;
 }
-
-function saveState() {
-  try { localStorage.setItem("ddnet_web_state_v1", JSON.stringify(state)); } catch {}
-}
-
+function saveState() { try { localStorage.setItem("ddnet_web_state_v1", JSON.stringify(state)); } catch {} }
 function tr(k) { return I18N[state.lang][k] || k; }
-function esc(s) {
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function fmtDur(sec) {
   const s = Math.max(0, Math.round(sec || 0));
   if (s < 60) return `${s}${state.lang === "en" ? "s" : "с"}`;
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   if (state.lang === "en") return h > 0 ? `${h}h ${String(m).padStart(2,"0")}m` : `${m}m`;
   return h > 0 ? `${h}ч ${String(m).padStart(2,"0")}м` : `${m}м`;
 }
-function fmtStars(st) {
-  const n = Number(st) || 0;
-  return (n >= 0 && n <= 5) ? ("★".repeat(n) + "☆".repeat(5 - n)) : `${n}★`;
-}
+function fmtStars(st) { const n = Number(st) || 0; return (n >= 0 && n <= 5) ? ("★".repeat(n) + "☆".repeat(5 - n)) : `${n}★`; }
 function toast(msg) {
   const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.style.display = "block";
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
 }
 
-// ============================================================================
-// INIT UI & EVENTS
-// ============================================================================
 const $ = (id) => document.getElementById(id);
 
 function init() {
-  // Tab switches
   $("tabBtnRoute").onclick = () => switchMainTab("route");
   $("tabBtnCp").onclick = () => switchMainTab("cp");
+  $("tabBtnChart").onclick = () => switchMainTab("chart");
   $("subCatsBtn").onclick = () => switchSubTab("cats");
   $("subMechsBtn").onclick = () => switchSubTab("mechs");
 
   $("langBtn").onclick = () => {
     state.lang = state.lang === "ru" ? "en" : "ru";
-    saveState();
-    applyLanguage();
-    recalcCurrentView();
+    saveState(); applyLanguage(); recalcCurrentView();
     if (selectedCpMap) renderCpSelected();
+    if (chartPlayers.length) renderChartView();
   };
 
   // Settings modal
@@ -920,8 +963,7 @@ function init() {
     state.workerUrl = $("workerUrlIn").value.trim().replace(/\/+$/, "");
     state.ratingUrl = $("ratingUrlIn").value.trim() || DEFAULT_RATING_URL;
     state.cpUrl = $("cpUrlIn").value.trim() || DEFAULT_CP_URL;
-    saveState();
-    $("settingsModal").style.display = "none";
+    saveState(); $("settingsModal").style.display = "none";
     toast(state.lang === "en" ? "Settings saved!" : "Настройки сохранены!");
   };
   $("refreshCacheBtn").onclick = async () => {
@@ -931,13 +973,36 @@ function init() {
     if (!$("viewCp").classList.contains("hidden")) await ensureCheckpointsLoaded();
   };
 
+  // Manual JSON Paste Modal
+  $("manualJsonBtn").onclick = () => {
+    $("pasteNickIn").value = (state.players[0]?.nick || "").trim();
+    $("pasteJsonArea").value = "";
+    $("pasteModal").style.display = "flex";
+  };
+  $("closePasteBtn").onclick = () => { $("pasteModal").style.display = "none"; };
+  $("openJsonTabBtn").onclick = () => {
+    const nick = $("pasteNickIn").value.trim();
+    if (!nick) { toast(state.lang === "en" ? "Enter nick first" : "Сначала введи ник"); return; }
+    window.open(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`, "_blank");
+  };
+  $("savePastedJsonBtn").onclick = () => {
+    const rawStr = $("pasteJsonArea").value.trim();
+    if (!rawStr) return;
+    try {
+      const data = JSON.parse(rawStr);
+      const nick = ($("pasteNickIn").value.trim() || data.player || "").trim();
+      if (!nick || !data.points) throw new Error("Invalid DDNet JSON");
+      playerCache[nick] = parsePlayerPayload(data);
+      $("pasteModal").style.display = "none";
+      toast(`${state.lang === "en" ? "Cached" : "Загружен профиль"}: ${nick} (${playerCache[nick].pts} pts)`);
+    } catch (e) {
+      toast("JSON error: " + e.message);
+    }
+  };
+
   // Players
   $("addPlayerBtn").onclick = () => {
-    if (state.players.length < 10) {
-      state.players.push({ nick: "", target: "" });
-      saveState();
-      renderPlayers();
-    }
+    if (state.players.length < 10) { state.players.push({ nick: "", target: "" }); saveState(); renderPlayers(); }
   };
   $("incNoTgtChk").checked = state.incNoTgt;
   $("incNoTgtChk").onchange = () => { state.incNoTgt = $("incNoTgtChk").checked; saveState(); recalcCurrentView(); };
@@ -950,29 +1015,22 @@ function init() {
   $("maxDuoSlider").value = state.maxDuo;
 
   $("sortSelect").onchange = () => {
-    const k = $("sortSelect").value;
-    state.sort = k;
+    const k = $("sortSelect").value; state.sort = k;
     const m = SORT_MODES.find(x => x.key === k);
     if (m && m.preset) {
       state.bias = m.preset[0]; state.speed = m.preset[1]; state.alpha = m.preset[2];
-      $("biasSlider").value = state.bias;
-      $("speedSlider").value = state.speed;
-      $("alphaSlider").value = state.alpha;
+      $("biasSlider").value = state.bias; $("speedSlider").value = state.speed; $("alphaSlider").value = state.alpha;
       updateSliderLabels();
     }
-    saveState();
-    recalcCurrentView();
+    saveState(); recalcCurrentView();
   };
 
   const onWeightChange = () => {
     state.bias = parseFloat($("biasSlider").value);
     state.speed = parseFloat($("speedSlider").value);
     state.alpha = parseFloat($("alphaSlider").value);
-    state.sort = "custom";
-    $("sortSelect").value = "custom";
-    updateSliderLabels();
-    saveState();
-    recalcCurrentView();
+    state.sort = "custom"; $("sortSelect").value = "custom";
+    updateSliderLabels(); saveState(); recalcCurrentView();
   };
   $("biasSlider").oninput = onWeightChange;
   $("speedSlider").oninput = onWeightChange;
@@ -999,23 +1057,32 @@ function init() {
   $("showAllChk").checked = state.showAll;
   $("showAllChk").onchange = () => { state.showAll = $("showAllChk").checked; saveState(); recalcCurrentView(); };
 
-  // Cats & Mechs buttons
   $("catAllBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => c !== "Fun"); saveState(); renderCats(); recalcCurrentView(); };
   $("catChillBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => !["Brutal","Insane","Fun"].includes(c)); saveState(); renderCats(); recalcCurrentView(); };
   $("catNoneBtn").onclick = () => { state.cats = []; saveState(); renderCats(); recalcCurrentView(); };
   $("mechResetBtn").onclick = () => { state.reqMechs = []; state.excMechs = []; saveState(); renderMechs(); recalcCurrentView(); };
 
-  // Run buttons
   $("findRouteBtn").onclick = () => runWithProfiles();
   $("catalogOnlyBtn").onclick = () => { lastFetchedPlayers = null; recalcCurrentView(true); };
   $("exportBtn").onclick = exportTxt;
 
-  // Checkpoints events
   $("cpMapInput").oninput = onCpSearchInput;
   $("cpNumInput").oninput = renderCpEta;
   $("cpTimerInput").oninput = renderCpEta;
 
-  // Floating tooltips
+  // Chart Tab Events
+  $("chSyncPlayersBtn").onclick = () => {
+    const nicks = state.players.map(p => p.nick.trim()).filter(Boolean);
+    $("chNicksInput").value = nicks.join(", ");
+  };
+  $("chLoadBtn").onclick = runProgressChart;
+  $("chModePtsBtn").onclick = () => { chartMode = "pts"; updateChartBtns(); drawProgressCanvas(); };
+  $("chModeSkillBtn").onclick = () => { chartMode = "skill"; updateChartBtns(); drawProgressCanvas(); };
+  $("chAxisDateBtn").onclick = () => { chartAxis = "date"; updateChartBtns(); drawProgressCanvas(); };
+  $("chAxisDaysBtn").onclick = () => { chartAxis = "days"; updateChartBtns(); drawProgressCanvas(); };
+
+  window.addEventListener("resize", () => { if (!$("viewChart").classList.contains("hidden") && chartPlayers.length) drawProgressCanvas(); });
+  setupCanvasHover();
   setupTooltips();
 
   applyLanguage();
@@ -1026,39 +1093,33 @@ function init() {
 }
 
 function switchMainTab(tab) {
-  if (tab === "route") {
-    $("viewRoute").classList.remove("hidden");
-    $("viewCp").classList.add("hidden");
-    $("tabBtnRoute").classList.add("active");
-    $("tabBtnCp").classList.remove("active");
-  } else {
-    $("viewRoute").classList.add("hidden");
-    $("viewCp").classList.remove("hidden");
-    $("tabBtnRoute").classList.remove("active");
-    $("tabBtnCp").classList.add("active");
-    ensureCheckpointsLoaded();
+  $("viewRoute").classList.toggle("hidden", tab !== "route");
+  $("viewCp").classList.toggle("hidden", tab !== "cp");
+  $("viewChart").classList.toggle("hidden", tab !== "chart");
+  $("tabBtnRoute").classList.toggle("active", tab === "route");
+  $("tabBtnCp").classList.toggle("active", tab === "cp");
+  $("tabBtnChart").classList.toggle("active", tab === "chart");
+  if (tab === "cp") ensureCheckpointsLoaded();
+  if (tab === "chart") {
+    if (!$("chNicksInput").value.trim()) $("chSyncPlayersBtn").click();
+    if (chartPlayers.length) setTimeout(drawProgressCanvas, 30);
   }
 }
 
 function switchSubTab(t) {
-  if (t === "cats") {
-    $("catsPanel").classList.remove("hidden"); $("mechsPanel").classList.add("hidden");
-    $("subCatsBtn").classList.add("active"); $("subMechsBtn").classList.remove("active");
-  } else {
-    $("catsPanel").classList.add("hidden"); $("mechsPanel").classList.remove("hidden");
-    $("subCatsBtn").classList.remove("active"); $("subMechsBtn").classList.add("active");
-  }
+  $("catsPanel").classList.toggle("hidden", t !== "cats");
+  $("mechsPanel").classList.toggle("hidden", t !== "mechs");
+  $("subCatsBtn").classList.toggle("active", t === "cats");
+  $("subMechsBtn").classList.toggle("active", t === "mechs");
 }
 
 function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
     if (I18N[state.lang][k]) {
-      if (el.querySelector(".tip-icon")) {
-        el.innerHTML = esc(tr(k).replace(" (?)", "")) + ' <span class="tip-icon">(?)</span>';
-      } else {
-        el.textContent = tr(k);
-      }
+      if (el.querySelector(".tip-icon")) el.innerHTML = esc(tr(k).replace(" (?)", "")) + ' <span class="tip-icon">(?)</span>';
+      else if (k === "paste_steps") el.innerHTML = tr(k);
+      else el.textContent = tr(k);
     }
   });
   $("minTimeIn").placeholder = $("minSkillIn").placeholder = $("minPtsIn").placeholder = tr("from");
@@ -1067,21 +1128,15 @@ function applyLanguage() {
   $("cpMapInput").placeholder = tr("cp_ph");
   $("addPlayerBtn").textContent = tr("add_friend");
 
-  // Sort dropdown
   const sel = $("sortSelect");
-  sel.innerHTML = SORT_MODES.map(m =>
-    `<option value="${m.key}">${esc(state.lang === "en" ? m.en : m.ru)}</option>`
-  ).join("");
+  sel.innerHTML = SORT_MODES.map(m => `<option value="${m.key}">${esc(state.lang === "en" ? m.en : m.ru)}</option>`).join("");
   sel.value = state.sort;
 
-  // Table headers
   const headRow = $("tableHeadRow");
   headRow.innerHTML = COLUMNS.map(c =>
     `<th data-col="${c.key}" data-tip-key="col_${c.key}">${esc(state.lang === "en" ? c.en : c.ru)}</th>`
   ).join("");
-  headRow.querySelectorAll("th").forEach(th => {
-    th.onclick = () => sortDisplayedByCol(th.getAttribute("data-col"));
-  });
+  headRow.querySelectorAll("th").forEach(th => { th.onclick = () => sortDisplayedByCol(th.getAttribute("data-col")); });
 
   updateSliderLabels();
   updateDuoLabels();
@@ -1098,144 +1153,100 @@ function updateSliderLabels() {
   $("speedLabel").textContent = tr("speed_lbl").replace("{v}", Number(state.speed).toFixed(1));
   $("alphaLabel").textContent = tr("alpha_lbl").replace("{v}", Math.round(state.alpha * 100));
 }
-
 function updateDuoLabels() {
   $("minDuoLabel").textContent = tr("min_duo_lbl").replace("{v}", state.minDuo);
   $("maxDuoLabel").textContent = tr("max_duo_lbl").replace("{v}", state.maxDuo);
 }
 
 function renderPlayers() {
-  const wrap = $("playersList");
-  wrap.innerHTML = "";
+  const wrap = $("playersList"); wrap.innerHTML = "";
   state.players.forEach((p, idx) => {
-    const row = document.createElement("div");
-    row.className = "player-row";
-    const nPh = idx === 0 ? (state.lang === "en" ? "Your nick" : "Твой ник") : (state.lang === "en" ? `Friend #${idx}` : `Друг #${idx}`);
-    const tPh = idx === 0 ? "10000" : (state.lang === "en" ? "optional" : "необяз.");
-
-    const nIn = document.createElement("input");
-    nIn.type = "text"; nIn.value = p.nick; nIn.placeholder = nPh;
+    const row = document.createElement("div"); row.className = "player-row";
+    const nIn = document.createElement("input"); nIn.type = "text"; nIn.value = p.nick;
+    nIn.placeholder = idx === 0 ? (state.lang === "en" ? "Your nick" : "Твой ник") : (state.lang === "en" ? `Friend #${idx}` : `Друг #${idx}`);
     nIn.oninput = () => { state.players[idx].nick = nIn.value; saveState(); };
 
-    const tIn = document.createElement("input");
-    tIn.type = "text"; tIn.value = p.target; tIn.placeholder = tPh;
+    const tIn = document.createElement("input"); tIn.type = "text"; tIn.value = p.target;
+    tIn.placeholder = idx === 0 ? "10000" : (state.lang === "en" ? "optional" : "необяз.");
     tIn.oninput = () => { state.players[idx].target = tIn.value; saveState(); };
 
-    const delBtn = document.createElement("button");
-    delBtn.className = "btn-del"; delBtn.textContent = "✕";
-    delBtn.disabled = state.players.length <= 1;
-    delBtn.style.opacity = state.players.length <= 1 ? "0.35" : "1";
-    delBtn.onclick = () => {
-      if (state.players.length <= 1) return;
-      state.players.splice(idx, 1); saveState(); renderPlayers();
-    };
-    row.append(nIn, tIn, delBtn);
-    wrap.appendChild(row);
+    const delBtn = document.createElement("button"); delBtn.className = "btn-del"; delBtn.textContent = "✕";
+    delBtn.disabled = state.players.length <= 1; delBtn.style.opacity = state.players.length <= 1 ? "0.35" : "1";
+    delBtn.onclick = () => { if (state.players.length > 1) { state.players.splice(idx, 1); saveState(); renderPlayers(); } };
+    row.append(nIn, tIn, delBtn); wrap.appendChild(row);
   });
   $("addPlayerBtn").disabled = state.players.length >= 10;
 }
 
 function renderCats() {
-  const grid = $("catsGrid");
-  const enabled = new Set(state.cats);
-  grid.innerHTML = "";
+  const grid = $("catsGrid"), enabled = new Set(state.cats); grid.innerHTML = "";
   ALL_CATEGORIES.forEach(cat => {
-    const lbl = document.createElement("label");
-    lbl.className = "chk-row";
-    lbl.style.marginTop = "0";
-    const cb = document.createElement("input");
-    cb.type = "checkbox"; cb.checked = enabled.has(cat);
+    const lbl = document.createElement("label"); lbl.className = "chk-row"; lbl.style.marginTop = "0";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = enabled.has(cat);
     cb.onchange = () => {
-      const s = new Set(state.cats);
-      if (cb.checked) s.add(cat); else s.delete(cat);
-      state.cats = Array.from(s);
-      saveState(); recalcCurrentView();
+      const s = new Set(state.cats); if (cb.checked) s.add(cat); else s.delete(cat);
+      state.cats = Array.from(s); saveState(); recalcCurrentView();
     };
-    lbl.append(cb, document.createTextNode(cat));
-    grid.appendChild(lbl);
+    lbl.append(cb, document.createTextNode(cat)); grid.appendChild(lbl);
   });
 }
 
 function renderMechs() {
-  const list = $("mechsList");
-  const req = new Set(state.reqMechs);
-  const exc = new Set(state.excMechs);
-  list.innerHTML = "";
+  const list = $("mechsList"), req = new Set(state.reqMechs), exc = new Set(state.excMechs); list.innerHTML = "";
   MECHANICS.forEach(([key, ruL, enL]) => {
-    const row = document.createElement("div");
-    row.className = "mech-row";
-    const span = document.createElement("span");
-    span.textContent = state.lang === "en" ? enL : ruL;
-    const seg = document.createElement("div");
-    seg.className = "seg3";
-
+    const row = document.createElement("div"); row.className = "mech-row";
+    const span = document.createElement("span"); span.textContent = state.lang === "en" ? enL : ruL;
+    const seg = document.createElement("div"); seg.className = "seg3";
     const st = req.has(key) ? "+" : exc.has(key) ? "-" : ".";
     [["•","."],["+","+" ],["−","-"]].forEach(([txt, val]) => {
-      const b = document.createElement("button");
-      b.textContent = txt;
-      if (st === val) {
-        b.className = val === "." ? "active-neu" : val === "+" ? "active-req" : "active-exc";
-      }
+      const b = document.createElement("button"); b.textContent = txt;
+      if (st === val) b.className = val === "." ? "active-neu" : val === "+" ? "active-req" : "active-exc";
       b.onclick = () => {
         const r = new Set(state.reqMechs), e = new Set(state.excMechs);
         r.delete(key); e.delete(key);
-        if (val === "+") r.add(key);
-        if (val === "-") e.add(key);
-        state.reqMechs = Array.from(r);
-        state.excMechs = Array.from(e);
+        if (val === "+") r.add(key); if (val === "-") e.add(key);
+        state.reqMechs = Array.from(r); state.excMechs = Array.from(e);
         saveState(); renderMechs(); recalcCurrentView();
       };
       seg.appendChild(b);
     });
-    row.append(span, seg);
-    list.appendChild(row);
+    row.append(span, seg); list.appendChild(row);
   });
 }
 
 function setupTooltips() {
   const tipBox = $("floatingTip");
   document.addEventListener("mouseover", (e) => {
-    const target = e.target.closest("[data-tip-key]");
-    if (!target) return;
-    const key = target.getAttribute("data-tip-key");
-    const txt = I18N[state.lang].tips[key];
-    if (!txt) return;
-    tipBox.textContent = txt;
-    tipBox.style.display = "block";
-    moveTip(e);
+    const target = e.target.closest("[data-tip-key]"); if (!target) return;
+    const txt = I18N[state.lang].tips[target.getAttribute("data-tip-key")]; if (!txt) return;
+    tipBox.textContent = txt; tipBox.style.display = "block"; moveTip(e);
   });
-  document.addEventListener("mousemove", (e) => {
-    if (tipBox.style.display === "block") moveTip(e);
-  });
-  document.addEventListener("mouseout", (e) => {
-    if (e.target.closest("[data-tip-key]")) tipBox.style.display = "none";
-  });
+  document.addEventListener("mousemove", (e) => { if (tipBox.style.display === "block") moveTip(e); });
+  document.addEventListener("mouseout", (e) => { if (e.target.closest("[data-tip-key]")) tipBox.style.display = "none"; });
   function moveTip(e) {
     let x = e.clientX + 14, y = e.clientY + 16;
     if (x + 320 > window.innerWidth) x = Math.max(8, window.innerWidth - 325);
     if (y + 130 > window.innerHeight) y = Math.max(8, e.clientY - 90);
-    tipBox.style.left = x + "px";
-    tipBox.style.top = y + "px";
+    tipBox.style.left = x + "px"; tipBox.style.top = y + "px";
   }
 }
 
 // ============================================================================
-// DATA LOADING
+// DATA & PROFILE FETCH (Direct -> Worker Fallback -> Manual Paste)
 // ============================================================================
 function updateDbBadge() {
-  if (!allMaps.length) {
-    $("dbBadge").textContent = state.lang === "en" ? "Loading DB..." : "Загрузка базы...";
-  } else {
-    $("dbBadge").textContent = state.lang === "en" ? `${allMaps.length} maps` : `${allMaps.length} карт`;
-  }
+  $("dbBadge").textContent = !allMaps.length
+    ? (state.lang === "en" ? "Loading DB..." : "Загрузка базы...")
+    : (state.lang === "en" ? `${allMaps.length} maps` : `${allMaps.length} карт`);
 }
 
 async function loadRatingData(bust = false) {
   try {
-    const url = bust ? `${state.ratingUrl}?t=${Date.now()}` : state.ratingUrl;
-    const resp = await fetch(url);
+    const resp = await fetch(bust ? `${state.ratingUrl}?t=${Date.now()}` : state.ratingUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     allMaps = await resp.json();
+    mapByName = {};
+    allMaps.forEach(m => { mapByName[m.map] = m; });
     updateDbBadge();
     recalcCurrentView(true);
   } catch (e) {
@@ -1254,34 +1265,92 @@ async function ensureCheckpointsLoaded() {
     const cnt = Object.keys(checkpointsData).length;
     $("cpDbCount").textContent = state.lang === "en" ? `${cnt} maps with CPs` : `${cnt} карт с чеками`;
     return true;
-  } catch (e) {
+  } catch {
     $("cpDbCount").textContent = state.lang === "en" ? "Not found yet" : "Файл ещё не создан";
-    toast(state.lang === "en"
-      ? "maps_checkpoints.json not found yet. Run Update DDNet Maps Rating action!"
-      : "maps_checkpoints.json пока не найден. Запусти пересчёт в GitHub Actions!");
     return false;
   }
 }
 
-async function fetchPlayerViaWorker(nick) {
+function parsePlayerPayload(data) {
+  // Поддержка как полного raw ddnet.org json2, так и урезанного {pts, done}
+  if (data && data.done && !data.types) {
+    return { ts: Date.now(), pts: Number(data.pts || 0), done: new Set(data.done), finishes: [], activity: [], hours365: 0, catStats: {}, isPartial: true };
+  }
+  if (!data || !data.points) throw new Error("Player not found");
+
+  const pts = Number(data.points.points || 0);
+  const done = new Set();
+  const finishes = [];
+  const catStats = {};
+
+  for (const [catName, catObj] of Object.entries(data.types || {})) {
+    const mapsObj = catObj.maps || {};
+    let totalInCat = 0, doneInCat = 0, ptsInCat = 0, maxPtsInCat = 0;
+    for (const [mName, mInfo] of Object.entries(mapsObj)) {
+      totalInCat++;
+      const mp = Number(mInfo.points || 0);
+      maxPtsInCat += mp;
+      if ((mInfo.finishes || 0) > 0) {
+        done.add(mName);
+        doneInCat++;
+        ptsInCat += mp;
+        if (mInfo.first_finish) {
+          finishes.push({ map: mName, cat: catName, pts: mp, ts: Number(mInfo.first_finish) * 1000 });
+        }
+      }
+    }
+    catStats[catName] = { done: doneInCat, total: totalInCat, pts: ptsInCat, maxPts: maxPtsInCat };
+  }
+  finishes.sort((a, b) => a.ts - b.ts);
+
+  return {
+    ts: Date.now(),
+    pts,
+    done,
+    finishes,
+    activity: Array.isArray(data.activity) ? data.activity : [],
+    hours365: Number(data.hours_played_past_365_days || 0),
+    catStats,
+    isPartial: false,
+  };
+}
+
+async function fetchPlayerSmart(nick) {
   const now = Date.now();
   const cached = playerCache[nick];
   if (cached && now - cached.ts < PLAYER_TTL_MS) return cached;
 
-  const base = (state.workerUrl || "").trim().replace(/\/+$/, "");
-  if (!base) {
-    throw new Error(
-      state.lang === "en"
-        ? "Set your Cloudflare Worker URL in ⚙ Settings to load DDNet player profiles (CORS), or use 'Browse Catalog'."
-        : "Укажи URL своего Cloudflare Worker в ⚙ (нужен для обхода CORS при загрузке профилей DDNet), либо нажми «Каталог без профилей»."
-    );
+  // 1. Пробуем напрямую к ddnet.org (без кастомных заголовков!)
+  try {
+    const directResp = await fetch(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`);
+    if (directResp.status === 404) throw new Error(`404:${nick}`);
+    if (directResp.ok) {
+      const data = await directResp.json();
+      const parsed = parsePlayerPayload(data);
+      playerCache[nick] = parsed;
+      return parsed;
+    }
+  } catch (e) {
+    if (String(e.message).startsWith("404:")) throw new Error(`Player '${nick}' not found`);
+    // Иначе, вероятно, CORS заблокировал прямой браузерный запрос — идём в прокси
   }
-  const resp = await fetch(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
-  const data = await resp.json();
-  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-  const entry = { ts: now, pts: data.pts, done: new Set(data.done || []) };
-  playerCache[nick] = entry;
-  return entry;
+
+  // 2. Fallback через прокси (если задан в настройках)
+  const base = (state.workerUrl || "").trim().replace(/\/+$/, "");
+  if (base) {
+    const resp = await fetch(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    const parsed = parsePlayerPayload(data);
+    playerCache[nick] = parsed;
+    return parsed;
+  }
+
+  throw new Error(
+    state.lang === "en"
+      ? `Browser blocked direct CORS request to ddnet.org for "${nick}". Set a proxy in ⚙ or use "📋 Paste JSON".`
+      : `Браузер заблокировал прямой CORS-запрос к ddnet.org для «${nick}». Укажи прокси в ⚙ или вставь JSON через «📋 Вставить JSON».`
+  );
 }
 
 // ============================================================================
@@ -1289,37 +1358,32 @@ async function fetchPlayerViaWorker(nick) {
 // ============================================================================
 async function runWithProfiles() {
   if (!allMaps.length) return;
-  const active = [];
-  const seen = new Set();
+  const active = [], seen = new Set();
   for (const p of state.players) {
     const nick = p.nick.trim();
     if (!nick || seen.has(nick)) continue;
     seen.add(nick);
-    const tStr = p.target.trim();
-    const target = tStr ? parseInt(tStr, 10) : null;
+    const tStr = p.target.trim(), target = tStr ? parseInt(tStr, 10) : null;
     if (tStr && isNaN(target)) { toast(`Invalid target for ${nick}`); return; }
     active.push({ nick, target });
   }
   if (!active.length) { toast(state.lang === "en" ? "Enter a nickname" : "Введи хотя бы один ник"); return; }
   if (active.every(p => p.target === null)) { toast(state.lang === "en" ? "Set at least one target" : "Укажи цель хотя бы одному игроку"); return; }
 
-  const btn = $("findRouteBtn");
-  btn.disabled = true;
+  const btn = $("findRouteBtn"); btn.disabled = true;
   try {
     const fetched = [];
     for (let i = 0; i < active.length; i++) {
       btn.textContent = `${i + 1}/${active.length}: ${active[i].nick}...`;
-      const prof = await fetchPlayerViaWorker(active[i].nick);
+      const prof = await fetchPlayerSmart(active[i].nick);
       fetched.push({ nick: active[i].nick, target: active[i].target, pts: prof.pts, done: prof.done });
     }
     lastFetchedPlayers = fetched;
     recalcCurrentView(true);
   } catch (e) {
     toast(e.message);
-    if (!state.workerUrl) $("settingsBtn").click();
   } finally {
-    btn.disabled = false;
-    btn.textContent = tr("btn_find");
+    btn.disabled = false; btn.textContent = tr("btn_find");
   }
 }
 
@@ -1331,33 +1395,22 @@ function parseOptNum(id) {
 }
 
 function sortCandidates(cands) {
-  const key = state.sort;
-  const bias = Number(state.bias);
-  const wT = Number(state.speed);
-  const alpha = Number(state.alpha);
+  const key = state.sort, bias = Number(state.bias), wT = Number(state.speed), alpha = Number(state.alpha);
   const effSkill = (m) => (1 - alpha) * m.entry_skill_pts + alpha * m.median_skill_pts;
   const cost = (m) => Math.max(0, bias) * (effSkill(m) / 1000) + wT * (m.median_time_sec / 1800);
 
-  if (key === "pts_hour") {
-    cands.sort((a,b) => (b.points / Math.max(b.median_time_sec / 3600, 0.02)) - (a.points / Math.max(a.median_time_sec / 3600, 0.02)) || a.median_skill_pts - b.median_skill_pts);
-  } else if (key === "easy_fast") {
-    cands.sort((a,b) => cost(a) - cost(b) || b.points - a.points);
-  } else if (key === "easy_med") {
-    cands.sort((a,b) => a.median_skill_pts - b.median_skill_pts || a.entry_skill_pts - b.entry_skill_pts || b.points - a.points);
-  } else if (key === "easy_entry") {
-    cands.sort((a,b) => a.entry_skill_pts - b.entry_skill_pts || a.median_skill_pts - b.median_skill_pts || b.points - a.points);
-  } else if (key === "hardest") {
-    cands.sort((a,b) => effSkill(b) - effSkill(a) || b.points - a.points);
-  } else if (key === "fat") {
-    cands.sort((a,b) => b.points - a.points || a.median_skill_pts - b.median_skill_pts);
-  } else if (key === "newest") {
-    cands.sort((a,b) => (b.released || "").localeCompare(a.released || "") || a.median_skill_pts - b.median_skill_pts);
-  } else {
+  if (key === "pts_hour") cands.sort((a,b) => (b.points / Math.max(b.median_time_sec / 3600, 0.02)) - (a.points / Math.max(a.median_time_sec / 3600, 0.02)) || a.median_skill_pts - b.median_skill_pts);
+  else if (key === "easy_fast") cands.sort((a,b) => cost(a) - cost(b) || b.points - a.points);
+  else if (key === "easy_med") cands.sort((a,b) => a.median_skill_pts - b.median_skill_pts || a.entry_skill_pts - b.entry_skill_pts || b.points - a.points);
+  else if (key === "easy_entry") cands.sort((a,b) => a.entry_skill_pts - b.entry_skill_pts || a.median_skill_pts - b.median_skill_pts || b.points - a.points);
+  else if (key === "hardest") cands.sort((a,b) => effSkill(b) - effSkill(a) || b.points - a.points);
+  else if (key === "fat") cands.sort((a,b) => b.points - a.points || a.median_skill_pts - b.median_skill_pts);
+  else if (key === "newest") cands.sort((a,b) => (b.released || "").localeCompare(a.released || "") || a.median_skill_pts - b.median_skill_pts);
+  else {
     const score = (m) => {
       const sn = effSkill(m) / 1000, tn = m.median_time_sec / 1800;
       if (bias >= 0) return m.points / (0.2 + bias * sn + wT * tn);
-      const hm = 1 + Math.abs(bias) * Math.min(sn, 15);
-      return (m.points * hm) / (0.2 + wT * tn);
+      return (m.points * (1 + Math.abs(bias) * Math.min(sn, 15))) / (0.2 + wT * tn);
     };
     cands.sort((a,b) => score(b) - score(a));
   }
@@ -1370,8 +1423,7 @@ function recalcCurrentView(forceRender = false) {
   const combinedDone = new Set();
 
   if (lastFetchedPlayers) {
-    maxNeeded = 0;
-    const parts = [];
+    maxNeeded = 0; const parts = [];
     for (const p of lastFetchedPlayers) {
       if (p.target !== null) {
         const need = Math.max(0, p.target - p.pts);
@@ -1385,23 +1437,17 @@ function recalcCurrentView(forceRender = false) {
     }
     $("summaryPlayers").textContent = parts.join("   |   ");
     if (maxNeeded === 0) {
-      lastSelectedRows = []; routeNamesSet = new Set();
-      renderTable([]);
+      lastSelectedRows = []; routeNamesSet = new Set(); renderTable([]);
       $("summaryRoute").textContent = en ? "All point targets already reached!" : "Все заданные цели уже выполнены!";
       return;
     }
   } else if (forceRender) {
     $("summaryPlayers").textContent = en ? "Map Catalog Mode (no player profile filter)" : "Режим каталога карт (без фильтра пройденных)";
-  } else if (!displayedRows.length) {
-    return;
-  }
+  } else if (!displayedRows.length) return;
 
   const allowedCats = new Set(state.cats.map(c => c.toLowerCase()));
-  if (lastFetchedPlayers && lastFetchedPlayers.length >= 2 && state.autoSolo) {
-    allowedCats.delete("solo");
-  }
-  const reqM = state.reqMechs;
-  const excM = new Set(state.excMechs);
+  if (lastFetchedPlayers && lastFetchedPlayers.length >= 2 && state.autoSolo) allowedCats.delete("solo");
+  const reqM = state.reqMechs, excM = new Set(state.excMechs);
   const minT = parseOptNum("minTimeIn"), maxT = parseOptNum("maxTimeIn");
   const minS = parseOptNum("minSkillIn"), maxS = parseOptNum("maxSkillIn");
   const minP = parseOptNum("minPtsIn"), maxP = parseOptNum("maxPtsIn");
@@ -1425,35 +1471,25 @@ function recalcCurrentView(forceRender = false) {
     if (excM.size && mm.some(x => excM.has(x))) continue;
     cands.push(m);
   }
-
   sortCandidates(cands);
 
-  const selected = [];
-  const rNames = new Set();
+  const selected = [], rNames = new Set();
   let gained = 0, totalSec = 0, rCount = 0, reached = false;
-
   if (lastFetchedPlayers) {
     for (const m of cands) {
       if (!state.showAll && reached) break;
       selected.push(m);
-      if (!reached) {
-        rNames.add(m.map); gained += m.points; totalSec += m.median_time_sec; rCount++;
-        if (gained >= maxNeeded) reached = true;
-      }
+      if (!reached) { rNames.add(m.map); gained += m.points; totalSec += m.median_time_sec; rCount++; if (gained >= maxNeeded) reached = true; }
     }
     $("summaryRoute").textContent = reached
-      ? (en ? `Route: ${rCount} maps (+${gained} pts, ~${fmtDur(totalSec)}). Shown: ${selected.length}`
-            : `Маршрут: ${rCount} карт (+${gained} pts, ~${fmtDur(totalSec)}). Показано: ${selected.length}`)
-      : (en ? `Max available: +${gained} of +${maxNeeded} pts (${selected.length} maps)`
-            : `Можно добрать максимум +${gained} из +${maxNeeded} pts (${selected.length} карт)`);
+      ? (en ? `Route: ${rCount} maps (+${gained} pts, ~${fmtDur(totalSec)}). Shown: ${selected.length}` : `Маршрут: ${rCount} карт (+${gained} pts, ~${fmtDur(totalSec)}). Показано: ${selected.length}`)
+      : (en ? `Max available: +${gained} of +${maxNeeded} pts (${selected.length} maps)` : `Можно добрать максимум +${gained} из +${maxNeeded} pts (${selected.length} карт)`);
   } else {
     cands.forEach(m => { selected.push(m); rNames.add(m.map); });
     $("summaryRoute").textContent = en ? `Found ${selected.length} maps` : `Найдено карт: ${selected.length}`;
   }
 
-  lastSelectedRows = selected;
-  routeNamesSet = rNames;
-  colSortState = {};
+  lastSelectedRows = selected; routeNamesSet = rNames; colSortState = {};
   renderTable(selected);
 }
 
@@ -1461,15 +1497,14 @@ function renderTable(rows) {
   displayedRows = rows;
   const tbody = $("routeTableBody");
   const mechMap = Object.fromEntries(MECHANICS.map(([k, r, e]) => [k, state.lang === "en" ? e : r]));
-
-  const html = rows.slice(0, 600).map((m, idx) => {
+  tbody.innerHTML = rows.slice(0, 600).map((m, idx) => {
     const inRoute = routeNamesSet.has(m.map);
     const cls = inRoute ? ((idx + 1) % 2 === 0 ? "even" : "odd") : "extra";
     const mechs = (m.mechanics || []).map(t => mechMap[t] || t).join(", ");
     const ddUrl = `https://ddnet.org/maps/${encodeURIComponent(m.map)}`;
     return `<tr class="${cls}">
       <td>${idx + 1}</td>
-      <td class="map-cell" data-copy="${esc(m.map)}" title="Click to copy">${esc(m.map)} <a href="${ddUrl}" target="_blank" onclick="event.stopPropagation()">↗</a></td>
+      <td class="map-cell" data-copy="${esc(m.map)}">${esc(m.map)} <a href="${ddUrl}" target="_blank" onclick="event.stopPropagation()">↗</a></td>
       <td>${esc(m.category)}</td>
       <td class="stars">${fmtStars(m.stars)}</td>
       <td><b>+${m.points}</b></td>
@@ -1482,14 +1517,9 @@ function renderTable(rows) {
       <td><button class="cp-mini-btn" data-cp-map="${esc(m.map)}">⏱</button></td>
     </tr>`;
   }).join("");
-  tbody.innerHTML = html;
 
   tbody.querySelectorAll(".map-cell").forEach(td => {
-    td.onclick = () => {
-      const name = td.getAttribute("data-copy");
-      navigator.clipboard?.writeText(name);
-      toast(`${state.lang === "en" ? "Copied" : "Скопировано"}: ${name}`);
-    };
+    td.onclick = () => { const n = td.getAttribute("data-copy"); navigator.clipboard?.writeText(n); toast(`${state.lang === "en" ? "Copied" : "Скопировано"}: ${n}`); };
   });
   tbody.querySelectorAll(".cp-mini-btn").forEach(btn => {
     btn.onclick = () => openMapInCheckpoints(btn.getAttribute("data-cp-map"));
@@ -1498,52 +1528,28 @@ function renderTable(rows) {
 
 function sortDisplayedByCol(col) {
   if (!lastSelectedRows.length) return;
-  if (col === "num" || col === "cp_act") {
-    colSortState = {};
-    renderTable(lastSelectedRows);
-    return;
-  }
-  const rev = !colSortState[col];
-  colSortState[col] = rev;
+  if (col === "num" || col === "cp_act") { colSortState = {}; renderTable(lastSelectedRows); return; }
+  const rev = !colSortState[col]; colSortState[col] = rev;
   const fns = {
-    map: m => m.map.toLowerCase(),
-    category: m => m.category.toLowerCase(),
-    stars: m => m.stars,
-    points: m => m.points,
-    entry: m => m.entry_skill_pts,
-    median: m => m.median_skill_pts,
-    time: m => m.median_time_sec,
-    duo: m => m.duo_percent,
-    released: m => m.released || "",
+    map: m => m.map.toLowerCase(), category: m => m.category.toLowerCase(), stars: m => m.stars,
+    points: m => m.points, entry: m => m.entry_skill_pts, median: m => m.median_skill_pts,
+    time: m => m.median_time_sec, duo: m => m.duo_percent, released: m => m.released || "",
     mechanics: m => (m.mechanics || []).length,
   };
-  const fn = fns[col];
-  if (!fn) return;
-  const copy = [...displayedRows].sort((a, b) => {
-    const va = fn(a), vb = fn(b);
-    if (va < vb) return rev ? 1 : -1;
-    if (va > vb) return rev ? -1 : 1;
-    return 0;
-  });
-  renderTable(copy);
+  if (!fns[col]) return;
+  renderTable([...displayedRows].sort((a, b) => (fns[col](a) < fns[col](b) ? (rev ? 1 : -1) : fns[col](a) > fns[col](b) ? (rev ? -1 : 1) : 0)));
 }
 
 function exportTxt() {
   if (!displayedRows.length) return;
   const lines = [
     `DDNet Route (${new Date().toISOString().slice(0,16).replace("T"," ")})`,
-    $("summaryPlayers").textContent,
-    $("summaryRoute").textContent,
-    "-".repeat(75),
-    ...displayedRows.map((m, i) =>
-      `${i+1}. ${m.map} [${m.category}, ${m.stars}★] +${m.points} pts | entry ${m.entry_skill_pts} / med ${m.median_skill_pts} | ~${fmtDur(m.median_time_sec)} | duo ${m.duo_percent}%`
-    )
+    $("summaryPlayers").textContent, $("summaryRoute").textContent, "-".repeat(75),
+    ...displayedRows.map((m, i) => `${i+1}. ${m.map} [${m.category}, ${m.stars}★] +${m.points} pts | entry ${m.entry_skill_pts} / med ${m.median_skill_pts} | ~${fmtDur(m.median_time_sec)} | duo ${m.duo_percent}%`)
   ];
-  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "ddnet_route.txt";
-  a.click();
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+  a.download = "ddnet_route.txt"; a.click();
 }
 
 // ============================================================================
@@ -1551,12 +1557,8 @@ function exportTxt() {
 // ============================================================================
 async function openMapInCheckpoints(mapName) {
   switchMainTab("cp");
-  const ok = await ensureCheckpointsLoaded();
-  if (!ok) return;
-  if (!checkpointsData[mapName]) {
-    toast(state.lang === "en" ? `No checkpoint stats for ${mapName}` : `Для «${mapName}» нет статистики чекпоинтов`);
-    return;
-  }
+  if (!(await ensureCheckpointsLoaded())) return;
+  if (!checkpointsData[mapName]) { toast(state.lang === "en" ? `No checkpoint stats for ${mapName}` : `Для «${mapName}» нет статистики чеков`); return; }
   selectCpMap(mapName);
 }
 
@@ -1567,155 +1569,395 @@ function onCpSearchInput() {
   if (!q) { sug.style.display = "none"; return; }
   const matches = Object.keys(checkpointsData).filter(k => k.toLowerCase().includes(q)).slice(0, 25);
   if (!matches.length) { sug.style.display = "none"; return; }
-  sug.innerHTML = matches.map(m =>
-    `<div class="sug-item" data-m="${esc(m)}"><span>${esc(m)}</span><span style="color:var(--muted)">${Object.keys(checkpointsData[m].cps).length} CPs</span></div>`
-  ).join("");
+  sug.innerHTML = matches.map(m => `<div class="sug-item" data-m="${esc(m)}"><span>${esc(m)}</span><span style="color:var(--muted)">${Object.keys(checkpointsData[m].cps).length} CPs</span></div>`).join("");
   sug.style.display = "block";
-  sug.querySelectorAll(".sug-item").forEach(el => {
-    el.onclick = () => {
-      sug.style.display = "none";
-      selectCpMap(el.getAttribute("data-m"));
-    };
-  });
+  sug.querySelectorAll(".sug-item").forEach(el => { el.onclick = () => { sug.style.display = "none"; selectCpMap(el.getAttribute("data-m")); }; });
 }
 
 function selectCpMap(mapName) {
-  selectedCpMap = mapName;
-  $("cpMapInput").value = mapName;
-  $("cpContent").classList.remove("hidden");
+  selectedCpMap = mapName; $("cpMapInput").value = mapName; $("cpContent").classList.remove("hidden");
   renderCpSelected();
 }
 
 function renderCpSelected() {
   if (!selectedCpMap || !checkpointsData || !checkpointsData[selectedCpMap]) return;
-  const info = checkpointsData[selectedCpMap];
-  const en = state.lang === "en";
+  const info = checkpointsData[selectedCpMap], en = state.lang === "en";
   const cpKeys = Object.keys(info.cps).map(Number).sort((a,b) => a - b);
-
   $("cpSelectedTitle").textContent = selectedCpMap;
-  $("cpSelectedMeta").textContent = en
-    ? `Checkpoints: ${cpKeys.length} (max #${info.max_cp})`
-    : `Чекпоинтов: ${cpKeys.length} (макс. №${info.max_cp})`;
-
-  if (!cpKeys.includes(parseInt($("cpNumInput").value, 10))) {
-    $("cpNumInput").value = cpKeys[0] || 1;
-  }
+  $("cpSelectedMeta").textContent = en ? `Checkpoints: ${cpKeys.length} (max #${info.max_cp})` : `Чекпоинтов: ${cpKeys.length} (макс. №${info.max_cp})`;
+  if (!cpKeys.includes(parseInt($("cpNumInput").value, 10))) $("cpNumInput").value = cpKeys[0] || 1;
 
   const pillsWrap = $("cpButtonsRow");
-  pillsWrap.innerHTML = cpKeys.map(k =>
-    `<button class="cp-pill ${parseInt($("cpNumInput").value,10) === k ? "active" : ""}" data-k="${k}">${en ? "CP" : "Чек"} ${k}</button>`
-  ).join("");
-  pillsWrap.querySelectorAll(".cp-pill").forEach(b => {
-    b.onclick = () => { $("cpNumInput").value = b.getAttribute("data-k"); renderCpSelected(); };
-  });
-
-  renderCpEta();
-  renderCpBreakdown(info, cpKeys);
+  pillsWrap.innerHTML = cpKeys.map(k => `<button class="cp-pill ${parseInt($("cpNumInput").value,10) === k ? "active" : ""}" data-k="${k}">${en ? "CP" : "Чек"} ${k}</button>`).join("");
+  pillsWrap.querySelectorAll(".cp-pill").forEach(b => { b.onclick = () => { $("cpNumInput").value = b.getAttribute("data-k"); renderCpSelected(); }; });
+  renderCpEta(); renderCpBreakdown(info, cpKeys);
 }
 
 function renderCpEta() {
   if (!selectedCpMap || !checkpointsData || !checkpointsData[selectedCpMap]) return;
-  const info = checkpointsData[selectedCpMap];
-  const en = state.lang === "en";
+  const info = checkpointsData[selectedCpMap], en = state.lang === "en";
   const cpNum = String(parseInt($("cpNumInput").value, 10));
   const timerMin = parseFloat(($("cpTimerInput").value || "").replace(",", "."));
+  document.querySelectorAll(".cp-pill").forEach(b => b.classList.toggle("active", b.getAttribute("data-k") === cpNum));
 
-  document.querySelectorAll(".cp-pill").forEach(b => {
-    b.classList.toggle("active", b.getAttribute("data-k") === cpNum);
-  });
+  const cpStat = info.cps[cpNum], out = $("cpCalcResult");
+  if (!cpStat) { out.innerHTML = `<div style="color:var(--warn); margin-top:8px;">${en ? `No data for CP #${cpNum}` : `Нет данных для чека №${cpNum}`}</div>`; return; }
 
-  const cpStat = info.cps[cpNum];
-  const out = $("cpCalcResult");
-  if (!cpStat) {
-    out.innerHTML = `<div style="color:var(--warn); margin-top:8px;">${
-      en ? `No data for checkpoint #${cpNum} on this map.` : `Нет статистики для чекпоинта №${cpNum} на этой карте.`
-    }</div>`;
-    return;
-  }
-
-  const [cp25, cp50, cp75] = cpStat.cp;
-  const [rem25, rem50, rem75] = cpStat.rem;
-
+  const [cp25, cp50, cp75] = cpStat.cp, [rem25, rem50, rem75] = cpStat.rem;
   if (!Number.isFinite(timerMin) || timerMin <= 0) {
-    out.innerHTML = `
-      <div class="eta-cards">
-        <div class="eta-card"><h4>${en ? `Median time to CP ${cpNum}` : `Медиана пути до чека ${cpNum}`}</h4><div class="val">${fmtDur(cp50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(cp25)} – ${fmtDur(cp75)} (${cpStat.n} runs)</div></div>
-        <div class="eta-card"><h4>${en ? `Typical remaining from CP ${cpNum}` : `Типичный остаток после чека ${cpNum}`}</h4><div class="val">${fmtDur(rem50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(rem25)} – ${fmtDur(rem75)}</div></div>
-      </div>`;
+    out.innerHTML = `<div class="cards-grid">
+      <div class="stat-card"><h4>${en ? `Median to CP ${cpNum}` : `Медиана до чека ${cpNum}`}</h4><div class="val">${fmtDur(cp50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(cp25)} – ${fmtDur(cp75)} (${cpStat.n} runs)</div></div>
+      <div class="stat-card"><h4>${en ? `Typical remaining from CP ${cpNum}` : `Типичный остаток после чека ${cpNum}`}</h4><div class="val">${fmtDur(rem50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(rem25)} – ${fmtDur(rem75)}</div></div>
+    </div>`;
     return;
   }
 
-  const userSec = timerMin * 60;
-  const pace = Math.max(0.25, Math.min(4.0, userSec / Math.max(cp50, 1)));
-  // Демпфированный коэффициент темпа: если застрял в начале, остаток не улетает в бесконечность
-  const adjFactor = 0.25 + 0.75 * pace;
-  const estFast = rem25 * (0.4 + 0.6 * pace);
-  const estReal = rem50 * adjFactor;
-  const estSlow = rem75 * adjFactor;
-  const pctDone = Math.min(99, Math.max(1, Math.round((cp50 / (cp50 + rem50)) * 100)));
+  const userSec = timerMin * 60, pace = Math.max(0.25, Math.min(4.0, userSec / Math.max(cp50, 1)));
+  const adj = 0.25 + 0.75 * pace;
+  const estFast = rem25 * (0.4 + 0.6 * pace), estReal = rem50 * adj, estSlow = rem75 * adj;
+  const pct = Math.min(99, Math.max(1, Math.round((cp50 / (cp50 + rem50)) * 100)));
 
-  out.innerHTML = `
-    <div style="margin-top:8px; font-size:13px; color:#b8d3ff;">
-      ${en ? `Your pace to CP ${cpNum}:` : `Твой темп до чека ${cpNum}:`} <b>${pace.toFixed(2)}×</b>
-      ${en ? "of median" : "от медианы"} (${fmtDur(cp50)}) •
-      ${en ? `Typical progress at this CP: ~${pctDone}%` : `Обычный прогресс на этом чеке: ~${pctDone}%`}
-    </div>
-    <div class="eta-cards">
-      <div class="eta-card">
-        <h4 style="color:var(--ok)">🟢 ${en ? "If goes smoothly" : "Если пойдёт бодро"}</h4>
-        <div class="val">~${fmtDur(estFast)}</div>
-        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estFast)}</div>
-      </div>
-      <div class="eta-card" style="border-color:var(--accent);">
-        <h4 style="color:#7cb3ff">🔵 ${en ? "Realistic remaining" : "Реалистично осталось"}</h4>
-        <div class="val">~${fmtDur(estReal)}</div>
-        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estReal)}</div>
-      </div>
-      <div class="eta-card">
-        <h4 style="color:var(--warn)">🟠 ${en ? "If you get stuck" : "Если будут затупы"}</h4>
-        <div class="val">~${fmtDur(estSlow)}</div>
-        <div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estSlow)}</div>
-      </div>
-    </div>`;
+  out.innerHTML = `<div style="margin-top:8px; font-size:13px; color:#b8d3ff;">
+    ${en ? `Pace to CP ${cpNum}:` : `Твой темп до чека ${cpNum}:`} <b>${pace.toFixed(2)}×</b> ${en ? "of median" : "от медианы"} (${fmtDur(cp50)}) • ~${pct}%
+  </div>
+  <div class="cards-grid">
+    <div class="stat-card"><h4 style="color:var(--ok)">🟢 ${en ? "Smooth pace" : "Если пойдёт бодро"}</h4><div class="val">~${fmtDur(estFast)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estFast)}</div></div>
+    <div class="stat-card" style="border-color:var(--accent);"><h4 style="color:#7cb3ff">🔵 ${en ? "Realistic remaining" : "Реалистично осталось"}</h4><div class="val">~${fmtDur(estReal)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estReal)}</div></div>
+    <div class="stat-card"><h4 style="color:var(--warn)">🟠 ${en ? "If stuck" : "Если будут затупы"}</h4><div class="val">~${fmtDur(estSlow)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estSlow)}</div></div>
+  </div>`;
 }
 
 function renderCpBreakdown(info, cpKeys) {
-  const en = state.lang === "en";
-  const segments = [];
+  const en = state.lang === "en", segments = [];
   let prevMed = 0;
-
   for (const k of cpKeys) {
-    const s = info.cps[String(k)];
-    const segDur = Math.max(1, s.cp[1] - prevMed);
-    segments.push({
-      label: prevMed === 0 ? (en ? `Start → CP ${k}` : `Старт → Чек ${k}`) : (en ? `CP ${k-1} → CP ${k}` : `Чек ${k-1} → ${k}`),
-      dur: segDur,
-      cum: s.cp[1],
-      rem: s.rem[1],
-    });
+    const s = info.cps[String(k)], dur = Math.max(1, s.cp[1] - prevMed);
+    segments.push({ label: prevMed === 0 ? (en ? `Start → CP ${k}` : `Старт → Чек ${k}`) : (en ? `CP ${k-1} → CP ${k}` : `Чек ${k-1} → ${k}`), dur, cum: s.cp[1] });
     prevMed = s.cp[1];
   }
   const last = info.cps[String(cpKeys[cpKeys.length - 1])];
-  segments.push({
-    label: en ? `CP ${cpKeys[cpKeys.length - 1]} → Finish` : `Чек ${cpKeys[cpKeys.length - 1]} → Финиш`,
-    dur: Math.max(1, last.rem[1]),
-    cum: last.cp[1] + last.rem[1],
-    rem: 0,
-  });
-
+  segments.push({ label: en ? `CP ${cpKeys[cpKeys.length - 1]} → Finish` : `Чек ${cpKeys[cpKeys.length - 1]} → Финиш`, dur: Math.max(1, last.rem[1]), cum: last.cp[1] + last.rem[1] });
   const maxSeg = Math.max(...segments.map(x => x.dur), 1);
   $("cpBreakdown").innerHTML = segments.map(seg => {
-    const ratio = seg.dur / maxSeg;
-    const wPct = Math.max(4, Math.round(ratio * 100));
+    const ratio = seg.dur / maxSeg, wPct = Math.max(4, Math.round(ratio * 100));
     const color = ratio > 0.75 ? "#e05d5d" : ratio > 0.45 ? "#f0ad4e" : "#3a86ff";
-    return `<div class="seg-bar-row">
-      <span>${esc(seg.label)}</span>
-      <div class="bar-bg"><div class="bar-fill" style="width:${wPct}%; background:${color};"></div></div>
-      <span style="text-align:right; color:var(--muted);">+${fmtDur(seg.dur)} <small>(∑ ${fmtDur(seg.cum)})</small></span>
-    </div>`;
+    return `<div class="seg-bar-row"><span>${esc(seg.label)}</span><div class="bar-bg"><div class="bar-fill" style="width:${wPct}%; background:${color};"></div></div><span style="text-align:right; color:var(--muted);">+${fmtDur(seg.dur)} <small>(∑ ${fmtDur(seg.cum)})</small></span></div>`;
   }).join("");
 }
 
+// ============================================================================
+// PROGRESS CHART & PROFILE TAB
+// ============================================================================
+function updateChartBtns() {
+  $("chModePtsBtn").classList.toggle("active", chartMode === "pts");
+  $("chModeSkillBtn").classList.toggle("active", chartMode === "skill");
+  $("chAxisDateBtn").classList.toggle("active", chartAxis === "date");
+  $("chAxisDaysBtn").classList.toggle("active", chartAxis === "days");
+}
+
+async function runProgressChart() {
+  const nicks = $("chNicksInput").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 5);
+  if (!nicks.length) { toast(state.lang === "en" ? "Enter at least 1 nick" : "Введи хотя бы 1 ник"); return; }
+
+  const btn = $("chLoadBtn"); btn.disabled = true;
+  try {
+    const loaded = [];
+    for (let i = 0; i < nicks.length; i++) {
+      btn.textContent = `${i + 1}/${nicks.length}: ${nicks[i]}...`;
+      const prof = await fetchPlayerSmart(nicks[i]);
+      if (prof.isPartial) {
+        throw new Error(state.lang === "en"
+          ? `Cached profile for '${nicks[i]}' has no finish dates (use direct fetch or full proxy).`
+          : `В кэше для '${nicks[i]}' нет дат финишей (нужен прямой доступ или обновлённый прокси).`);
+      }
+      loaded.push({ nick: nicks[i], prof });
+    }
+    chartPlayers = loaded;
+    $("chContent").classList.remove("hidden");
+    renderChartView();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = tr("ch_build_btn");
+  }
+}
+
+function renderChartView() {
+  if (!chartPlayers.length) return;
+  drawProgressCanvas();
+  renderProfileCardsAndCats();
+}
+
+function drawProgressCanvas() {
+  const canvas = $("progressCanvas");
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.max(300, rect.width), H = Math.max(260, rect.height);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { l: 58, r: 22, t: 22, b: 34 };
+  const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+
+  // Формируем точки серий
+  chartRenderedSeries = chartPlayers.map((pl, idx) => {
+    const color = CHART_COLORS[idx % CHART_COLORS.length];
+    const fins = pl.prof.finishes;
+    if (!fins.length) return { nick: pl.nick, color, pts: [] };
+
+    const t0 = fins[0].ts;
+    let cumPts = 0, maxSkill = 0;
+    const pts = [];
+    for (const f of fins) {
+      cumPts += f.pts;
+      const mSkill = mapByName[f.map]?.median_skill_pts || 0;
+      if (mSkill > maxSkill) maxSkill = mSkill;
+      const xVal = chartAxis === "days" ? (f.ts - t0) / 86400000 : f.ts;
+      const yVal = chartMode === "pts" ? cumPts : maxSkill;
+      pts.push({ x: xVal, y: yVal, ts: f.ts, map: f.map, mapPts: f.pts, skill: mSkill, cumPts });
+    }
+    return { nick: pl.nick, color, pts };
+  });
+
+  const allPts = chartRenderedSeries.flatMap(s => s.pts);
+  if (!allPts.length) return;
+
+  let minX = Math.min(...allPts.map(p => p.x));
+  let maxX = Math.max(...allPts.map(p => p.x));
+  if (maxX <= minX) maxX = minX + (chartAxis === "days" ? 1 : 86400000);
+  const maxY = Math.max(10, ...allPts.map(p => p.y)) * 1.06;
+
+  const toPxX = (x) => pad.l + ((x - minX) / (maxX - minX)) * plotW;
+  const toPxY = (y) => pad.t + plotH - (y / maxY) * plotH;
+
+  // Сетка Y
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.fillStyle = "#8da0ba";
+  ctx.font = "11px Segoe UI, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 5; i++) {
+    const val = Math.round((maxY / 5) * i);
+    const py = toPxY(val);
+    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
+    ctx.fillText(val.toLocaleString(), pad.l - 8, py);
+  }
+
+  // Сетка X
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let i = 0; i <= 4; i++) {
+    const vx = minX + ((maxX - minX) / 4) * i;
+    const px = toPxX(vx);
+    ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + plotH); ctx.stroke();
+    const lbl = chartAxis === "days"
+      ? `${state.lang === "en" ? "Day" : "День"} ${Math.round(vx)}`
+      : new Date(vx).toISOString().slice(0, 10);
+    ctx.fillText(lbl, px, pad.t + plotH + 8);
+  }
+
+  // Линии и градиент
+  for (const s of chartRenderedSeries) {
+    if (!s.pts.length) continue;
+    ctx.save();
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    s.pts.forEach((p, i) => {
+      const px = toPxX(p.x), py = toPxY(p.y);
+      p._px = px; p._py = py;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    if (chartRenderedSeries.length === 1) {
+      const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
+      grad.addColorStop(0, s.color + "55");
+      grad.addColorStop(1, s.color + "03");
+      ctx.lineTo(toPxX(s.pts[s.pts.length - 1].x), pad.t + plotH);
+      ctx.lineTo(toPxX(s.pts[0].x), pad.t + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  $("chartLegend").innerHTML = chartRenderedSeries.map(s => {
+    const lastY = s.pts.length ? s.pts[s.pts.length - 1].y.toLocaleString() : 0;
+    return `<div class="legend-item"><span class="legend-dot" style="background:${s.color}"></span><span>${esc(s.nick)} (${lastY})</span></div>`;
+  }).join("");
+}
+
+function setupCanvasHover() {
+  const canvas = $("progressCanvas");
+  const tip = $("chartHoverTip");
+  const onMove = (clientX, clientY) => {
+    if (!chartRenderedSeries.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    let bestRows = [];
+    for (const s of chartRenderedSeries) {
+      if (!s.pts.length) continue;
+      let nearest = null, nd = Infinity;
+      for (const p of s.pts) {
+        if (p._px == null) continue;
+        const dx = Math.abs(p._px - mx);
+        if (dx < nd) { nd = dx; nearest = p; }
+      }
+      if (nearest && nd < 42) bestRows.push({ s, p: nearest, nd });
+    }
+
+    if (!bestRows.length) {
+      tip.style.display = "none";
+      canvas.style.cursor = "crosshair";
+      return;
+    }
+    bestRows.sort((a, b) => a.nd - b.nd);
+    const top = bestRows[0];
+    canvas.style.cursor = "pointer";
+
+    const en = state.lang === "en";
+    const dateStr = new Date(top.p.ts).toISOString().slice(0, 10);
+    let html = `<div style="font-weight:700; color:${top.s.color}; margin-bottom:3px;">${esc(top.s.nick)}</div>`;
+    html += `<div style="color:#e6eefb; font-weight:600;">${esc(top.p.map)}</div>`;
+    html += `<div style="color:var(--muted); font-size:11.5px; margin-top:2px;">${dateStr}</div>`;
+    html += `<div style="margin-top:5px;">+${top.p.mapPts} pts • ${en ? "map skill" : "скилл карты"}: ${top.p.skill.toLocaleString()}</div>`;
+    html += `<div style="color:#8ec0ff; margin-top:2px;">${en ? "Cumulative" : "Накоплено"}: ${top.p.cumPts.toLocaleString()} pts</div>`;
+    tip.innerHTML = html;
+    tip.style.display = "block";
+
+    const pr = canvas.parentElement.getBoundingClientRect();
+    let tx = top.p._px + 14;
+    let ty = top.p._py - 12;
+    if (tx + 260 > pr.width) tx = top.p._px - 270;
+    if (tx < 6) tx = 6;
+    if (ty < 6) ty = 6;
+    if (ty + 130 > pr.height) ty = pr.height - 136;
+    tip.style.left = tx + "px";
+    tip.style.top = ty + "px";
+  };
+
+  canvas.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+  canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+}
+
+// ============================================================================
+// PROFILE CARDS, CATEGORY BARS, HEATMAP
+// ============================================================================
+function fmtNum(n) {
+  const v = Number(n) || 0;
+  if (Number.isInteger(v)) return v.toLocaleString();
+  return v.toFixed(1);
+}
+
+function renderProfileCardsAndCats() {
+  if (!chartPlayers.length) return;
+  const en = state.lang === "en";
+  const p0 = chartPlayers[0].prof;
+
+  // ---- Summary cards ----
+  let totalMaps = 0, doneMaps = 0;
+  for (const v of Object.values(p0.catStats || {})) { totalMaps += v.total || 0; doneMaps += v.done || 0; }
+  const cards = [
+    { h: en ? "Total points" : "Всего очков", v: (p0.pts || 0).toLocaleString() },
+    { h: en ? "Maps finished" : "Пройдено карт", v: `${doneMaps} / ${totalMaps}` },
+    { h: en ? "Hours (past 365d)" : "Часов за 365 дней", v: fmtNum(p0.hours365) },
+    { h: en ? "Avg pts / map" : "Сред. pts / карту", v: doneMaps ? Math.round((p0.pts || 0) / doneMaps).toLocaleString() : "—" },
+  ];
+  $("chSummaryCards").innerHTML = cards.map(c =>
+    `<div class="stat-card"><h4>${esc(c.h)}</h4><div class="val">${c.v}</div></div>`
+  ).join("");
+
+  // ---- Category progress bars ----
+  const cats = Object.entries(p0.catStats || {}).filter(([, v]) => (v.total || 0) > 0);
+  cats.sort((a, b) => (b[1].total || 0) - (a[1].total || 0));
+  $("chCatBars").innerHTML = cats.length ? cats.map(([cat, v]) => {
+    const pct = v.total ? Math.round((v.done / v.total) * 100) : 0;
+    const color = pct >= 75 ? "var(--ok)" : pct >= 40 ? "#3a86ff" : pct >= 15 ? "var(--warn)" : "var(--bad)";
+    return `<div class="seg-bar-row">
+      <span>${esc(cat)}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
+      <span style="text-align:right; color:var(--muted);">${v.done}/${v.total} (${pct}%) • ${(v.pts || 0).toLocaleString()} pts</span>
+    </div>`;
+  }).join("") : `<div style="color:var(--muted); font-size:12.5px;">${en ? "No category data" : "Нет данных по категориям"}</div>`;
+
+  // ---- Heatmap ----
+  renderHeatmap(p0);
+}
+
+function buildDailyHours(act, hours365) {
+  // Возвращает массив daily hours длиной ~365 (от старых к новым)
+  const empty = new Array(365).fill(0);
+  if (!Array.isArray(act) || !act.length) {
+    if (hours365 > 0) empty[364] = hours365;
+    return empty;
+  }
+  let daily = [];
+
+  if (act.length >= 365 * 24) {
+    // Почасовые слоты: агрегируем по 24
+    const total = act.reduce((a, b) => a + (Number(b) || 0), 0);
+    const treatAsMinutes = hours365 > 0 ? total > hours365 * 10 : total > act.length * 0.5;
+    for (let i = 0; i + 24 <= act.length; i += 24) {
+      let s = 0;
+      for (let h = 0; h < 24; h++) s += Number(act[i + h]) || 0;
+      daily.push(treatAsMinutes ? s / 60 : s);
+    }
+  } else {
+    daily = act.map(v => Number(v) || 0);
+    const total = daily.reduce((a, b) => a + b, 0);
+    if (hours365 > 0 && total > hours365 * 10) daily = daily.map(v => v / 60);
+  }
+
+  if (daily.length > 365) daily = daily.slice(daily.length - 365);
+  while (daily.length < 365) daily.unshift(0);
+  return daily;
+}
+
+function renderHeatmap(prof) {
+  const en = state.lang === "en";
+  const daily = buildDailyHours(prof.activity, prof.hours365);
+  const total = daily.reduce((a, b) => a + b, 0);
+  $("chHoursBadge").textContent = `${fmtNum(total)} ${en ? "h" : "ч"}`;
+
+  const maxVal = Math.max(...daily, 0.5);
+  const colorFor = (v) => {
+    if (v <= 0.05) return "#141c29";
+    const t = v / maxVal;
+    if (t < 0.20) return "#1c3556";
+    if (t < 0.42) return "#274f7f";
+    if (t < 0.68) return "#3c74ad";
+    return "#6ea8ec";
+  };
+
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const firstDay = new Date(today.getTime() - (daily.length - 1) * 86400000);
+  const firstDow = firstDay.getDay(); // 0=Вс
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push({ v: -1 });
+
+  for (let i = 0; i < daily.length; i++) {
+    const d = new Date(firstDay.getTime() + i * 86400000);
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const v = daily[i];
+    cells.push({ v, title: `${ds}: ${fmtNum(v)} ${en ? "h" : "ч"}` });
+  }
+  while (cells.length % 7 !== 0) cells.push({ v: -1 });
+
+  $("chHeatmap").innerHTML = cells.map(c => {
+    if (c.v < 0) return `<div class="hm-cell" style="background:transparent;"></div>`;
+    return `<div class="hm-cell" style="background:${colorFor(c.v)};" title="${esc(c.title)}"></div>`;
+  }).join("");
+}
+
+// ============================================================================
+// BOOT
+// ============================================================================
 init();
 </script>
 </body>
