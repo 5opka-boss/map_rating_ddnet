@@ -9,7 +9,6 @@ import time
 OUTPUT_JSON = "maps_rating.json"
 OUTPUT_CHECKPOINTS_JSON = "maps_checkpoints.json"
 
-# Пороги и веса фильтров
 SMURF_MAX_RAW_PTS = 500
 SMURF_FAST_PERCENTILE = 0.10
 CARRY_PRO_NORM_PTS = 5000
@@ -17,10 +16,9 @@ CARRY_NOOB_NORM_PTS = 300
 CARRY_TEAM_WEIGHT = 0.2
 MIN_CP_SAMPLES = 20
 
-FLAG_LOW_PTS = 1 << 0   # < 500 raw pts на момент финиша
-FLAG_CARRIED = 1 << 1   # < 300 norm pts в команде с 5 000+ pts игроком
+FLAG_LOW_PTS = 1 << 0
+FLAG_CARRIED = 1 << 1
 
-# Колонки mapinfo -> теги механик в JSON
 MECHANIC_COLUMNS = [
     ("WEAPON_RIFLE", "rifle"),
     ("WEAPON_GRENADE", "grenade"),
@@ -51,10 +49,7 @@ def find_sqlite_db() -> str:
         glob.glob("*.sqlite") + glob.glob("*.sqlite3") + glob.glob("*.db")
     )
     if not candidates:
-        raise FileNotFoundError(
-            "В текущей папке не найден .sqlite/.db файл! "
-            "Укажи путь аргументом или положи базу рядом со скриптом."
-        )
+        raise FileNotFoundError("В текущей папке не найден .sqlite/.db файл!")
     return candidates[0]
 
 
@@ -113,18 +108,18 @@ def main():
     conn.execute("PRAGMA query_only = ON;")
 
     # ------------------------------------------------------------------
-    # [1/6] Загрузка карт, дат релиза (инфляция) и механик из mapinfo
+    # [1/6] Загрузка карт, авторов (Mapper), дат релиза и механик
     # ------------------------------------------------------------------
-    print("[1/6] Загружаем карты, даты релиза и механики из mapinfo...")
+    print("[1/6] Загружаем карты, мапперов и механики из mapinfo...")
     cur = conn.cursor()
-    cur.execute("SELECT Map, Server, Points, Stars, Timestamp FROM maps")
+    cur.execute("SELECT Map, Server, Points, Stars, Mapper, Timestamp FROM maps")
 
     maps_meta = {}
     map_to_id = {}
     release_events = []
     current_max_points = 0
 
-    for idx, (m_name, server, points, stars, ts_val) in enumerate(cur.fetchall()):
+    for idx, (m_name, server, points, stars, mapper, ts_val) in enumerate(cur.fetchall()):
         pts = max(0, int(points or 0))
         ts_str = str(ts_val) if ts_val else "0000-00-00 00:00:00"
         map_to_id[m_name] = idx
@@ -136,27 +131,31 @@ def main():
             "server": server,
             "points": pts,
             "stars": int(stars or 0),
+            "mapper": str(mapper or "").strip(),
             "released": ts_str[:10] if ts_str != "0000-00-00 00:00:00" else "",
             "mechanics": [],
             "times": array.array("f"),
             "skills": array.array("I"),
             "flags": array.array("B"),
+            "total_finishes": 0,
             "team_finishes": 0.0,
             "duo_finishes": 0.0,
+            "trio_finishes": 0.0,
+            "squad_finishes": 0.0,
+            "team_members_raw": 0,
         }
 
     release_events.sort(key=lambda x: x[0])
     num_releases = len(release_events)
     min_pool_floor = max(2500, int(current_max_points * 0.12))
-    print(f" -> Карт загружено: {len(maps_meta):,} | Всего поинтов в базе: {current_max_points:,}")
+    print(f" -> Карт загружено: {len(maps_meta):,} | Всего поинтов: {current_max_points:,}")
 
     cols_sql = ", ".join(col for col, _ in MECHANIC_COLUMNS)
     try:
         cur.execute(f"SELECT Map, {cols_sql} FROM mapinfo")
         loaded_info = 0
         for row in cur.fetchall():
-            m_name = row[0]
-            m_id = map_to_id.get(m_name)
+            m_id = map_to_id.get(row[0])
             if m_id is None:
                 continue
             tags = set()
@@ -167,19 +166,19 @@ def main():
             loaded_info += 1
         print(f" -> Механики загружены для {loaded_info:,} карт")
     except sqlite3.OperationalError as e:
-        print(f" -> Предупреждение при чтении mapinfo (пропущено): {e}")
+        print(f" -> Предупреждение mapinfo: {e}")
 
     cur.close()
 
     # ------------------------------------------------------------------
-    # [2/6] Подготовка хронологических потоков race и teamrace
+    # [2/6] Сортировка первых финишей (race + COUNT(*)) и команд (teamrace)
     # ------------------------------------------------------------------
-    print("[2/6] Сортируем первые финиши (race) и командные финиши (teamrace) на диске...")
+    print("[2/6] Сортируем первые финиши (race) и командные финиши (teamrace)...")
     t0 = time.time()
 
     cur_race = conn.cursor()
     cur_race.execute("""
-        SELECT Name, Map, MIN(Timestamp) AS first_ts, Time
+        SELECT Name, Map, MIN(Timestamp) AS first_ts, Time, COUNT(*) AS runs
         FROM race
         GROUP BY Name, Map
         ORDER BY first_ts ASC
@@ -194,14 +193,14 @@ def main():
     """)
 
     # ------------------------------------------------------------------
-    # [3/6] Хронологический merge-проход: инфляция + анти-паровозик
+    # [3/6] Хронологический merge-проход
     # ------------------------------------------------------------------
-    print("[3/6] Считаем исторический скилл, инфляцию и анти-паровозик потоком...")
+    print("[3/6] Считаем исторический скилл, инфляцию и размеры команд...")
 
     player_to_id = {}
     player_points = array.array("I")
     next_player_id = 0
-    carried_set = set()  # Упакованный ключ: (m_id << 28) | p_id
+    carried_set = set()
 
     pool_idx = 0
     avail_points = 0
@@ -225,11 +224,7 @@ def main():
     def normalize_skill(raw_pts: int) -> int:
         if raw_pts <= 0 or current_max_points <= 0:
             return 0
-        eff_pool = avail_points
-        if raw_pts > eff_pool:
-            eff_pool = raw_pts
-        if min_pool_floor > eff_pool:
-            eff_pool = min_pool_floor
+        eff_pool = max(avail_points, raw_pts, min_pool_floor)
         return int(round(raw_pts * (current_max_points / eff_pool)))
 
     BATCH_SIZE = 150_000
@@ -296,12 +291,17 @@ def main():
                         carried_set.add((m_id << 28) | pid)
 
             meta = maps_meta[m_id]
+            meta["team_members_raw"] += team_size
             meta["team_finishes"] += weight
             if team_size == 2:
                 meta["duo_finishes"] += weight
+            elif team_size == 3:
+                meta["trio_finishes"] += weight
+            elif team_size >= 4:
+                meta["squad_finishes"] += weight
 
         else:
-            name, m_name, ts_val, finish_time = race_buf[race_idx]
+            name, m_name, ts_val, finish_time, runs_count = race_buf[race_idx]
             race_idx += 1
             if race_idx >= len(race_buf):
                 race_buf = cur_race.fetchmany(BATCH_SIZE)
@@ -335,6 +335,7 @@ def main():
                 flag |= FLAG_CARRIED
 
             meta = maps_meta[m_id]
+            meta["total_finishes"] += int(runs_count or 1)
             meta["times"].append(float(finish_time or 0.0))
             meta["skills"].append(norm_skill)
             meta["flags"].append(flag)
@@ -357,7 +358,7 @@ def main():
     # ------------------------------------------------------------------
     # [4/6] Фильтрация твинков и сохранение maps_rating.json
     # ------------------------------------------------------------------
-    print("[4/6] Применяем анти-твинк фильтр и сохраняем maps_rating.json...")
+    print("[4/6] Считаем метрики и сохраняем maps_rating.json...")
     result = []
     total_smurfs_filtered = 0
     total_carries_filtered = 0
@@ -374,6 +375,8 @@ def main():
 
         sorted_times = sorted(times)
         median_time = round(fast_median(sorted_times), 1)
+        time_p25 = percentile_sorted(sorted_times, 0.25)
+        time_p75 = percentile_sorted(sorted_times, 0.75)
         time_p10 = sorted_times[int(finishes_count * SMURF_FAST_PERCENTILE)]
         del sorted_times
 
@@ -398,11 +401,7 @@ def main():
 
         del times, flags
 
-        if len(clean_skills) >= 5:
-            sorted_skills = sorted(clean_skills)
-        else:
-            sorted_skills = sorted(skills)
-
+        sorted_skills = sorted(clean_skills) if len(clean_skills) >= 5 else sorted(skills)
         del clean_skills, skills
 
         n_clean = len(sorted_skills)
@@ -411,18 +410,33 @@ def main():
         del sorted_skills
 
         team_fin = data["team_finishes"]
-        duo_ratio = round((data["duo_finishes"] / team_fin * 100.0), 1) if team_fin > 0 else 0.0
+        if team_fin > 0:
+            duo_ratio = round(data["duo_finishes"] / team_fin * 100.0, 1)
+            trio_ratio = round(data["trio_finishes"] / team_fin * 100.0, 1)
+            squad_ratio = round(data["squad_finishes"] / team_fin * 100.0, 1)
+        else:
+            duo_ratio = trio_ratio = squad_ratio = 0.0
+
+        tot_fin = max(finishes_count, data["total_finishes"])
+        replay_ratio = round(tot_fin / finishes_count, 2)
+        team_share = round(min(100.0, data["team_members_raw"] / tot_fin * 100.0), 1)
 
         result.append({
             "map": data["name"],
             "category": data["server"],
             "stars": data["stars"],
             "points": data["points"],
+            "mapper": data["mapper"],
             "unique_finishers": finishes_count,
+            "total_finishes": tot_fin,
+            "replay_ratio": replay_ratio,
             "median_time_sec": median_time,
+            "time_range": [time_p25, time_p75],
             "entry_skill_pts": entry_skill,
             "median_skill_pts": median_skill,
             "duo_percent": duo_ratio,
+            "team_sizes": [duo_ratio, trio_ratio, squad_ratio],
+            "team_share": team_share,
             "mechanics": data["mechanics"],
             "released": data["released"],
         })
@@ -433,14 +447,14 @@ def main():
         json.dump(result, f, ensure_ascii=False, indent=2)
 
     print(
-        f" -> Файл {OUTPUT_JSON} сохранён ({len(result)} карт). "
-        f"Отфильтровано твинков: {total_smurfs_filtered:,} | паровозиков: {total_carries_filtered:,}"
+        f" -> {OUTPUT_JSON} сохранён ({len(result)} карт). "
+        f"Твинков: {total_smurfs_filtered:,} | Паровозиков: {total_carries_filtered:,}"
     )
 
     # ------------------------------------------------------------------
-    # [5/6] Подсчёт статистики чекпоинтов (по одной карте за раз -> минимум RAM)
+    # [5/6] Статистика чекпоинтов (cp1..cp25)
     # ------------------------------------------------------------------
-    print("[5/6] Считаем статистику чекпоинтов (cp1..cp25) для веба...")
+    print("[5/6] Считаем статистику чекпоинтов (cp1..cp25)...")
     t_cp = time.time()
     valid_map_names = {x["map"] for x in result}
     del result
@@ -467,10 +481,7 @@ def main():
         for row in rows:
             cp_processed += 1
             if cp_processed % 1_000_000 == 0:
-                print(
-                    f" -> Чекпоинты: обработано {cp_processed:,} уник. финишей "
-                    f"({time.time() - t_cp:.1f} сек)"
-                )
+                print(f" -> Чекпоинты: {cp_processed:,} уник. финишей ({time.time() - t_cp:.1f} сек)")
 
             m_name = row[0]
             if m_name not in valid_map_names:
@@ -506,7 +517,7 @@ def main():
     # ------------------------------------------------------------------
     # [6/6] Сохранение maps_checkpoints.json
     # ------------------------------------------------------------------
-    print(f"[6/6] Сохраняем {OUTPUT_CHECKPOINTS_JSON} ({len(checkpoints_result)} карт с чекпоинтами)...")
+    print(f"[6/6] Сохраняем {OUTPUT_CHECKPOINTS_JSON} ({len(checkpoints_result)} карт)...")
     with open(OUTPUT_CHECKPOINTS_JSON, "w", encoding="utf-8") as f:
         json.dump(checkpoints_result, f, ensure_ascii=False, separators=(",", ":"))
 
