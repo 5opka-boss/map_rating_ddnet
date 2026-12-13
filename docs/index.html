@@ -2196,10 +2196,12 @@ function renderActivityCanvas() {
   const startDay = Math.floor(actViewBounds.minTs / 86400) * 86400;
   const endDay = Math.floor(actViewBounds.maxTs / 86400) * 86400;
   const spanDays = Math.round((endDay - startDay) / 86400) + 1;
-  const isDaily = spanDays <= 130;
+
+  // <= 310 дней (~10 мес.) -> 7-рядная сетка на всю ширину; 1Г и Всё -> столбики по месяцам
+  const isDaily = spanDays <= 310;
 
   $("activityTitle").textContent = en
-    ? `🗓 Activity (${isDaily ? `${spanDays} days grid` : "Monthly"} — ${p.nick})`
+    ? `🗓 Activity (${isDaily ? `${spanDays} days` : "Monthly"} — ${p.nick})`
     : `🗓 Активность (${isDaily ? `сетка ${spanDays} дн.` : "по месяцам"} — ${p.nick})`;
 
   const canvas = $("activityCanvas");
@@ -2222,33 +2224,41 @@ function renderActivityCanvas() {
     const totalGridDays = Math.round((endDay - gridStartTs) / 86400) + 1;
     const numCols = Math.max(1, Math.ceil(totalGridDays / 7));
 
-    const cellStep = Math.max(7, Math.min(Math.floor(ph / 7), Math.floor(pw / numCols), 24));
-    const gap = Math.max(2, Math.round(cellStep * 0.16));
-    const cube = Math.max(4, cellStep - gap);
+    // Растягиваем колонки ровно на всю ширину pw (7 строк по высоте ph)
+    const stepX = pw / numCols;
+    const stepY = ph / 7;
+    const gapX = Math.max(2, Math.min(6, Math.round(stepX * 0.12)));
+    const gapY = Math.max(2, Math.min(5, Math.round(stepY * 0.16)));
+    const cellW = Math.max(3, stepX - gapX);
+    const cellH = Math.max(4, stepY - gapY);
 
-    const gridTop = pad.t + Math.max(0, Math.floor((ph - 7 * cellStep) / 2));
+    const gridTop = pad.t;
     const gridLeft = pad.l;
 
     const wdNames = en ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+    const monthsShort = en
+      ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+      : ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+
     ctx.font = "10.5px Segoe UI, sans-serif";
     ctx.fillStyle = "#8ea0ba";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     [0, 2, 4, 6].forEach(r => {
-      ctx.fillText(wdNames[r], gridLeft - 6, gridTop + r * cellStep + cube / 2);
+      ctx.fillText(wdNames[r], gridLeft - 6, gridTop + r * stepY + cellH / 2);
     });
 
     let lastLblX = -999;
     let lastMonth = "";
     for (let col = 0; col < numCols; col++) {
-      const x = gridLeft + col * cellStep;
+      const x = gridLeft + col * stepX;
 
       for (let row = 0; row < 7; row++) {
         const ts = gridStartTs + (col * 7 + row) * 86400;
         if (ts < startDay || ts > endDay) continue;
         const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
         const ym = dStr.slice(0, 7);
-        if (ym !== lastMonth && x - lastLblX >= 42) {
+        if (ym !== lastMonth && x - lastLblX >= 46) {
           ctx.fillStyle = "#9fb2cc";
           ctx.textAlign = "left";
           ctx.textBaseline = "bottom";
@@ -2262,16 +2272,39 @@ function renderActivityCanvas() {
       for (let row = 0; row < 7; row++) {
         const ts = gridStartTs + (col * 7 + row) * 86400;
         if (ts < startDay || ts > endDay) continue;
-        const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
+        const dObj = new Date(ts * 1000);
+        const dStr = dObj.toISOString().slice(0, 10);
         const hrs = actDailyMap.get(dStr) || 0;
         const colFill = dayColor(hrs);
-        const y = gridTop + row * cellStep;
+        const y = gridTop + row * stepY;
 
         ctx.fillStyle = colFill;
-        drawRoundedSquare(ctx, x, y, cube, cube, Math.max(2, Math.round(cube * 0.2)));
+        drawRoundedSquare(ctx, x, y, cellW, cellH, Math.min(5, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.22))));
+
+        // Если ячейка достаточно широкая (приблизили к 3М / 30д) — пишем дату и часы прямо внутри
+        if (cellW >= 46) {
+          const dayNum = dObj.getUTCDate();
+          const monTxt = monthsShort[dObj.getUTCMonth()];
+          const txtColor = hrs <= 0 ? "#7a8da8" : hrs < 4.0 ? "#0d1520" : "#ffffff";
+          ctx.fillStyle = txtColor;
+          ctx.font = "600 11px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          let label = "";
+          if (cellW >= 100) {
+            label = hrs > 0
+              ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}`
+              : `${dayNum} ${monTxt}`;
+          } else {
+            label = hrs > 0
+              ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}`
+              : `${dayNum}`;
+          }
+          ctx.fillText(label, x + cellW / 2, y + cellH / 2 + 0.5);
+        }
 
         actBarHitboxes.push({
-          x, y, w: cube, h: cube,
+          x, y, w: cellW, h: cellH,
           kind: "day", label: dStr, hrs, color: colFill, startTs: ts, endTs: ts
         });
       }
@@ -2279,7 +2312,7 @@ function renderActivityCanvas() {
     return;
   }
 
-  // Monthly mode (bars)
+  // Месячный режим (столбики)
   const pad = { l: 44, r: 16, t: 22, b: 32 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const byMonth = new Map();
@@ -2331,7 +2364,6 @@ function renderActivityCanvas() {
     actBarHitboxes.push({ x: pad.l + i * step, y: pad.t, w: step, h: ph, ...b });
   });
 }
-
 function setupActivityInteractions() {
   const canvas = $("activityCanvas"), tip = $("graphHoverTip");
   let isDragging = false, dragStartPx = 0, dragStartBounds = null, moved = false;
