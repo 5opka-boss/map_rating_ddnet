@@ -6,12 +6,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-
-import customtkinter as ctk
 
 # ==============================================================================
 # НАСТРОЙКИ ПО УМОЛЧАНИЮ
@@ -19,13 +17,43 @@ import customtkinter as ctk
 DEFAULT_GITHUB_URL = (
     "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json"
 )
+DEFAULT_CP_URL = (
+    "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json"
+)
 RATING_FILENAME = "maps_rating.json"
+CP_FILENAME = "maps_checkpoints.json"
 CONFIG_FILENAME = "ddnet_planner_config.json"
 
 MANUAL_REFRESH_COOLDOWN = 60
-PLAYER_CACHE_TTL = 300
+PLAYER_CACHE_TTL = 600
 DEFAULT_TTL_HOURS = 24
 MAX_PLAYERS = 10
+
+# Палитра Windows XP Luna
+XP_BG = "#ECE9D8"
+XP_PANEL = "#F4F2EA"
+XP_WHITE = "#FFFFFF"
+XP_BORDER = "#ACA899"
+XP_IN_BORDER = "#7F9DB9"
+XP_BLUE = "#0054E3"
+XP_BLUE_DARK = "#003399"
+XP_BLUE_SEL = "#316AC5"
+XP_GREEN = "#389438"
+XP_GREEN_ACTIVE = "#45AC45"
+XP_BTN = "#EAE6D9"
+XP_BTN_ACTIVE = "#DCD6C4"
+XP_ODD = "#FFFFFF"
+XP_EVEN = "#EEF4FF"
+XP_EXTRA = "#E5E2D6"
+XP_TIP_BG = "#FFFFE1"
+XP_MUTED = "#555555"
+
+GRAPH_COLORS = ["#0054E3", "#1E8E3E", "#D97706", "#C026D3", "#7C3AED"]
+
+FONT_MAIN = ("Tahoma", 9)
+FONT_BOLD = ("Tahoma", 9, "bold")
+FONT_SMALL = ("Tahoma", 8)
+FONT_TITLE = ("Tahoma", 11, "bold")
 
 ALL_CATEGORIES = [
     "Novice", "Moderate", "Brutal", "Insane", "Dummy",
@@ -53,7 +81,6 @@ MECHANICS_LIST = [
     ("tune", "Tune-зоны", "Tune zones"),
 ]
 
-# key -> (ru_label, en_label, (skill_bias, w_time, alpha) or None)
 SORT_MODES = [
     ("balance", "Баланс: Профит (очки / усилия)", "Balanced: Profit (pts / effort)", (1.0, 1.0, 0.6)),
     ("speed", "Спид-гринд (быстрее добить очки)", "Speed-grind (faster points)", (0.4, 1.8, 0.5)),
@@ -72,112 +99,67 @@ SORT_PRESETS = {k: p for k, _, _, p in SORT_MODES}
 
 TABLE_COLUMNS = (
     "num", "map", "category", "stars", "points",
-    "entry", "median", "time", "duo", "released", "mechanics"
+    "entry", "median", "time", "duo", "replay", "mapper", "mechanics"
 )
 
 I18N = {
     "ru": {
-        "app_title": "DDNet Route & Difficulty Planner",
-        "lang_label": "Язык:",
+        "app_title": "DDNet Route & Difficulty Planner [Windows XP Edition]",
+        "tab_main_route": "📋 Подборщик маршрута",
+        "tab_main_maps": "🗺 Карты и Чекпоинты",
+        "tab_main_graph": "📈 График и Активность",
         "players_hdr": "Игроки и цели (?)",
         "players_tip": (
-            "Можно указать от 1 до 10 игроков.\n"
+            "От 1 до 10 игроков.\n"
             "• Поле «Цель» можно оставить пустым для друга, если поинты нужны только тебе.\n"
-            "• Карты будут подобраны так, чтобы подходить всей компании сразу."
+            "• Карты подбираются так, чтобы быть не пройденными всей компанией."
         ),
         "add_friend": "+ Друг",
         "max_10": "Макс. 10",
-        "add_friend_tip": "Добавить ещё одного игрока (максимум 10).",
         "nick_col": "Ник DDNet",
         "target_col": "Цель (pts)",
-        "nick_ph_1": "Твой ник",
-        "nick_ph_n": "Друг #{n}",
-        "target_ph_1": "10000",
-        "target_ph_n": "необяз.",
         "inc_no_tgt": "Учитывать пройденное у друзей без цели",
-        "inc_no_tgt_tip": (
-            "Если включено — исключаются карты, которые уже прошёл любой из добавленных игроков.\n"
-            "Если выключено — не учитываются пройденные карты тех, у кого поле «Цель» пустое."
-        ),
-        "sort_hdr": "Как подбирать маршрут (?)",
-        "sort_tip": (
-            "Режим определяет порядок карт в списке:\n"
-            "• Баланс: максимум поинтов за единицу сложности и времени.\n"
-            "• Спид-гринд: упор на самые быстрые карты.\n"
-            "• Чилл-гринд: упор на самые лёгкие карты.\n"
-            "• Хард-профит / Сложные: выводят наверх сложные карты для челленджа.\n"
-            "• Очки в час: сколько поинтов в среднем приносит карта в час."
-        ),
+        "inc_no_tgt_tip": "Если включено — исключаются карты, уже пройденные друзьями без цели.",
+        "sort_hdr": "Сортировка и веса (?)",
+        "sort_tip": "Режим определяет порядок карт в маршруте.",
         "bias_easy": "Упор на лёгкость: +{v:.1f} (?)",
         "bias_zero": "Скилл не важен: 0.0 (?)",
         "bias_hard": "Упор на сложность: {v:.1f} (?)",
-        "bias_tip": (
-            "Направление приоритета по скиллу:\n"
-            "• Справа (> 0): упор на лёгкие карты (проще пройти).\n"
-            "• Центр (0.0): сложность не влияет на порядок.\n"
-            "• Слева (< 0): упор на сложные карты (челлендж / пропуск лёгких)."
-        ),
+        "bias_tip": "> 0: упор на лёгкие карты.\n0.0: нейтрально.\n< 0: упор на сложные карты (челлендж).",
         "speed_lbl": "Важность скорости: {v:.1f} (?)",
-        "speed_tip": (
-            "Насколько сильно избегать долгих карт.\n"
-            "0.0 = длительность карты не важна.\n"
-            "2.0 = приоритет коротким картам (быстрый гринд за вечер)."
-        ),
+        "speed_tip": "Насколько сильно избегать долгих карт (0 = не важно, 2 = только быстрые).",
         "alpha_lbl": "Ориентир скилла: {v}% (?)",
-        "alpha_tip": (
-            "Какой показатель сложности важнее в расчётах:\n"
-            "• 0% = только «Порог входа» (минимум pts, с которым карту начинают проходить).\n"
-            "• 100% = только «Медиана» (типичный уровень игрока, уверенно проходящего карту).\n"
-            "• 60% = 40% порога + 60% медианы: баланс между «реально пройти» и «без лишней боли»."
-        ),
+        "alpha_tip": "0% = Порог входа (15%), 100% = Медиана (50%), 60% = сбалансированный ориентир.",
         "min_duo_lbl": "Дуо % от: {v}% (?)",
-        "min_duo_tip": (
-            "Минимальный % прохождений карты вдвоём (в teamrace).\n"
-            "Полезно при игре с другом/дамми: поставьте 50%+, чтобы отсечь карты, рассчитанные на 3–5 игроков.\n"
-            "У Solo и Race карт значение всегда 0%."
-        ),
+        "min_duo_tip": "Мин. % прохождений вдвоём (50%+ убирает карты для 3–5 игроков).",
         "max_duo_lbl": "Дуо % до: {v}% (?)",
-        "max_duo_tip": (
-            "Максимальный % прохождений вдвоём.\n"
-            "Поставьте 25–30% (и уберите Solo/Dummy/Race), если ищете карты для пати из 3+ игроков."
-        ),
+        "max_duo_tip": "Макс. % прохождений вдвоём (≤30% для поиска карт под 3+ игроков).",
         "range_time": "Время (мин) (?):",
-        "range_time_tip": "Фильтр по медианному времени прохождения карты (в минутах). Пусто = без ограничения.",
+        "range_time_tip": "Медианное время прохождения карты (в минутах).",
         "range_skill": "Скилл медиана (?):",
-        "range_skill_tip": "Фильтр по медианному скиллу карты (в поинтах).",
+        "range_skill_tip": "Медианный скилл карты (pts).",
         "range_pts": "Очки карты (?):",
-        "range_pts_tip": "Фильтр по количеству поинтов, которые дают за прохождение карты (например: от 8 до 25).",
-        "ph_from": "от",
-        "ph_to": "до",
+        "range_pts_tip": "Награда за карту (pts).",
         "hide_zero": "Скрыть карты на 0 pts (Fun)",
-        "hide_zero_tip": "Исключить карты, за которые не дают рейтинговые очки.",
         "auto_solo": "Авто-исключать Solo, если игроков >= 2",
-        "auto_solo_tip": "При поиске маршрута для 2+ друзей автоматически убирает категорию Solo.",
         "tab_cats": "Категории",
         "tab_mechs": "Механики",
         "btn_all": "Все",
         "btn_chill": "Без тяжёлых",
         "btn_clear": "Сброс",
-        "mech_hint": "• не важно  |  + нужна  |  − без неё (?)",
-        "mech_tip": (
-            "Фильтр по тайлам/оружию внутри самой карты (из mapinfo):\n"
-            "• не важно\n"
-            "+ на карте обязательно должна быть эта механика\n"
-            "− скрыть карты с этой механикой"
-        ),
-        "btn_search": "Подобрать маршрут",
+        "mech_hint": "• не важно | + нужна | − без неё (?)",
+        "mech_tip": "• не важно\n+ механика обязательна\n− скрыть карты с механикой",
+        "btn_search": "🔍 Подобрать маршрут (с профилями)",
         "btn_search_loading": "Загрузка профилей...",
-        "btn_search_tip": "Загрузить профили игроков с ddnet.org и построить оптимальный маршрут.",
-        "btn_refresh": "Обновить базу карт",
+        "btn_catalog": "📋 Каталог (без профилей)",
+        "btn_refresh": "🔄 Обновить базу",
         "btn_refresh_cd": "Обновить ({s}с)",
-        "btn_refresh_tip": "Скачать свежий maps_rating.json с GitHub (кулдаун 60 сек).",
-        "cfg_tip": "Настройки ссылки на GitHub и срока жизни локального кэша (TTL).",
-        "cache_missing": "База карт: локальный файл не найден",
-        "cache_status": "База: {n} карт | обновлена {age}",
-        "summary_empty": "Добавь игроков слева и нажми «Подобрать маршрут».",
-        "summary_hint": "Наведи на любой заголовок колонки для пояснения • Двойной клик копирует карту • ПКМ — меню.",
-        "show_all": "Показать все подходящие\n(не только до цели)",
-        "show_all_tip": "Если включено — покажет и запасные карты сверх цели (они будут приглушённого цвета).",
+        "cache_missing": "База: нет файла",
+        "cache_status": "База: {n} карт | обн. {age}",
+        "summary_empty": "Добавь игроков слева и нажми «Подобрать маршрут» (или «Каталог»).",
+        "summary_hint": "Двойной клик копирует карту • Наведи на шапку таблицы для подсказки • ПКМ — меню.",
+        "search_lbl": "Поиск:",
+        "show_all": "Показать сверх цели",
         "col_num": "№",
         "col_map": "Карта",
         "col_category": "Категория",
@@ -187,43 +169,49 @@ I18N = {
         "col_median": "Медиана",
         "col_time": "Время",
         "col_duo": "Дуо %",
-        "col_released": "Релиз",
+        "col_replay": "Реигр.",
+        "col_mapper": "Маппер",
         "col_mechanics": "Механики",
-        "col_tip_num": "Порядковый номер карты в подобранном маршруте.\nКлик по «№» возвращает исходный порядок сортировки.",
-        "col_tip_map": "Точное название карты в DDNet.\nДвойной клик по строке копирует название в буфер обмена.",
-        "col_tip_category": "Официальная категория сервера (Novice, Moderate, Brutal, Insane, Dummy, Oldschool, Solo и др.).",
-        "col_tip_stars": "Официальные звёзды сложности от маппера (0–5★).\nЧасто не отражают реальную сложность — смотри соседние колонки скилла.",
-        "col_tip_points": "Количество рейтинговых очков (pts), которое даётся за прохождение карты.",
-        "col_tip_entry": "Порог входа (15-й перцентиль): минимум поинтов, с которым игроки реально начинают проходить карту\n(очищено от твинков, паровозиков и приведено к современным очкам).",
-        "col_tip_median": "Медианный скилл (50-й перцентиль): сколько поинтов в среднем у типичного игрока, проходящего карту.",
-        "col_tip_time": "Медианное время первого прохождения карты игроками.",
-        "col_tip_duo": "Процент командных финишей ровно вдвоём (из teamrace).\nМалый % на кооп-картах обычно значит, что карта рассчитана на 3–5 игроков.",
-        "col_tip_released": "Дата выхода карты в базе DDNet (используется для инфляции очков и сортировки новинок).",
-        "col_tip_mechanics": "Игровые тайлы и оружие на карте (из mapinfo).\nНаведи на ячейку, если список обрезался.",
-        "mech_cell_prefix": "Механики карты:",
+        "col_tip_num": "Порядковый номер в маршруте.\nКлик по «№» возвращает исходную сортировку.",
+        "col_tip_map": "Название карты в DDNet. Двойной клик копирует в буфер.",
+        "col_tip_category": "Категория сервера DDNet.",
+        "col_tip_stars": "Звёзды сложности от маппера (0–5★).",
+        "col_tip_points": "Очки рейтинга (pts) за карту.",
+        "col_tip_entry": "Порог входа (15-й перцентиль).",
+        "col_tip_median": "Медиана скилла (50-й перцентиль).",
+        "col_tip_time": "Медианное время первого прохождения.",
+        "col_tip_duo": "% командных финишей ровно вдвоём.",
+        "col_tip_replay": "Реиграбельность: всего финишей / уникальных игроков.",
+        "col_tip_mapper": "Автор карты (ПКМ отфильтрует карты этого маппера).",
+        "col_tip_mechanics": "Тайлы и оружие на карте.",
         "ctx_copy": "Копировать название карты",
-        "ctx_open": "Открыть карту на ddnet.org",
+        "ctx_mapper": "Фильтр по этому мапперу",
+        "ctx_details": "Открыть в «Карты и Чекпоинты»",
+        "ctx_open": "Открыть на ddnet.org",
         "btn_copy": "Копировать карту",
-        "btn_web": "Открыть на ddnet.org",
+        "btn_details": "Карточка / Чеки",
+        "btn_web": "Открыть ddnet.org",
         "btn_export": "Экспорт (.txt)",
         "status_ready": "Готово.",
         "status_fetching": "Загружаем профиль {i}/{t}: {n}...",
-        "status_copied": "Скопировано в буфер: {m}",
-        "status_found": "Подходящих карт: {n} | Игроков в группе: {p}",
-        "goals_done": "Все заданные цели по поинтам уже выполнены!",
-        "route_done": "Маршрут до цели: {c} карт (+{g} pts, суммарно ~{t}). Показано в таблице: {s}",
-        "route_partial": "Подходящие карты закончились: можно добрать +{g} из +{need} pts ({s} карт).",
+        "status_copied": "Скопировано: {m}",
+        "status_found": "Найдено карт: {n} | Игроков: {p}",
+        "catalog_hdr": "Режим каталога карт (без фильтра пройденных)",
+        "goals_done": "Все заданные цели уже выполнены!",
+        "route_done": "Маршрут: {c} карт (+{g} pts, ~{t}). Показано: {s}",
+        "route_partial": "Максимум доступно: +{g} из +{need} pts ({s} карт).",
         "help_tag": "помощь",
         "err_no_db": "Файл maps_rating.json ещё не загружен.",
         "err_no_nick": "Введи хотя бы один ник в DDNet.",
-        "err_no_target": "Укажи цель по поинтам хотя бы одному игроку.",
-        "err_target_int": "Цель для игрока '{n}' должна быть целым числом или пустой.",
-        "err_select_map": "Кликни на строку с картой в таблице.",
-        "err_empty_export": "Сначала подбери маршрут.",
-        "saved_ok": "Маршрут сохранён: {p}",
+        "err_no_target": "Укажи цель хотя бы одному игроку.",
+        "err_target_int": "Цель для '{n}' должна быть целым числом или пустой.",
+        "err_select_map": "Сначала выбери строку с картой.",
+        "err_empty_export": "Таблица пуста.",
+        "saved_ok": "Сохранено: {p}",
         "settings_title": "Настройки источника и кэша",
-        "settings_url": "Raw URL файла maps_rating.json на GitHub:",
-        "settings_ttl": "Автообновление кэша базы (TTL):",
+        "settings_url": "Raw URL базы maps_rating.json:",
+        "settings_cp_url": "Raw URL базы maps_checkpoints.json:",
+        "settings_ttl": "Автообновление кэша (TTL):",
         "ttl_24": "24 часа",
         "ttl_168": "7 дней (168 ч)",
         "btn_save": "Сохранить",
@@ -234,154 +222,139 @@ I18N = {
         "dur_s": "{s}с",
         "dur_m": "{m}м",
         "dur_hm": "{h}ч {m:02d}м",
+        # Tab 2
+        "mp_search_hdr": "Поиск карты или маппера",
+        "mp_card_hdr": "Карточка карты",
+        "mp_cp_hdr": "Калькулятор чекпоинтов (ETA) и разрез сегментов",
+        "mp_preview": "👁 Превью (ddnet.org)",
+        "mp_page": "📄 Страница карты",
+        "mp_cp_num": "Чекпоинт №:",
+        "mp_cp_timer": "Таймер (мин):",
+        # Tab 3
+        "g_hdr": "Игроки (до 5 чел.)",
+        "g_from_planner": "Взять из подборщика",
+        "g_add": "+ Игрок",
+        "g_build": "📈 Построить график",
+        "g_hint": "Колёсико — зум | Зажатая ЛКМ — сдвиг | 2× клик — сброс зума",
+        "gm_pts": "Рост поинтов",
+        "gm_peak": "Пик скилла (Top-5)",
+        "gm_skill": "Сложность карт",
+        "gm_maps": "Кол-во карт",
+        "ga_dates": "По датам",
+        "ga_day0": "С 1-го дня",
+        "tf_1d": "1Д", "tf_1w": "1Н", "tf_1m": "1М", "tf_1y": "1Г", "tf_3y": "3Г", "tf_all": "Всё",
+        "atf_1m": "30д", "atf_3m": "3М", "atf_1y": "1Г",
+        "act_hint": "Колёсико / клик по месяцу — зум в дни",
+        "al_0": "0ч (нет)", "al_low": "<1ч (мало)", "al_norm": "1–4ч (норм)", "al_high": "4ч+ (много)",
     },
     "en": {
-        "app_title": "DDNet Route & Difficulty Planner",
-        "lang_label": "Lang:",
+        "app_title": "DDNet Route & Difficulty Planner [Windows XP Edition]",
+        "tab_main_route": "📋 Route Planner",
+        "tab_main_maps": "🗺 Maps & Checkpoints",
+        "tab_main_graph": "📈 Graph & Activity",
         "players_hdr": "Players & Targets (?)",
         "players_tip": (
-            "Add from 1 to 10 players.\n"
-            "• Leave «Target» empty for a friend if only you need points.\n"
-            "• Recommended maps will be uncompleted by the whole group."
+            "1 to 10 players.\n"
+            "• Leave Target empty for helper friends.\n"
+            "• Recommends maps uncompleted by the whole group."
         ),
         "add_friend": "+ Friend",
         "max_10": "Max 10",
-        "add_friend_tip": "Add another player (up to 10).",
         "nick_col": "DDNet Nick",
         "target_col": "Target (pts)",
-        "nick_ph_1": "Your nick",
-        "nick_ph_n": "Friend #{n}",
-        "target_ph_1": "10000",
-        "target_ph_n": "optional",
         "inc_no_tgt": "Exclude maps beaten by friends without target",
-        "inc_no_tgt_tip": (
-            "When enabled, skips maps finished by ANY listed player.\n"
-            "When disabled, ignores finished maps of players with an empty target."
-        ),
-        "sort_hdr": "Route Sorting (?)",
-        "sort_tip": (
-            "Controls how maps are prioritized:\n"
-            "• Balanced: best points per skill & time effort.\n"
-            "• Speed-grind: favors short maps.\n"
-            "• Chill-grind: favors lower-skill maps.\n"
-            "• Hard profit / Hardest: pushes challenging maps to the top.\n"
-            "• Points per hour: average points gained per hour."
-        ),
+        "inc_no_tgt_tip": "When enabled, skips maps finished by helper friends too.",
+        "sort_hdr": "Sorting & Weights (?)",
+        "sort_tip": "Controls route ranking order.",
         "bias_easy": "Prefer easier: +{v:.1f} (?)",
         "bias_zero": "Skill neutral: 0.0 (?)",
         "bias_hard": "Prefer harder: {v:.1f} (?)",
-        "bias_tip": (
-            "Skill priority direction:\n"
-            "• Right (> 0): favor easier maps.\n"
-            "• Center (0.0): skill doesn't affect ranking.\n"
-            "• Left (< 0): favor harder maps (challenge / skip easy ones)."
-        ),
+        "bias_tip": "> 0: prefer easier maps.\n0.0: neutral.\n< 0: prefer harder maps.",
         "speed_lbl": "Speed importance: {v:.1f} (?)",
-        "speed_tip": (
-            "How strongly to avoid long maps.\n"
-            "0.0 = map duration doesn't matter.\n"
-            "2.0 = strongly favor quick maps."
-        ),
+        "speed_tip": "Avoid long maps (0 = don't care, 2 = fast only).",
         "alpha_lbl": "Skill reference: {v}% (?)",
-        "alpha_tip": (
-            "Which difficulty metric weighs more:\n"
-            "• 0% = Entry Skill only (15th percentile — minimum pts to beat it).\n"
-            "• 100% = Median Skill only (50th percentile — typical finisher skill).\n"
-            "• 60% = 40% entry + 60% median: sweet spot between doable and comfortable."
-        ),
+        "alpha_tip": "0% = Entry (15th pct), 100% = Median (50th pct), 60% = balanced.",
         "min_duo_lbl": "Duo % min: {v}% (?)",
-        "min_duo_tip": (
-            "Minimum % of 2-player teamrace finishes.\n"
-            "Set 50%+ when playing as a duo/dummy to filter out 3–5 player maps.\n"
-            "Solo & Race maps always show 0%."
-        ),
+        "min_duo_tip": "Min % of 2-player finishes.",
         "max_duo_lbl": "Duo % max: {v}% (?)",
-        "max_duo_tip": (
-            "Maximum % of 2-player teamrace finishes.\n"
-            "Set 25–30% (and disable Solo/Dummy/Race) to find maps for 3+ player groups."
-        ),
+        "max_duo_tip": "Max % of 2-player finishes.",
         "range_time": "Time (min) (?):",
-        "range_time_tip": "Filter by median completion time (in minutes). Empty = no limit.",
+        "range_time_tip": "Median completion time (minutes).",
         "range_skill": "Median skill (?):",
-        "range_skill_tip": "Filter by map's median skill points.",
+        "range_skill_tip": "Median skill points.",
         "range_pts": "Map points (?):",
-        "range_pts_tip": "Filter by points awarded for beating the map (e.g. 8 to 25).",
-        "ph_from": "min",
-        "ph_to": "max",
+        "range_pts_tip": "Map rank points.",
         "hide_zero": "Hide 0-pt maps (Fun)",
-        "hide_zero_tip": "Exclude maps that award 0 rank points.",
         "auto_solo": "Auto-exclude Solo when players >= 2",
-        "auto_solo_tip": "Automatically excludes Solo category when searching for 2+ players.",
         "tab_cats": "Categories",
         "tab_mechs": "Mechanics",
         "btn_all": "All",
         "btn_chill": "No Brutal+",
         "btn_clear": "Clear",
-        "mech_hint": "• any  |  + require  |  − exclude (?)",
-        "mech_tip": (
-            "Filter by map tiles/weapons (from mapinfo):\n"
-            "• don't care\n"
-            "+ map must contain this mechanic\n"
-            "− hide maps with this mechanic"
-        ),
-        "btn_search": "Find Route",
+        "mech_hint": "• any | + require | − exclude (?)",
+        "mech_tip": "• any\n+ required\n− excluded",
+        "btn_search": "🔍 Find Route (with profiles)",
         "btn_search_loading": "Fetching profiles...",
-        "btn_search_tip": "Fetch player profiles from ddnet.org and build the optimal route.",
-        "btn_refresh": "Update map DB",
+        "btn_catalog": "📋 Catalog (no profiles)",
+        "btn_refresh": "🔄 Update DB",
         "btn_refresh_cd": "Update ({s}s)",
-        "btn_refresh_tip": "Download fresh maps_rating.json from GitHub (60s cooldown).",
-        "cfg_tip": "Configure GitHub raw URL and local cache TTL.",
-        "cache_missing": "Map DB: local file not found",
-        "cache_status": "DB: {n} maps | updated {age}",
-        "summary_empty": "Add player(s) on the left and click «Find Route».",
-        "summary_hint": "Hover any column header for info • Double-click copies map name • Right-click for menu.",
-        "show_all": "Show all matching\n(beyond target)",
-        "show_all_tip": "When enabled, also shows spare maps beyond your target (dimmed).",
+        "cache_missing": "DB: missing file",
+        "cache_status": "DB: {n} maps | upd. {age}",
+        "summary_empty": "Add players on the left and click «Find Route» (or «Catalog»).",
+        "summary_hint": "Double-click copies map • Hover headers for info • Right-click for menu.",
+        "search_lbl": "Search:",
+        "show_all": "Show beyond target",
         "col_num": "#",
         "col_map": "Map",
         "col_category": "Category",
         "col_stars": "★",
         "col_points": "+Pts",
-        "col_entry": "Entry Skill",
+        "col_entry": "Entry",
         "col_median": "Median",
         "col_time": "Time",
         "col_duo": "Duo %",
-        "col_released": "Released",
+        "col_replay": "Replay",
+        "col_mapper": "Mapper",
         "col_mechanics": "Mechanics",
-        "col_tip_num": "Step number in the recommended route.\nClick «#» to restore the original route order.",
-        "col_tip_map": "Exact DDNet map name.\nDouble-click any row to copy it to clipboard.",
-        "col_tip_category": "Official server category (Novice, Moderate, Brutal, Insane, Dummy, Oldschool, Solo, etc.).",
-        "col_tip_stars": "Official mapper star rating (0–5★).\nOften inaccurate — check Entry Skill and Median columns for real difficulty.",
-        "col_tip_points": "Rank points (pts) awarded for finishing the map.",
-        "col_tip_entry": "Entry Skill (15th percentile): minimum points players usually have when beating this map\n(adjusted for inflation, smurfs and carries filtered out).",
-        "col_tip_median": "Median Skill (50th percentile): typical points of players who beat this map.",
-        "col_tip_time": "Median time of players' very first completion.",
-        "col_tip_duo": "Percentage of 2-player teamrace finishes.\nLow % on coop maps usually means 3–5 players are required.",
-        "col_tip_released": "Map release date in DDNet stats (used for point inflation & newest sort).",
-        "col_tip_mechanics": "Map tiles & weapons (from mapinfo).\nHover a cell to see the full list if truncated.",
-        "mech_cell_prefix": "Map mechanics:",
+        "col_tip_num": "Route step number.\nClick «#» to restore route order.",
+        "col_tip_map": "DDNet map name. Double-click to copy.",
+        "col_tip_category": "Server category.",
+        "col_tip_stars": "Mapper stars (0–5★).",
+        "col_tip_points": "Rank points awarded.",
+        "col_tip_entry": "Entry skill (15th percentile).",
+        "col_tip_median": "Median skill (50th percentile).",
+        "col_tip_time": "Median first-finish time.",
+        "col_tip_duo": "% of 2-player teamrace finishes.",
+        "col_tip_replay": "Replayability: total finishes / unique finishers.",
+        "col_tip_mapper": "Map author (right-click to filter).",
+        "col_tip_mechanics": "Map tiles & weapons.",
         "ctx_copy": "Copy map name",
+        "ctx_mapper": "Filter by this mapper",
+        "ctx_details": "Open in «Maps & Checkpoints»",
         "ctx_open": "Open on ddnet.org",
         "btn_copy": "Copy map",
-        "btn_web": "Open on ddnet.org",
+        "btn_details": "Map Card / CPs",
+        "btn_web": "Open ddnet.org",
         "btn_export": "Export (.txt)",
         "status_ready": "Ready.",
-        "status_fetching": "Fetching profile {i}/{t}: {n}...",
-        "status_copied": "Copied to clipboard: {m}",
-        "status_found": "Matching maps: {n} | Players in group: {p}",
-        "goals_done": "All specified point targets are already reached!",
-        "route_done": "Route to target: {c} maps (+{g} pts, est. ~{t}). Rows shown: {s}",
-        "route_partial": "Ran out of matching maps: max +{g} of +{need} pts ({s} maps).",
+        "status_fetching": "Fetching {i}/{t}: {n}...",
+        "status_copied": "Copied: {m}",
+        "status_found": "Maps found: {n} | Players: {p}",
+        "catalog_hdr": "Map Catalog Mode (no profile filter)",
+        "goals_done": "All point targets reached!",
+        "route_done": "Route: {c} maps (+{g} pts, ~{t}). Shown: {s}",
+        "route_partial": "Max available: +{g} of +{need} pts ({s} maps).",
         "help_tag": "helper",
         "err_no_db": "maps_rating.json is not loaded yet.",
         "err_no_nick": "Enter at least one DDNet nickname.",
-        "err_no_target": "Specify a point target for at least one player.",
+        "err_no_target": "Set a target for at least one player.",
         "err_target_int": "Target for '{n}' must be an integer or empty.",
-        "err_select_map": "Select a map row in the table first.",
-        "err_empty_export": "Build a route first.",
-        "saved_ok": "Route saved: {p}",
-        "settings_title": "Source & Cache Settings",
+        "err_select_map": "Select a map row first.",
+        "err_empty_export": "Table is empty.",
+        "saved_ok": "Saved: {p}",
+        "settings_title": "Data Source & Cache Settings",
         "settings_url": "GitHub Raw URL for maps_rating.json:",
+        "settings_cp_url": "GitHub Raw URL for maps_checkpoints.json:",
         "settings_ttl": "Auto-refresh cache TTL:",
         "ttl_24": "24 hours",
         "ttl_168": "7 days (168h)",
@@ -393,43 +366,54 @@ I18N = {
         "dur_s": "{s}s",
         "dur_m": "{m}m",
         "dur_hm": "{h}h {m:02d}m",
+        # Tab 2
+        "mp_search_hdr": "Search Map or Mapper",
+        "mp_card_hdr": "Map Card",
+        "mp_cp_hdr": "Checkpoint ETA Calculator & Breakdown",
+        "mp_preview": "👁 Preview (ddnet.org)",
+        "mp_page": "📄 Map Page",
+        "mp_cp_num": "Checkpoint #:",
+        "mp_cp_timer": "Timer (min):",
+        # Tab 3
+        "g_hdr": "Players (up to 5)",
+        "g_from_planner": "From Planner",
+        "g_add": "+ Player",
+        "g_build": "📈 Build Chart",
+        "g_hint": "Wheel: zoom | Drag: pan | Double-click: reset zoom",
+        "gm_pts": "Points growth",
+        "gm_peak": "Peak skill (Top-5)",
+        "gm_skill": "Map difficulty",
+        "gm_maps": "Maps beaten",
+        "ga_dates": "By date",
+        "ga_day0": "From Day 0",
+        "tf_1d": "1D", "tf_1w": "1W", "tf_1m": "1M", "tf_1y": "1Y", "tf_3y": "3Y", "tf_all": "All",
+        "atf_1m": "30d", "atf_3m": "3M", "atf_1y": "1Y",
+        "act_hint": "Wheel / click month to zoom into days",
+        "al_0": "0h (none)", "al_low": "<1h (low)", "al_norm": "1–4h (norm)", "al_high": "4h+ (high)",
     },
 }
 
 
 # ==============================================================================
-# ВСПОМОГАТЕЛЬНЫЕ КЛАССЫ ПОДСКАЗОК (TOOLTIPS)
+# TOOLTIPS (XP YELLOW #FFFFE1)
 # ==============================================================================
-def _create_tip_toplevel(parent, text: str, x: int, y: int) -> tk.Toplevel:
+def _create_xp_tip(parent, text: str, x: int, y: int) -> tk.Toplevel:
     tw = tk.Toplevel(parent)
     tw.wm_overrideredirect(True)
     tw.wm_attributes("-topmost", True)
-    tw.configure(bg="#4a84c7")
-
-    inner = tk.Label(
-        tw,
-        text=text,
-        justify="left",
-        bg="#161b24",
-        fg="#f0f4fa",
-        relief="flat",
-        font=("Segoe UI", 9),
-        wraplength=330,
-        padx=9,
-        pady=6,
+    tw.configure(bg="#000000")
+    lbl = tk.Label(
+        tw, text=text, justify="left", bg=XP_TIP_BG, fg="#000000",
+        font=FONT_SMALL, wraplength=340, padx=7, pady=4,
     )
-    inner.pack(padx=1, pady=1)
-
+    lbl.pack(padx=1, pady=1)
     tw.update_idletasks()
-    screen_w = tw.winfo_screenwidth()
-    screen_h = tw.winfo_screenheight()
-    w = tw.winfo_reqwidth()
-    h = tw.winfo_reqheight()
-    if x + w > screen_w - 10:
-        x = max(10, screen_w - w - 10)
-    if y + h > screen_h - 10:
-        y = max(10, y - h - 24)
-
+    sw, sh = tw.winfo_screenwidth(), tw.winfo_screenheight()
+    w, h = tw.winfo_reqwidth(), tw.winfo_reqheight()
+    if x + w > sw - 8:
+        x = max(8, sw - w - 8)
+    if y + h > sh - 8:
+        y = max(8, y - h - 22)
     tw.wm_geometry(f"+{x}+{y}")
     return tw
 
@@ -440,17 +424,16 @@ class ToolTip:
         self.text = text
         self.delay_ms = delay_ms
         self._after_id = None
-        self._tip_window = None
-
+        self._tip_win = None
         widget.bind("<Enter>", self._on_enter, add="+")
         widget.bind("<Leave>", self._on_leave, add="+")
         widget.bind("<ButtonPress>", self._on_leave, add="+")
 
-    def _on_enter(self, _event=None):
+    def _on_enter(self, _e=None):
         self._cancel()
         self._after_id = self.widget.after(self.delay_ms, self._show)
 
-    def _on_leave(self, _event=None):
+    def _on_leave(self, _e=None):
         self._cancel()
         self._hide()
 
@@ -463,40 +446,37 @@ class ToolTip:
             self._after_id = None
 
     def _show(self):
-        if self._tip_window or not self.text:
+        if self._tip_win or not self.text:
             return
         try:
-            x = self.widget.winfo_rootx() + 18
-            y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+            x = self.widget.winfo_rootx() + 14
+            y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
         except tk.TclError:
             return
-        self._tip_window = _create_tip_toplevel(self.widget, self.text, x, y)
+        self._tip_win = _create_xp_tip(self.widget, self.text, x, y)
 
     def _hide(self):
-        if self._tip_window is not None:
+        if self._tip_win is not None:
             try:
-                self._tip_window.destroy()
+                self._tip_win.destroy()
             except tk.TclError:
                 pass
-            self._tip_window = None
+            self._tip_win = None
 
 
 class TreeToolTip:
-    """Подсказки для заголовков и длинных ячеек ttk.Treeview."""
-
     def __init__(self, app, tree: ttk.Treeview, delay_ms: int = 350):
         self.app = app
         self.tree = tree
         self.delay_ms = delay_ms
         self._after_id = None
-        self._tip_window = None
+        self._tip_win = None
         self._last_key = None
-
         tree.bind("<Motion>", self._on_motion, add="+")
         tree.bind("<Leave>", self._on_leave, add="+")
         tree.bind("<ButtonPress>", self._on_leave, add="+")
 
-    def _get_target_tip(self, event):
+    def _get_tip(self, event):
         region = self.tree.identify_region(event.x, event.y)
         col_ref = self.tree.identify_column(event.x)
         if not col_ref.startswith("#"):
@@ -508,32 +488,29 @@ class TreeToolTip:
             return None, None
 
         if region == "heading":
-            return ("heading", col_name, self.app.lang), self.app.tr(f"col_tip_{col_name}")
-
+            return ("h", col_name, self.app.lang), self.app.tr(f"col_tip_{col_name}")
         if region == "cell" and col_name in ("mechanics", "map"):
             row_id = self.tree.identify_row(event.y)
             if row_id:
                 vals = self.tree.item(row_id, "values")
                 if vals and len(vals) > col_idx:
-                    val_str = str(vals[col_idx]).strip()
-                    if col_name == "mechanics" and val_str:
-                        return ("cell", row_id, col_name), f"{self.app.tr('mech_cell_prefix')}\n{val_str}"
-                    if col_name == "map" and len(val_str) > 22:
-                        return ("cell", row_id, col_name), val_str
+                    val = str(vals[col_idx]).strip()
+                    if val and (col_name == "mechanics" or len(val) > 22):
+                        return ("c", row_id, col_name), val
         return None, None
 
     def _on_motion(self, event):
-        key, text = self._get_target_tip(event)
+        key, txt = self._get_tip(event)
         if key == self._last_key:
             return
         self._hide()
         self._cancel()
         self._last_key = key
-        if text:
+        if txt:
             rx, ry = event.x_root + 14, event.y_root + 18
-            self._after_id = self.tree.after(self.delay_ms, lambda: self._show(text, rx, ry))
+            self._after_id = self.tree.after(self.delay_ms, lambda: self._show(txt, rx, ry))
 
-    def _on_leave(self, _event=None):
+    def _on_leave(self, _e=None):
         self._last_key = None
         self._cancel()
         self._hide()
@@ -546,18 +523,17 @@ class TreeToolTip:
                 pass
             self._after_id = None
 
-    def _show(self, text: str, x: int, y: int):
-        if self._tip_window:
-            return
-        self._tip_window = _create_tip_toplevel(self.tree, text, x, y)
+    def _show(self, txt: str, x: int, y: int):
+        if not self._tip_win:
+            self._tip_win = _create_xp_tip(self.tree, txt, x, y)
 
     def _hide(self):
-        if self._tip_window is not None:
+        if self._tip_win is not None:
             try:
-                self._tip_window.destroy()
+                self._tip_win.destroy()
             except tk.TclError:
                 pass
-            self._tip_window = None
+            self._tip_win = None
 
 
 def get_app_dir() -> Path:
@@ -565,16 +541,15 @@ def get_app_dir() -> Path:
         base = Path(sys.executable).resolve().parent
     else:
         base = Path(__file__).resolve().parent
-
-    test_file = base / ".write_test_tmp"
+    tmp = base / ".write_test_tmp"
     try:
-        test_file.touch()
-        test_file.unlink()
+        tmp.touch()
+        tmp.unlink()
         return base
     except OSError:
-        fallback = Path.home() / ".ddnet_planner"
-        fallback.mkdir(parents=True, exist_ok=True)
-        return fallback
+        fb = Path.home() / ".ddnet_planner"
+        fb.mkdir(parents=True, exist_ok=True)
+        return fb
 
 
 def format_stars(stars: int) -> str:
@@ -583,28 +558,65 @@ def format_stars(stars: int) -> str:
     return f"{stars}★"
 
 
-class DDNetPlannerApp(ctk.CTk):
+def xp_entry(parent, textvariable=None, width=None, **kw) -> tk.Entry:
+    opts = dict(
+        bg=XP_WHITE, fg="#000000", insertbackground="#000000",
+        relief="solid", bd=1, highlightthickness=1,
+        highlightbackground=XP_IN_BORDER, highlightcolor=XP_BLUE,
+        font=FONT_MAIN,
+    )
+    if textvariable is not None:
+        opts["textvariable"] = textvariable
+    if width is not None:
+        opts["width"] = width
+    opts.update(kw)
+    return tk.Entry(parent, **opts)
+
+
+def xp_button(parent, text="", command=None, primary=False, width=None, **kw) -> tk.Button:
+    bg = XP_GREEN if primary else XP_BTN
+    fg = "#FFFFFF" if primary else "#000000"
+    abg = XP_GREEN_ACTIVE if primary else XP_BTN_ACTIVE
+    opts = dict(
+        text=text, command=command, bg=bg, fg=fg,
+        activebackground=abg, activeforeground=fg,
+        relief="raised", bd=2, font=FONT_BOLD if primary else FONT_MAIN,
+        cursor="hand2", padx=8, pady=2,
+    )
+    if width is not None:
+        opts["width"] = width
+    opts.update(kw)
+    return tk.Button(parent, **opts)
+
+
+# ==============================================================================
+# ГЛАВНОЕ ПРИЛОЖЕНИЕ (WINDOWS XP LUNA EDITION)
+# ==============================================================================
+class DDNetPlannerXPApp(tk.Tk):
     def __init__(self):
         super().__init__()
-
-        ctk.set_appearance_mode("dark")
-        ctk.set_default_color_theme("blue")
+        self.configure(bg=XP_BG)
 
         self.app_dir = get_app_dir()
         self.rating_path = self.app_dir / RATING_FILENAME
+        self.cp_path = self.app_dir / CP_FILENAME
         self.config_path = self.app_dir / CONFIG_FILENAME
 
         self.config_data = self._load_config()
-        self.lang: str = self.config_data.get("lang", "ru")
+        self.lang = self.config_data.get("lang", "ru")
         if self.lang not in ("ru", "en"):
             self.lang = "ru"
 
         self.title(self.tr("app_title"))
-        self.geometry("1400x860")
-        self.minsize(960, 600)
+        self.geometry("1380x860")
+        self.minsize(980, 620)
 
+        # Состояние баз и подбора
         self.all_maps: list[dict] = []
-        self.player_cache: dict[str, tuple[float, int, set[str]]] = {}
+        self.map_by_name: dict[str, dict] = {}
+        self.checkpoints_data: dict | None = None
+        self.player_cache: dict[str, dict] = {}
+        self.last_fetched_players: list[tuple[str, int | None, int, set[str]]] | None = None
         self.last_manual_refresh: float = 0.0
         self.last_route_maps: list[dict] = []
         self.route_map_names: set[str] = set()
@@ -614,11 +626,36 @@ class DDNetPlannerApp(ctk.CTk):
         self._reapply_job = None
         self._updating_sliders = False
         self.current_sort_key: str = "balance"
-        self.active_tab: str = "cats"
-
         self.player_rows: list[dict] = []
         self.tips: dict[str, ToolTip] = {}
 
+        # Состояние Tab 2 (Карты & Чеки)
+        self.selected_map_name: str | None = None
+        self.selected_cp_num: int = 1
+
+        # Состояние Tab 3 (График & Активность)
+        self.graph_nick_rows: list[dict] = []
+        self.graph_players_data: list[dict] = []
+        self.graph_series_cache: list[dict] = []
+        self.graph_metric = "pts"
+        self.graph_axis = "dates"
+        self.graph_tf = "all"
+        self.graph_full_bounds = None
+        self.graph_view_bounds = None
+        self._graph_meta = None
+        self._g_drag = None
+        self._canvas_tip_win = None
+
+        self.act_player_idx = 0
+        self.act_daily_map: dict[str, float] = {}
+        self.act_fin_day: dict[str, tuple[int, int]] = {}
+        self.act_fin_mon: dict[str, tuple[int, int]] = {}
+        self.act_full_bounds = None
+        self.act_view_bounds = None
+        self.act_hitboxes: list[dict] = []
+        self._act_drag = None
+
+        self._setup_xp_ttk_styles()
         self._build_ui()
         self._apply_language()
         self._load_initial_rating()
@@ -628,15 +665,15 @@ class DDNetPlannerApp(ctk.CTk):
         tmpl = I18N[self.lang].get(key, key)
         return tmpl.format(**kwargs) if kwargs else tmpl
 
-    def _add_tip(self, tip_id: str, widget, text_key: str):
-        self.tips[tip_id] = ToolTip(widget, self.tr(text_key))
+    def _add_tip(self, tid: str, widget, tkey: str):
+        self.tips[tid] = ToolTip(widget, self.tr(tkey))
 
     def format_duration(self, sec: float) -> str:
         s = max(0, int(round(sec)))
         if s < 60:
             return self.tr("dur_s", s=s)
         h, rem = divmod(s, 3600)
-        m, _ = divmod(rem, 60)
+        m = rem // 60
         if h > 0:
             return self.tr("dur_hm", h=h, m=m)
         return self.tr("dur_m", m=m)
@@ -650,18 +687,44 @@ class DDNetPlannerApp(ctk.CTk):
             return self.tr("age_hr", n=int(seconds // 3600))
         return self.tr("age_day", n=int(seconds // 86400))
 
-    def _sort_label_for(self, key: str) -> str:
-        idx = 1 if self.lang == "ru" else 2
-        for k, ru_l, en_l, _ in SORT_MODES:
-            if k == key:
-                return ru_l if idx == 1 else en_l
-        return SORT_MODES[0][idx]
+    # ------------------------------------------------------------------
+    # Стиль ttk под Windows XP Luna
+    # ------------------------------------------------------------------
+    def _setup_xp_ttk_styles(self):
+        style = ttk.Style(self)
+        style.theme_use("clam")
 
-    def _sort_key_from_label(self, label: str) -> str:
-        for k, ru_l, en_l, _ in SORT_MODES:
-            if label == ru_l or label == en_l:
-                return k
-        return "balance"
+        style.configure(".", background=XP_BG, foreground="#000000", font=FONT_MAIN)
+        style.configure("TFrame", background=XP_BG)
+        style.configure("TNotebook", background=XP_BG, borderwidth=1, tabmargins=[2, 4, 2, 0])
+        style.configure(
+            "TNotebook.Tab", background="#E1DDD0", foreground="#000000",
+            padding=[12, 4], font=FONT_MAIN, bordercolor=XP_BORDER,
+        )
+        style.map(
+            "TNotebook.Tab",
+            background=[("selected", XP_PANEL), ("active", "#EEF4FF")],
+            foreground=[("selected", XP_BLUE_DARK)],
+            font=[("selected", FONT_BOLD)],
+        )
+
+        style.configure(
+            "XP.Treeview", background=XP_ODD, foreground="#000000",
+            fieldbackground=XP_WHITE, rowheight=23, font=FONT_MAIN, bordercolor=XP_IN_BORDER,
+        )
+        style.configure(
+            "XP.Treeview.Heading", background="#DCE6F7", foreground=XP_BLUE_DARK,
+            relief="raised", borderwidth=1, padding=(4, 4), font=FONT_BOLD,
+        )
+        style.map("XP.Treeview.Heading", background=[("active", "#C5D7F5")])
+        style.map("XP.Treeview", background=[("selected", XP_BLUE_SEL)], foreground=[("selected", "#FFFFFF")])
+
+        style.configure(
+            "XP.TCombobox", fieldbackground=XP_WHITE, background=XP_BTN,
+            foreground="#000000", bordercolor=XP_IN_BORDER, arrowsize=14,
+        )
+        style.configure("Vertical.TScrollbar", background=XP_BTN, troughcolor=XP_BG, bordercolor=XP_BORDER)
+        style.configure("Horizontal.TScrollbar", background=XP_BTN, troughcolor=XP_BG, bordercolor=XP_BORDER)
 
     # ------------------------------------------------------------------
     # Конфиг
@@ -670,33 +733,30 @@ class DDNetPlannerApp(ctk.CTk):
         default = {
             "lang": "ru",
             "players": [{"nick": "", "target": "10000"}],
+            "graph_nicks": [""],
             "github_url": DEFAULT_GITHUB_URL,
+            "cp_url": DEFAULT_CP_URL,
             "ttl_hours": DEFAULT_TTL_HOURS,
         }
         if self.config_path.exists():
             try:
                 with open(self.config_path, "r", encoding="utf-8") as f:
                     loaded = json.load(f)
-                if "players" not in loaded and ("nick1" in loaded or "nick2" in loaded):
-                    plist = [{"nick": loaded.get("nick1", ""), "target": loaded.get("target1", "10000")}]
-                    if loaded.get("nick2", "").strip():
-                        plist.append({"nick": loaded.get("nick2", ""), "target": loaded.get("target2", "")})
-                    loaded["players"] = plist
                 default.update(loaded)
             except Exception:
                 pass
         if not default.get("players"):
             default["players"] = [{"nick": "", "target": "10000"}]
+        if not default.get("graph_nicks"):
+            default["graph_nicks"] = [""]
         return default
 
     def _save_config(self):
-        players_saved = []
-        for row in self.player_rows:
-            players_saved.append({
-                "nick": row["nick_var"].get().strip(),
-                "target": row["target_var"].get().strip(),
-            })
-        self.config_data["players"] = players_saved
+        self.config_data["players"] = [
+            {"nick": r["nick_var"].get().strip(), "target": r["target_var"].get().strip()}
+            for r in self.player_rows
+        ]
+        self.config_data["graph_nicks"] = [r["var"].get().strip() for r in self.graph_nick_rows]
         self.config_data["lang"] = self.lang
         try:
             with open(self.config_path, "w", encoding="utf-8") as f:
@@ -705,649 +765,789 @@ class DDNetPlannerApp(ctk.CTk):
             pass
 
     # ------------------------------------------------------------------
-    # Построение интерфейса
+    # Построение UI
     # ------------------------------------------------------------------
     def _build_ui(self):
-        self.grid_columnconfigure(0, weight=0)
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=1)
 
-        # === ЛЕВАЯ ПАНЕЛЬ ===
-        sidebar = ctk.CTkFrame(self, width=410, corner_radius=0)
-        sidebar.grid(row=0, column=0, sticky="nsew", padx=(0, 2), pady=0)
-        sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(0, weight=0)
-        sidebar.grid_rowconfigure(1, weight=1)
-        sidebar.grid_rowconfigure(2, weight=0)
-        sidebar.grid_columnconfigure(0, weight=1)
+        # === XP СИНИЙ ЗАГОЛОВОК ===
+        top_bar = tk.Frame(self, bg=XP_BLUE, height=38, bd=0)
+        top_bar.grid(row=0, column=0, sticky="ew")
+        top_bar.grid_propagate(False)
 
-        # Верхняя строка: Переключатель языка
-        top_lang_bar = ctk.CTkFrame(sidebar, fg_color="transparent")
-        top_lang_bar.grid(row=0, column=0, sticky="ew", padx=12, pady=(8, 2))
-        self.lang_title_lbl = ctk.CTkLabel(
-            top_lang_bar, text="DDNet Planner", font=ctk.CTkFont(size=14, weight="bold")
+        tk.Frame(top_bar, bg="#3D95FF", height=2).pack(side="top", fill="x")
+        tk.Frame(top_bar, bg="#003699", height=2).pack(side="bottom", fill="x")
+
+        tk.Label(
+            top_bar, text="🗺 DDNet Route & Difficulty Planner",
+            bg=XP_BLUE, fg="#FFFFFF", font=FONT_TITLE, padx=12,
+        ).pack(side="left", pady=4)
+
+        right_hdr = tk.Frame(top_bar, bg=XP_BLUE)
+        right_hdr.pack(side="right", padx=10, pady=4)
+
+        self.db_badge_lbl = tk.Label(
+            right_hdr, text="...", bg="#1C68EE", fg="#FFFFFF",
+            font=FONT_SMALL, relief="solid", bd=1, padx=8, pady=1,
         )
-        self.lang_title_lbl.pack(side="left")
-        self.lang_seg = ctk.CTkSegmentedButton(
-            top_lang_bar,
-            values=["RU", "EN"],
-            width=88,
-            height=26,
-            command=self._on_lang_changed,
-        )
-        self.lang_seg.set(self.lang.upper())
-        self.lang_seg.pack(side="right")
+        self.db_badge_lbl.pack(side="left", padx=(0, 8))
 
-        self.scroll_panel = ctk.CTkScrollableFrame(sidebar, fg_color="transparent")
-        self.scroll_panel.grid(row=1, column=0, sticky="nsew", padx=6, pady=(2, 0))
-        self.scroll_panel.grid_columnconfigure(0, weight=1)
+        self.lang_btn = xp_button(right_hdr, text="RU / EN", command=self._toggle_lang)
+        self.lang_btn.pack(side="left", padx=(0, 6))
 
-        # 1. Игроки (1..10)
-        players_box = ctk.CTkFrame(self.scroll_panel)
-        players_box.grid(row=0, column=0, sticky="ew", padx=6, pady=(4, 8))
-        players_box.grid_columnconfigure(0, weight=1)
+        self.cfg_hdr_btn = xp_button(right_hdr, text="⚙", width=3, command=self._open_settings_dialog)
+        self.cfg_hdr_btn.pack(side="left")
 
-        p_header = ctk.CTkFrame(players_box, fg_color="transparent")
-        p_header.grid(row=0, column=0, sticky="ew", padx=10, pady=(8, 4))
-        self.p_hdr_lbl = ctk.CTkLabel(p_header, text="", font=ctk.CTkFont(size=14, weight="bold"))
-        self.p_hdr_lbl.pack(side="left")
-        self._add_tip("players_hdr", self.p_hdr_lbl, "players_tip")
+        # === ГЛАВНЫЕ ВКЛАДКИ ===
+        self.main_nb = ttk.Notebook(self)
+        self.main_nb.grid(row=1, column=0, sticky="nsew", padx=6, pady=(4, 2))
+        self.main_nb.bind("<<NotebookTabChanged>>", self._on_main_tab_changed)
 
-        self.add_player_btn = ctk.CTkButton(
-            p_header, text="", width=82, height=24, command=lambda: self._add_player_row("", "")
-        )
+        self.tab_route = tk.Frame(self.main_nb, bg=XP_BG)
+        self.tab_maps = tk.Frame(self.main_nb, bg=XP_BG)
+        self.tab_graph = tk.Frame(self.main_nb, bg=XP_BG)
+
+        self.main_nb.add(self.tab_route, text="Route")
+        self.main_nb.add(self.tab_maps, text="Maps & CPs")
+        self.main_nb.add(self.tab_graph, text="Graph")
+
+        self._build_route_tab()
+        self._build_maps_tab()
+        self._build_graph_tab()
+
+        # === НИЖНЯЯ XP СТРОКА СОСТОЯНИЯ ===
+        sb = tk.Frame(self, bg=XP_BG, relief="sunken", bd=1)
+        sb.grid(row=2, column=0, sticky="ew", padx=4, pady=(0, 3))
+        self.status_lbl = tk.Label(sb, text="...", bg=XP_BG, fg="#000000", font=FONT_SMALL, anchor="w", padx=6)
+        self.status_lbl.pack(side="left", fill="x", expand=True)
+        self.cache_status_lbl = tk.Label(sb, text="...", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL, anchor="e", padx=8)
+        self.cache_status_lbl.pack(side="right")
+
+        self.bind_all("<MouseWheel>", self._on_global_mousewheel)
+        self.bind_all("<Button-4>", self._on_global_mousewheel)
+        self.bind_all("<Button-5>", self._on_global_mousewheel)
+
+    def _is_descendant(self, widget, ancestor) -> bool:
+        w = widget
+        while w is not None:
+            if w == ancestor:
+                return True
+            w = getattr(w, "master", None)
+        return False
+
+    def _on_global_mousewheel(self, event):
+        w = event.widget
+        delta = -1 if (getattr(event, "delta", 0) > 0 or getattr(event, "num", 0) == 4) else 1
+        if hasattr(self, "mech_canvas") and self._is_descendant(w, self.mech_canvas):
+            self.mech_canvas.yview_scroll(delta, "units")
+        elif hasattr(self, "sidebar_canvas") and self._is_descendant(w, self.sidebar_canvas):
+            self.sidebar_canvas.yview_scroll(delta, "units")
+
+    # ------------------------------------------------------------------
+    # TAB 1: ПОДБОРЩИК МАРШРУТА
+    # ------------------------------------------------------------------
+    def _build_route_tab(self):
+        self.tab_route.grid_rowconfigure(0, weight=1)
+        self.tab_route.grid_columnconfigure(1, weight=1)
+
+        # Левая колонка
+        left_wrap = tk.Frame(self.tab_route, bg=XP_BG, width=395)
+        left_wrap.grid(row=0, column=0, sticky="ns", padx=(4, 6), pady=6)
+        left_wrap.grid_propagate(False)
+        left_wrap.grid_rowconfigure(0, weight=1)
+        left_wrap.grid_columnconfigure(0, weight=1)
+
+        self.sidebar_canvas = tk.Canvas(left_wrap, bg=XP_BG, highlightthickness=0, bd=0)
+        sb_scroll = ttk.Scrollbar(left_wrap, orient="vertical", command=self.sidebar_canvas.yview)
+        self.sidebar_canvas.configure(yscrollcommand=sb_scroll.set)
+        self.sidebar_canvas.grid(row=0, column=0, sticky="nsew")
+        sb_scroll.grid(row=0, column=1, sticky="ns")
+
+        sb_inner = tk.Frame(self.sidebar_canvas, bg=XP_BG)
+        sb_win = self.sidebar_canvas.create_window((0, 0), window=sb_inner, anchor="nw")
+        sb_inner.bind("<Configure>", lambda _e: self.sidebar_canvas.configure(scrollregion=self.sidebar_canvas.bbox("all")))
+        self.sidebar_canvas.bind("<Configure>", lambda e: self.sidebar_canvas.itemconfigure(sb_win, width=e.width))
+
+        # 1) Игроки
+        self.players_box = tk.LabelFrame(sb_inner, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.players_box.pack(fill="x", padx=2, pady=(0, 6))
+        self._add_tip("players_hdr", self.players_box, "players_tip")
+
+        p_top = tk.Frame(self.players_box, bg=XP_BG)
+        p_top.pack(fill="x")
+        self.nick_col_lbl = tk.Label(p_top, text="", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL)
+        self.nick_col_lbl.pack(side="left")
+        self.add_player_btn = xp_button(p_top, text="", command=lambda: self._add_player_row("", ""))
         self.add_player_btn.pack(side="right")
-        self._add_tip("add_friend", self.add_player_btn, "add_friend_tip")
 
-        self.players_list_frame = ctk.CTkFrame(players_box, fg_color="transparent")
-        self.players_list_frame.grid(row=1, column=0, sticky="ew", padx=8, pady=(0, 4))
+        self.players_list_frame = tk.Frame(self.players_box, bg=XP_BG)
+        self.players_list_frame.pack(fill="x", pady=(4, 2))
         self.players_list_frame.grid_columnconfigure(0, weight=3)
         self.players_list_frame.grid_columnconfigure(1, weight=2)
         self.players_list_frame.grid_columnconfigure(2, weight=0)
 
-        self.nick_col_lbl = ctk.CTkLabel(self.players_list_frame, text="", font=ctk.CTkFont(size=11), text_color="gray75")
-        self.nick_col_lbl.grid(row=0, column=0, sticky="w", padx=(2, 4))
-        self.target_col_lbl = ctk.CTkLabel(self.players_list_frame, text="", font=ctk.CTkFont(size=11), text_color="gray75")
-        self.target_col_lbl.grid(row=0, column=1, sticky="w", padx=(4, 4))
-
         for p_item in self.config_data.get("players", [])[:MAX_PLAYERS]:
             self._add_player_row(p_item.get("nick", ""), p_item.get("target", ""))
 
-        self.include_no_target_done_var = tk.BooleanVar(value=True)
-        self.chk_no_tgt = ctk.CTkCheckBox(
-            players_box, text="", variable=self.include_no_target_done_var,
-            font=ctk.CTkFont(size=12), command=self._schedule_reapply,
+        self.inc_no_tgt_var = tk.BooleanVar(value=True)
+        self.chk_no_tgt = tk.Checkbutton(
+            self.players_box, text="", variable=self.inc_no_tgt_var,
+            bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply,
         )
-        self.chk_no_tgt.grid(row=2, column=0, sticky="w", padx=10, pady=(2, 8))
+        self.chk_no_tgt.pack(anchor="w", pady=(2, 0))
         self._add_tip("inc_no_tgt", self.chk_no_tgt, "inc_no_tgt_tip")
 
-        # 2. Сортировка и фильтры диапазонов
-        opts_frame = ctk.CTkFrame(self.scroll_panel)
-        opts_frame.grid(row=1, column=0, sticky="ew", padx=6, pady=(0, 8))
-        opts_frame.grid_columnconfigure(1, weight=1)
+        # 2) Сортировка и веса
+        self.sort_box = tk.LabelFrame(sb_inner, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.sort_box.pack(fill="x", padx=2, pady=(0, 6))
+        self._add_tip("sort_hdr", self.sort_box, "sort_tip")
 
-        self.s_hdr_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=13, weight="bold"))
-        self.s_hdr_lbl.grid(row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(8, 4))
-        self._add_tip("sort_hdr", self.s_hdr_lbl, "sort_tip")
+        self.sort_var = tk.StringVar()
+        self.sort_combo = ttk.Combobox(self.sort_box, textvariable=self.sort_var, state="readonly", style="XP.TCombobox")
+        self.sort_combo.pack(fill="x", pady=(0, 6))
+        self.sort_combo.bind("<<ComboboxSelected>>", self._on_sort_preset_changed)
 
-        self.sort_var = tk.StringVar(value=self._sort_label_for(self.current_sort_key))
-        self.sort_menu = ctk.CTkOptionMenu(
-            opts_frame,
-            variable=self.sort_var,
-            values=[self._sort_label_for(k) for k, _, _, _ in SORT_MODES],
-            command=self._on_sort_preset_changed,
-        )
-        self.sort_menu.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=(0, 8))
-
-        # Двусторонний слайдер Сложность (-1.0) <-> Лёгкость (+2.0)
         self.skill_bias_var = tk.DoubleVar(value=1.0)
         self.w_time_var = tk.DoubleVar(value=1.0)
         self.alpha_var = tk.DoubleVar(value=0.6)
+        self.min_duo_var = tk.IntVar(value=0)
+        self.max_duo_var = tk.IntVar(value=100)
 
-        self.skill_bias_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=11))
-        self.skill_bias_lbl.grid(row=2, column=0, sticky="w", padx=10)
-        self._add_tip("skill_bias", self.skill_bias_lbl, "bias_tip")
-        ctk.CTkSlider(
-            opts_frame, from_=-1.0, to=2.0, number_of_steps=30, variable=self.skill_bias_var,
-            command=lambda v: self._on_weight_slider("skill", v),
-        ).grid(row=2, column=1, sticky="ew", padx=(4, 10), pady=2)
-
-        self.w_time_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=11))
-        self.w_time_lbl.grid(row=3, column=0, sticky="w", padx=10)
-        self._add_tip("w_time", self.w_time_lbl, "speed_tip")
-        ctk.CTkSlider(
-            opts_frame, from_=0.0, to=2.0, number_of_steps=20, variable=self.w_time_var,
-            command=lambda v: self._on_weight_slider("time", v),
-        ).grid(row=3, column=1, sticky="ew", padx=(4, 10), pady=2)
-
-        self.alpha_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=11))
-        self.alpha_lbl.grid(row=4, column=0, sticky="w", padx=10)
-        self._add_tip("alpha", self.alpha_lbl, "alpha_tip")
-        ctk.CTkSlider(
-            opts_frame, from_=0.0, to=1.0, number_of_steps=10, variable=self.alpha_var,
-            command=lambda v: self._on_weight_slider("alpha", v),
-        ).grid(row=4, column=1, sticky="ew", padx=(4, 10), pady=2)
-
-        self.min_duo_var = tk.DoubleVar(value=0.0)
-        self.max_duo_var = tk.DoubleVar(value=100.0)
-
-        self.min_duo_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=11))
-        self.min_duo_lbl.grid(row=5, column=0, sticky="w", padx=10, pady=(4, 0))
-        self._add_tip("min_duo", self.min_duo_lbl, "min_duo_tip")
-        ctk.CTkSlider(
-            opts_frame, from_=0, to=100, number_of_steps=20, variable=self.min_duo_var,
-            command=self._on_min_duo_slider,
-        ).grid(row=5, column=1, sticky="ew", padx=(4, 10), pady=(4, 2))
-
-        self.max_duo_lbl = ctk.CTkLabel(opts_frame, text="", font=ctk.CTkFont(size=11))
-        self.max_duo_lbl.grid(row=6, column=0, sticky="w", padx=10)
-        self._add_tip("max_duo", self.max_duo_lbl, "max_duo_tip")
-        ctk.CTkSlider(
-            opts_frame, from_=0, to=100, number_of_steps=20, variable=self.max_duo_var,
-            command=self._on_max_duo_slider,
-        ).grid(row=6, column=1, sticky="ew", padx=(4, 10), pady=2)
-
-        ranges_frame = ctk.CTkFrame(opts_frame, fg_color="transparent")
-        ranges_frame.grid(row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=(6, 4))
-        ranges_frame.grid_columnconfigure(0, weight=1)
-
-        self.min_time_var = tk.StringVar(value="")
-        self.max_time_var = tk.StringVar(value="")
-        self.min_skill_var = tk.StringVar(value="")
-        self.max_skill_var = tk.StringVar(value="")
-        self.min_pts_var = tk.StringVar(value="")
-        self.max_pts_var = tk.StringVar(value="")
-
-        self.range_widgets = []
-        self.range_widgets.append(
-            self._build_range_row(ranges_frame, 0, "range_time", "range_time_tip", self.min_time_var, self.max_time_var)
+        self.skill_bias_lbl = self._make_xp_slider(
+            self.sort_box, self.skill_bias_var, -1.0, 2.0, 0.1,
+            lambda _v: self._on_weight_slider(), "bias_tip", "skill_bias",
         )
-        self.range_widgets.append(
-            self._build_range_row(ranges_frame, 1, "range_skill", "range_skill_tip", self.min_skill_var, self.max_skill_var)
+        self.w_time_lbl = self._make_xp_slider(
+            self.sort_box, self.w_time_var, 0.0, 2.0, 0.1,
+            lambda _v: self._on_weight_slider(), "speed_tip", "w_time",
         )
-        self.range_widgets.append(
-            self._build_range_row(ranges_frame, 2, "range_pts", "range_pts_tip", self.min_pts_var, self.max_pts_var)
+        self.alpha_lbl = self._make_xp_slider(
+            self.sort_box, self.alpha_var, 0.0, 1.0, 0.1,
+            lambda _v: self._on_weight_slider(), "alpha_tip", "alpha",
         )
+        self.min_duo_lbl = self._make_xp_slider(
+            self.sort_box, self.min_duo_var, 0, 100, 5,
+            self._on_min_duo_slider, "min_duo_tip", "min_duo",
+        )
+        self.max_duo_lbl = self._make_xp_slider(
+            self.sort_box, self.max_duo_var, 0, 100, 5,
+            self._on_max_duo_slider, "max_duo_tip", "max_duo",
+        )
+
+        # Диапазоны
+        rng_frame = tk.Frame(self.sort_box, bg=XP_BG)
+        rng_frame.pack(fill="x", pady=(4, 2))
+        self.min_time_var, self.max_time_var = tk.StringVar(), tk.StringVar()
+        self.min_skill_var, self.max_skill_var = tk.StringVar(), tk.StringVar()
+        self.min_pts_var, self.max_pts_var = tk.StringVar(), tk.StringVar()
+        self.range_labels = []
+        self.range_labels.append(self._make_range_row(rng_frame, 0, "range_time", "range_time_tip", self.min_time_var, self.max_time_var))
+        self.range_labels.append(self._make_range_row(rng_frame, 1, "range_skill", "range_skill_tip", self.min_skill_var, self.max_skill_var))
+        self.range_labels.append(self._make_range_row(rng_frame, 2, "range_pts", "range_pts_tip", self.min_pts_var, self.max_pts_var))
 
         self.hide_zero_var = tk.BooleanVar(value=True)
-        self.chk_zero = ctk.CTkCheckBox(
-            opts_frame, text="", variable=self.hide_zero_var, command=self._schedule_reapply
-        )
-        self.chk_zero.grid(row=8, column=0, columnspan=2, sticky="w", padx=10, pady=2)
-        self._add_tip("hide_zero", self.chk_zero, "hide_zero_tip")
+        self.chk_zero = tk.Checkbutton(self.sort_box, text="", variable=self.hide_zero_var, bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply)
+        self.chk_zero.pack(anchor="w")
+        self.auto_solo_var = tk.BooleanVar(value=True)
+        self.chk_solo = tk.Checkbutton(self.sort_box, text="", variable=self.auto_solo_var, bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply)
+        self.chk_solo.pack(anchor="w")
 
-        self.auto_exclude_solo_var = tk.BooleanVar(value=True)
-        self.chk_solo = ctk.CTkCheckBox(
-            opts_frame, text="", variable=self.auto_exclude_solo_var, command=self._schedule_reapply
-        )
-        self.chk_solo.grid(row=9, column=0, columnspan=2, sticky="w", padx=10, pady=(2, 8))
-        self._add_tip("auto_solo", self.chk_solo, "auto_solo_tip")
+        # 3) Категории / Механики
+        self.sub_nb = ttk.Notebook(sb_inner)
+        self.sub_nb.pack(fill="x", padx=2, pady=(0, 6))
 
-        # 3. Вкладки Категории / Механики (собственный чистый переключатель с переводом)
-        tabs_box = ctk.CTkFrame(self.scroll_panel)
-        tabs_box.grid(row=2, column=0, sticky="ew", padx=6, pady=(0, 8))
-        tabs_box.grid_columnconfigure(0, weight=1)
-        tabs_box.grid_rowconfigure(1, weight=1)
+        self.cats_tab = tk.Frame(self.sub_nb, bg=XP_PANEL, padx=6, pady=6)
+        self.mechs_tab = tk.Frame(self.sub_nb, bg=XP_PANEL, padx=6, pady=6)
+        self.sub_nb.add(self.cats_tab, text="Categories")
+        self.sub_nb.add(self.mechs_tab, text="Mechanics")
 
-        tab_bar = ctk.CTkFrame(tabs_box, fg_color="transparent")
-        tab_bar.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
-        tab_bar.grid_columnconfigure(0, weight=1)
-        tab_bar.grid_columnconfigure(1, weight=1)
-
-        self.tab_cats_btn = ctk.CTkButton(
-            tab_bar, text="", height=28, command=lambda: self._switch_tab("cats")
-        )
-        self.tab_cats_btn.grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        self.tab_mechs_btn = ctk.CTkButton(
-            tab_bar, text="", height=28, command=lambda: self._switch_tab("mechs")
-        )
-        self.tab_mechs_btn.grid(row=0, column=1, sticky="ew", padx=(3, 0))
-
-        self.tabs_content = ctk.CTkFrame(tabs_box, fg_color="transparent", height=250)
-        self.tabs_content.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 8))
-        self.tabs_content.grid_propagate(False)
-        self.tabs_content.grid_rowconfigure(0, weight=1)
-        self.tabs_content.grid_columnconfigure(0, weight=1)
-
-        # --- Категории ---
-        self.cats_frame = ctk.CTkFrame(self.tabs_content, fg_color="transparent")
-        self.cats_frame.grid(row=0, column=0, sticky="nsew")
-
-        cat_btn_row = ctk.CTkFrame(self.cats_frame, fg_color="transparent")
-        cat_btn_row.pack(fill="x", pady=(0, 6))
-        self.btn_cat_all = ctk.CTkButton(cat_btn_row, text="", width=65, height=25, command=self._select_all_cats)
+        c_btns = tk.Frame(self.cats_tab, bg=XP_PANEL)
+        c_btns.pack(fill="x", pady=(0, 4))
+        self.btn_cat_all = xp_button(c_btns, text="", command=self._select_all_cats)
         self.btn_cat_all.pack(side="left", padx=(0, 4))
-        self.btn_cat_chill = ctk.CTkButton(cat_btn_row, text="", width=110, height=25, command=self._select_chill_cats)
-        self.btn_cat_chill.pack(side="left", padx=4)
-        self.btn_cat_clr = ctk.CTkButton(cat_btn_row, text="", width=65, height=25, command=self._clear_all_cats)
+        self.btn_cat_chill = xp_button(c_btns, text="", command=self._select_chill_cats)
+        self.btn_cat_chill.pack(side="left", padx=(0, 4))
+        self.btn_cat_clr = xp_button(c_btns, text="", command=self._clear_all_cats)
         self.btn_cat_clr.pack(side="right")
 
-        cat_grid = ctk.CTkFrame(self.cats_frame, fg_color="transparent")
-        cat_grid.pack(fill="both", expand=True)
-
+        c_grid = tk.Frame(self.cats_tab, bg=XP_PANEL)
+        c_grid.pack(fill="x")
         self.cat_vars: dict[str, tk.BooleanVar] = {}
         for i, cat in enumerate(ALL_CATEGORIES):
-            var = tk.BooleanVar(value=(cat != "Fun"))
-            self.cat_vars[cat] = var
-            ctk.CTkCheckBox(
-                cat_grid, text=cat, variable=var, command=self._schedule_reapply
-            ).grid(row=i // 2, column=i % 2, sticky="w", padx=6, pady=3)
+            v = tk.BooleanVar(value=(cat != "Fun"))
+            self.cat_vars[cat] = v
+            tk.Checkbutton(
+                c_grid, text=cat, variable=v, bg=XP_PANEL, activebackground=XP_PANEL,
+                font=FONT_SMALL, command=self._schedule_reapply,
+            ).grid(row=i // 2, column=i % 2, sticky="w", padx=4, pady=1)
 
-        # --- Механики ---
-        self.mechs_frame = ctk.CTkFrame(self.tabs_content, fg_color="transparent")
-        self.mechs_frame.grid(row=0, column=0, sticky="nsew")
-
-        mech_top = ctk.CTkFrame(self.mechs_frame, fg_color="transparent")
-        mech_top.pack(fill="x", pady=(0, 6))
-        self.mech_hint_lbl = ctk.CTkLabel(mech_top, text="", font=ctk.CTkFont(size=11))
+        m_top = tk.Frame(self.mechs_tab, bg=XP_PANEL)
+        m_top.pack(fill="x", pady=(0, 4))
+        self.mech_hint_lbl = tk.Label(m_top, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL)
         self.mech_hint_lbl.pack(side="left")
         self._add_tip("mech_hint", self.mech_hint_lbl, "mech_tip")
-        self.btn_mech_rst = ctk.CTkButton(mech_top, text="", width=60, height=24, command=self._reset_mechs)
+        self.btn_mech_rst = xp_button(m_top, text="", command=self._reset_mechs)
         self.btn_mech_rst.pack(side="right")
 
-        mech_scroll = ctk.CTkScrollableFrame(self.mechs_frame, height=205)
-        mech_scroll.pack(fill="both", expand=True)
-        mech_scroll.grid_columnconfigure(0, weight=1)
+        m_box = tk.Frame(self.mechs_tab, bg=XP_WHITE, relief="solid", bd=1)
+        m_box.pack(fill="x")
+        self.mech_canvas = tk.Canvas(m_box, bg=XP_WHITE, height=170, highlightthickness=0)
+        m_sc = ttk.Scrollbar(m_box, orient="vertical", command=self.mech_canvas.yview)
+        self.mech_canvas.configure(yscrollcommand=m_sc.set)
+        self.mech_canvas.pack(side="left", fill="both", expand=True)
+        m_sc.pack(side="right", fill="y")
 
-        self.mech_vars: dict[str, tk.StringVar] = {}
-        self.mech_labels_widgets: dict[str, ctk.CTkLabel] = {}
-        for idx, (key, ru_lbl, _en_lbl) in enumerate(MECHANICS_LIST):
-            lbl = ctk.CTkLabel(mech_scroll, text=ru_lbl, anchor="w")
-            lbl.grid(row=idx, column=0, sticky="w", padx=(4, 6), pady=3)
-            self.mech_labels_widgets[key] = lbl
-            mvar = tk.StringVar(value="•")
-            self.mech_vars[key] = mvar
-            ctk.CTkSegmentedButton(
-                mech_scroll, values=["•", "+", "−"], width=96, height=24, variable=mvar,
-                command=lambda _v: self._schedule_reapply(),
-            ).grid(row=idx, column=1, sticky="e", padx=4, pady=3)
+        m_inner = tk.Frame(self.mech_canvas, bg=XP_WHITE)
+        m_win = self.mech_canvas.create_window((0, 0), window=m_inner, anchor="nw")
+        m_inner.bind("<Configure>", lambda _e: self.mech_canvas.configure(scrollregion=self.mech_canvas.bbox("all")))
+        self.mech_canvas.bind("<Configure>", lambda e: self.mech_canvas.itemconfigure(m_win, width=e.width))
 
-        self._switch_tab("cats")
+        self.mech_states: dict[str, str] = {k: "." for k, _, _ in MECHANICS_LIST}
+        self.mech_labels: dict[str, tk.Label] = {}
+        self.mech_btns: dict[str, list[tk.Button]] = {}
+        for idx, (key, ru_l, _en_l) in enumerate(MECHANICS_LIST):
+            row = tk.Frame(m_inner, bg=XP_WHITE)
+            row.pack(fill="x", padx=4, pady=1)
+            lbl = tk.Label(row, text=ru_l, bg=XP_WHITE, font=FONT_SMALL, anchor="w")
+            lbl.pack(side="left")
+            self.mech_labels[key] = lbl
+            seg = tk.Frame(row, bg=XP_WHITE)
+            seg.pack(side="right")
+            btns = []
+            for sym, st in [("•", "."), ("+", "+"), ("−", "-")]:
+                b = tk.Button(
+                    seg, text=sym, width=2, font=FONT_SMALL, relief="raised", bd=1,
+                    command=lambda k=key, s=st: self._set_mech_state(k, s),
+                )
+                b.pack(side="left", padx=1)
+                btns.append(b)
+            self.mech_btns[key] = btns
+            self._paint_mech_row(key)
 
-        # 4. Закреплённый низ сайдбара
-        actions_frame = ctk.CTkFrame(sidebar, fg_color="transparent")
-        actions_frame.grid(row=2, column=0, sticky="ew", padx=12, pady=(8, 12))
-        actions_frame.grid_columnconfigure(0, weight=1)
+        # Закреплённые кнопки снизу сайдбара
+        bot_act = tk.Frame(left_wrap, bg=XP_BG)
+        bot_act.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self.search_btn = xp_button(bot_act, text="", primary=True, command=self.on_search_clicked)
+        self.search_btn.pack(fill="x", pady=(0, 4))
 
-        self.search_btn = ctk.CTkButton(
-            actions_frame, text="", height=40,
-            font=ctk.CTkFont(size=14, weight="bold"), command=self.on_search_clicked,
-        )
-        self.search_btn.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        self._add_tip("search_btn", self.search_btn, "btn_search_tip")
+        row2 = tk.Frame(bot_act, bg=XP_BG)
+        row2.pack(fill="x")
+        self.catalog_btn = xp_button(row2, text="", command=self.on_catalog_clicked)
+        self.catalog_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        self.refresh_btn = xp_button(row2, text="", command=self.on_manual_refresh_clicked)
+        self.refresh_btn.pack(side="right")
 
-        db_row = ctk.CTkFrame(actions_frame, fg_color="transparent")
-        db_row.grid(row=1, column=0, sticky="ew")
-        db_row.grid_columnconfigure(0, weight=1)
+        # === ПРАВАЯ КОЛОНКА (РЕЗУЛЬТАТ И ТАБЛИЦА) ===
+        right_col = tk.Frame(self.tab_route, bg=XP_BG)
+        right_col.grid(row=0, column=1, sticky="nsew", padx=(0, 6), pady=6)
+        right_col.grid_rowconfigure(1, weight=1)
+        right_col.grid_columnconfigure(0, weight=1)
 
-        self.refresh_btn = ctk.CTkButton(
-            db_row, text="", height=30, fg_color="#3b3b3b", hover_color="#4f4f4f",
-            command=self.on_manual_refresh_clicked,
-        )
-        self.refresh_btn.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-        self._add_tip("refresh_btn", self.refresh_btn, "btn_refresh_tip")
+        sum_box = tk.LabelFrame(right_col, text="", bg=XP_PANEL, padx=8, pady=6)
+        sum_box.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        sum_box.grid_columnconfigure(0, weight=1)
 
-        cfg_btn = ctk.CTkButton(
-            db_row, text="⚙", width=34, height=30, fg_color="#3b3b3b", hover_color="#4f4f4f",
-            command=self._open_settings_dialog,
-        )
-        cfg_btn.grid(row=0, column=1)
-        self._add_tip("cfg_btn", cfg_btn, "cfg_tip")
+        self.players_summary_lbl = tk.Label(sum_box, text="", bg=XP_PANEL, font=FONT_BOLD, anchor="w", justify="left")
+        self.players_summary_lbl.grid(row=0, column=0, sticky="ew")
+        self.route_summary_lbl = tk.Label(sum_box, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL, anchor="w")
+        self.route_summary_lbl.grid(row=1, column=0, sticky="ew")
 
-        self.cache_status_lbl = ctk.CTkLabel(
-            actions_frame, text="", font=ctk.CTkFont(size=11), text_color="gray70"
-        )
-        self.cache_status_lbl.grid(row=2, column=0, sticky="w", pady=(4, 0))
-
-        # === ПРАВАЯ ОСНОВНАЯ ОБЛАСТЬ ===
-        main_area = ctk.CTkFrame(self, fg_color="transparent")
-        main_area.grid(row=0, column=1, sticky="nsew", padx=12, pady=12)
-        main_area.grid_rowconfigure(1, weight=1)
-        main_area.grid_columnconfigure(0, weight=1)
-
-        summary_frame = ctk.CTkFrame(main_area)
-        summary_frame.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        summary_frame.grid_columnconfigure(0, weight=1)
-
-        self.players_summary_lbl = ctk.CTkLabel(
-            summary_frame, text="", font=ctk.CTkFont(size=13, weight="bold"), anchor="w", justify="left"
-        )
-        self.players_summary_lbl.grid(row=0, column=0, sticky="ew", padx=12, pady=(8, 2))
-
-        self.route_summary_lbl = ctk.CTkLabel(
-            summary_frame, text="", font=ctk.CTkFont(size=12), text_color="gray75", anchor="w"
-        )
-        self.route_summary_lbl.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 8))
+        flt_right = tk.Frame(sum_box, bg=XP_PANEL)
+        flt_right.grid(row=0, column=1, rowspan=2, sticky="e", padx=(8, 0))
+        self.search_lbl = tk.Label(flt_right, text="", bg=XP_PANEL, font=FONT_SMALL)
+        self.search_lbl.pack(side="left", padx=(0, 4))
+        self.search_map_var = tk.StringVar()
+        e_search = xp_entry(flt_right, textvariable=self.search_map_var, width=20)
+        e_search.pack(side="left", padx=(0, 8))
+        e_search.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
 
         self.show_all_var = tk.BooleanVar(value=False)
-        self.chk_all = ctk.CTkCheckBox(
-            summary_frame, text="", variable=self.show_all_var, command=self._schedule_reapply
+        self.chk_all = tk.Checkbutton(
+            flt_right, text="", variable=self.show_all_var, bg=XP_PANEL,
+            activebackground=XP_PANEL, font=FONT_SMALL, command=self._schedule_reapply,
         )
-        self.chk_all.grid(row=0, column=1, rowspan=2, padx=12, pady=8)
-        self._add_tip("show_all", self.chk_all, "show_all_tip")
+        self.chk_all.pack(side="left")
 
-        # Таблица результатов (синий / светло-синий)
-        table_container = ctk.CTkFrame(main_area)
-        table_container.grid(row=1, column=0, sticky="nsew")
-        table_container.grid_rowconfigure(0, weight=1)
-        table_container.grid_columnconfigure(0, weight=1)
+        tbl_box = tk.Frame(right_col, bg=XP_IN_BORDER, bd=1, relief="solid")
+        tbl_box.grid(row=1, column=0, sticky="nsew")
+        tbl_box.grid_rowconfigure(0, weight=1)
+        tbl_box.grid_columnconfigure(0, weight=1)
 
-        style = ttk.Style()
-        style.theme_use("clam")
-        style.configure(
-            "DDNet.Treeview",
-            background="#1b2c44",
-            foreground="#f2f6fc",
-            fieldbackground="#1b2c44",
-            rowheight=28,
-            borderwidth=0,
-            font=("Segoe UI", 10),
-        )
-        style.configure(
-            "DDNet.Treeview.Heading",
-            background="#143661",
-            foreground="#ffffff",
-            relief="flat",
-            padding=(4, 6),
-            font=("Segoe UI", 10, "bold"),
-        )
-        style.map("DDNet.Treeview.Heading", background=[("active", "#1f4f8c")])
-        style.map("DDNet.Treeview", background=[("selected", "#356cb5")], foreground=[("selected", "#ffffff")])
-
-        self.tree = ttk.Treeview(
-            table_container, columns=TABLE_COLUMNS, show="headings", style="DDNet.Treeview", selectmode="browse"
-        )
-
+        self.tree = ttk.Treeview(tbl_box, columns=TABLE_COLUMNS, show="headings", style="XP.Treeview", selectmode="browse")
         col_specs = [
-            ("num", 42, "center", False),
-            ("map", 205, "w", True),
-            ("category", 98, "center", False),
-            ("stars", 64, "center", False),
-            ("points", 58, "center", False),
-            ("entry", 92, "center", False),
-            ("median", 82, "center", False),
-            ("time", 74, "center", False),
-            ("duo", 60, "center", False),
-            ("released", 84, "center", False),
-            ("mechanics", 225, "w", True),
+            ("num", 38, "center", False), ("map", 185, "w", True), ("category", 88, "center", False),
+            ("stars", 62, "center", False), ("points", 52, "center", False), ("entry", 76, "center", False),
+            ("median", 72, "center", False), ("time", 64, "center", False), ("duo", 54, "center", False),
+            ("replay", 56, "center", False), ("mapper", 105, "w", False), ("mechanics", 190, "w", True),
         ]
-        for col, width, anchor, stretch in col_specs:
-            self.tree.heading(col, text="", command=lambda c=col: self._sort_table_by_column(c))
-            self.tree.column(col, width=width, minwidth=36, anchor=anchor, stretch=stretch)
+        for c, w, anc, st in col_specs:
+            self.tree.heading(c, text=c, command=lambda col=c: self._sort_table_by_column(col))
+            self.tree.column(c, width=w, minwidth=34, anchor=anc, stretch=st)
 
-        self.tree.tag_configure("odd", background="#1b2c44", foreground="#f2f6fc")
-        self.tree.tag_configure("even", background="#253b59", foreground="#f2f6fc")
-        self.tree.tag_configure("extra", background="#151e2b", foreground="#8495ab")
-
+        self.tree.tag_configure("odd", background=XP_ODD, foreground="#000000")
+        self.tree.tag_configure("even", background=XP_EVEN, foreground="#000000")
+        self.tree.tag_configure("extra", background=XP_EXTRA, foreground=XP_MUTED)
         TreeToolTip(self, self.tree)
 
-        vsb = ttk.Scrollbar(table_container, orient="vertical", command=self.tree.yview)
-        hsb = ttk.Scrollbar(table_container, orient="horizontal", command=self.tree.xview)
+        vsb = ttk.Scrollbar(tbl_box, orient="vertical", command=self.tree.yview)
+        hsb = ttk.Scrollbar(tbl_box, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
-        self.tree.grid(row=0, column=0, sticky="nsew", padx=(4, 0), pady=(4, 0))
-        vsb.grid(row=0, column=1, sticky="ns", pady=(4, 0), padx=(0, 4))
-        hsb.grid(row=1, column=0, sticky="ew", padx=(4, 0), pady=(0, 4))
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="ew")
 
-        self.tree.bind("<Double-1>", self._on_tree_double_click)
+        self.tree.bind("<Double-1>", lambda _e: self._copy_selected_map())
         self.tree.bind("<Button-3>", self._on_tree_right_click)
 
-        self.context_menu = tk.Menu(self, tearoff=0, bg="#1b2c44", fg="#f2f6fc", activebackground="#356cb5")
-        self.context_menu.add_command(label="", command=self._copy_selected_map)
-        self.context_menu.add_command(label="", command=self._open_selected_on_web)
+        self.ctx_menu = tk.Menu(self, tearoff=0, bg=XP_WHITE, fg="#000000", activebackground=XP_BLUE_SEL, activeforeground="#FFFFFF", font=FONT_MAIN)
+        self.ctx_menu.add_command(label="", command=self._copy_selected_map)
+        self.ctx_menu.add_command(label="", command=self._filter_by_selected_mapper)
+        self.ctx_menu.add_command(label="", command=self._open_selected_in_details)
+        self.ctx_menu.add_command(label="", command=self._open_selected_on_web)
 
-        bottom_bar = ctk.CTkFrame(main_area, fg_color="transparent")
-        bottom_bar.grid(row=2, column=0, sticky="ew", pady=(8, 0))
-        bottom_bar.grid_columnconfigure(3, weight=1)
+        bot_bar = tk.Frame(right_col, bg=XP_BG)
+        bot_bar.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        self.btn_copy = xp_button(bot_bar, text="", command=self._copy_selected_map)
+        self.btn_copy.pack(side="left", padx=(0, 6))
+        self.btn_details = xp_button(bot_bar, text="", command=self._open_selected_in_details)
+        self.btn_details.pack(side="left", padx=(0, 6))
+        self.btn_web = xp_button(bot_bar, text="", command=self._open_selected_on_web)
+        self.btn_web.pack(side="left", padx=(0, 6))
+        self.btn_export = xp_button(bot_bar, text="", command=self._export_route)
+        self.btn_export.pack(side="left")
 
-        self.btn_copy = ctk.CTkButton(bottom_bar, text="", width=140, height=30, command=self._copy_selected_map)
-        self.btn_copy.grid(row=0, column=0, padx=(0, 8))
-
-        self.btn_web = ctk.CTkButton(bottom_bar, text="", width=155, height=30, command=self._open_selected_on_web)
-        self.btn_web.grid(row=0, column=1, padx=(0, 8))
-
-        self.btn_export = ctk.CTkButton(bottom_bar, text="", width=125, height=30, command=self._export_route)
-        self.btn_export.grid(row=0, column=2, padx=(0, 12))
-
-        self.status_lbl = ctk.CTkLabel(bottom_bar, text="", anchor="e", text_color="gray75")
-        self.status_lbl.grid(row=0, column=3, sticky="ew")
-
-    def _build_range_row(self, parent, row_idx: int, label_key: str, tip_key: str, min_var, max_var):
-        row = ctk.CTkFrame(parent, fg_color="transparent")
-        row.grid(row=row_idx, column=0, sticky="ew", pady=2)
-        lbl = ctk.CTkLabel(row, text="", font=ctk.CTkFont(size=11))
+    def _make_xp_slider(self, parent, var, frm, to, res, cmd, tip_key, tip_id):
+        row = tk.Frame(parent, bg=XP_BG)
+        row.pack(fill="x", pady=1)
+        lbl = tk.Label(row, text="", bg=XP_BG, font=FONT_SMALL, width=22, anchor="w")
         lbl.pack(side="left")
-        self._add_tip(label_key, lbl, tip_key)
+        self._add_tip(tip_id, lbl, tip_key)
+        sc = tk.Scale(
+            row, variable=var, from_=frm, to=to, resolution=res, orient="horizontal",
+            showvalue=False, bg=XP_BG, troughcolor=XP_WHITE, highlightthickness=0,
+            bd=1, sliderlength=14, width=12, command=cmd,
+        )
+        sc.pack(side="right", fill="x", expand=True)
+        return lbl
 
-        e_max = ctk.CTkEntry(row, textvariable=max_var, width=64, height=24)
-        e_max.pack(side="right")
-        ctk.CTkLabel(row, text="—", text_color="gray65").pack(side="right", padx=3)
-        e_min = ctk.CTkEntry(row, textvariable=min_var, width=64, height=24)
-        e_min.pack(side="right")
+    def _make_range_row(self, parent, r_idx, l_key, t_key, v_min, v_max):
+        row = tk.Frame(parent, bg=XP_BG)
+        row.grid(row=r_idx, column=0, sticky="ew", pady=2)
+        parent.grid_columnconfigure(0, weight=1)
+        lbl = tk.Label(row, text="", bg=XP_BG, font=FONT_SMALL)
+        lbl.pack(side="left")
+        self._add_tip(l_key, lbl, t_key)
+        e2 = xp_entry(row, textvariable=v_max, width=7)
+        e2.pack(side="right")
+        tk.Label(row, text="—", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL).pack(side="right", padx=2)
+        e1 = xp_entry(row, textvariable=v_min, width=7)
+        e1.pack(side="right")
+        e1.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
+        e2.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
+        return (lbl, l_key)
 
-        e_min.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
-        e_max.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
-        return (lbl, label_key, e_min, e_max)
+    def _set_mech_state(self, key: str, st: str):
+        self.mech_states[key] = st
+        self._paint_mech_row(key)
+        self._schedule_reapply()
 
-    def _switch_tab(self, tab: str):
-        self.active_tab = tab
-        if tab == "cats":
-            self.cats_frame.tkraise()
-            self.tab_cats_btn.configure(fg_color="#1f538d", hover_color="#2a69b0")
-            self.tab_mechs_btn.configure(fg_color="#33363d", hover_color="#454952")
-        else:
-            self.mechs_frame.tkraise()
-            self.tab_mechs_btn.configure(fg_color="#1f538d", hover_color="#2a69b0")
-            self.tab_cats_btn.configure(fg_color="#33363d", hover_color="#454952")
+    def _paint_mech_row(self, key: str):
+        st = self.mech_states[key]
+        btns = self.mech_btns[key]
+        colors = [
+            (".", XP_BLUE_SEL if st == "." else XP_BTN, "#FFFFFF" if st == "." else "#000000"),
+            ("+", XP_GREEN if st == "+" else XP_BTN, "#FFFFFF" if st == "+" else "#000000"),
+            ("-", "#B83B3B" if st == "-" else XP_BTN, "#FFFFFF" if st == "-" else "#000000"),
+        ]
+        for b, (_s, bg, fg) in zip(btns, colors):
+            b.configure(bg=bg, fg=fg)
 
     # ------------------------------------------------------------------
-    # Переключение языка RU <-> EN
+    # TAB 2: КАРТЫ И ЧЕКПОИНТЫ
     # ------------------------------------------------------------------
-    def _on_lang_changed(self, value: str):
-        new_lang = value.lower()
-        if new_lang not in ("ru", "en") or new_lang == self.lang:
-            return
-        self.lang = new_lang
+    def _build_maps_tab(self):
+        wrap = tk.Frame(self.tab_maps, bg=XP_BG, padx=10, pady=8)
+        wrap.pack(fill="both", expand=True)
+
+        self.mp_search_box = tk.LabelFrame(wrap, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.mp_search_box.pack(fill="x", pady=(0, 8))
+
+        top_s = tk.Frame(self.mp_search_box, bg=XP_BG)
+        top_s.pack(fill="x")
+        self.mp_search_var = tk.StringVar()
+        e_mp = xp_entry(top_s, textvariable=self.mp_search_var)
+        e_mp.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        e_mp.bind("<KeyRelease>", self._on_map_search_key)
+        self.cp_db_lbl = tk.Label(top_s, text="—", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL)
+        self.cp_db_lbl.pack(side="right")
+
+        self.mp_sug_box = tk.Listbox(
+            self.mp_search_box, height=5, bg=XP_WHITE, fg="#000000",
+            selectbackground=XP_BLUE_SEL, selectforeground="#FFFFFF",
+            font=FONT_MAIN, relief="solid", bd=1,
+        )
+        self.mp_sug_box.bind("<<ListboxSelect>>", self._on_map_sug_select)
+
+        # Карточка карты
+        self.mp_card_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=10, pady=8)
+        self.mp_card_box.pack(fill="x", pady=(0, 8))
+
+        hdr_row = tk.Frame(self.mp_card_box, bg=XP_PANEL)
+        hdr_row.pack(fill="x")
+        self.md_title_lbl = tk.Label(hdr_row, text="—", bg=XP_PANEL, fg="#000000", font=("Tahoma", 11, "bold"))
+        self.md_title_lbl.pack(side="left")
+        self.md_mapper_lbl = tk.Label(hdr_row, text="", bg=XP_PANEL, fg=XP_BLUE, font=FONT_MAIN, cursor="hand2")
+        self.md_mapper_lbl.pack(side="left", padx=(8, 0))
+        self.md_mapper_lbl.bind("<Button-1>", self._open_mapper_web)
+
+        self.md_page_btn = xp_button(hdr_row, text="", command=self._open_detail_page)
+        self.md_page_btn.pack(side="right", padx=(4, 0))
+        self.md_prev_btn = xp_button(hdr_row, text="", command=self._open_detail_preview)
+        self.md_prev_btn.pack(side="right")
+
+        self.md_stats_frame = tk.Frame(self.mp_card_box, bg=XP_PANEL)
+        self.md_stats_frame.pack(fill="x", pady=(8, 4))
+        self.md_team_canvas = tk.Canvas(self.mp_card_box, bg=XP_PANEL, height=34, highlightthickness=0)
+        self.md_team_canvas.pack(fill="x")
+
+        # Чекпоинты
+        self.mp_cp_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=10, pady=8)
+        self.mp_cp_box.pack(fill="both", expand=True)
+
+        cp_in_row = tk.Frame(self.mp_cp_box, bg=XP_PANEL)
+        cp_in_row.pack(fill="x")
+        self.cp_num_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, font=FONT_MAIN)
+        self.cp_num_lbl.pack(side="left")
+        self.cp_num_var = tk.StringVar(value="1")
+        e_cpn = xp_entry(cp_in_row, textvariable=self.cp_num_var, width=6)
+        e_cpn.pack(side="left", padx=(4, 14))
+        e_cpn.bind("<KeyRelease>", lambda _e: self._render_cp_eta())
+
+        self.cp_timer_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, font=FONT_MAIN)
+        self.cp_timer_lbl.pack(side="left")
+        self.cp_timer_var = tk.StringVar(value="")
+        e_cpt = xp_entry(cp_in_row, textvariable=self.cp_timer_var, width=8)
+        e_cpt.pack(side="left", padx=(4, 12))
+        e_cpt.bind("<KeyRelease>", lambda _e: self._render_cp_eta())
+
+        self.cp_meta_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL)
+        self.cp_meta_lbl.pack(side="right")
+
+        self.cp_pills_frame = tk.Frame(self.mp_cp_box, bg=XP_PANEL)
+        self.cp_pills_frame.pack(fill="x", pady=(6, 6))
+
+        self.cp_eta_lbl = tk.Label(self.mp_cp_box, text="", bg=XP_WHITE, fg="#000000", font=FONT_MAIN, relief="solid", bd=1, anchor="w", justify="left", padx=8, pady=6)
+        self.cp_eta_lbl.pack(fill="x", pady=(0, 8))
+
+        self.cp_seg_canvas = tk.Canvas(self.mp_cp_box, bg=XP_WHITE, highlightthickness=1, highlightbackground=XP_IN_BORDER)
+        self.cp_seg_canvas.pack(fill="both", expand=True)
+
+    # ------------------------------------------------------------------
+    # TAB 3: ГРАФИК И АКТИВНОСТЬ (НА TK.CANVAS)
+    # ------------------------------------------------------------------
+    def _build_graph_tab(self):
+        wrap = tk.Frame(self.tab_graph, bg=XP_BG, padx=10, pady=6)
+        wrap.pack(fill="both", expand=True)
+
+        # Верхняя панель игроков (до 5)
+        self.g_top_box = tk.LabelFrame(wrap, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.g_top_box.pack(fill="x", pady=(0, 6))
+
+        g_ctrl = tk.Frame(self.g_top_box, bg=XP_BG)
+        g_ctrl.pack(fill="x")
+        self.g_players_frame = tk.Frame(g_ctrl, bg=XP_BG)
+        self.g_players_frame.pack(side="left", fill="x", expand=True)
+
+        g_btns = tk.Frame(g_ctrl, bg=XP_BG)
+        g_btns.pack(side="right", padx=(10, 0))
+        self.g_from_btn = xp_button(g_btns, text="", command=self._graph_from_planner)
+        self.g_from_btn.pack(side="left", padx=(0, 4))
+        self.g_add_btn = xp_button(g_btns, text="", command=lambda: self._add_graph_nick(""))
+        self.g_add_btn.pack(side="left", padx=(0, 6))
+        self.g_build_btn = xp_button(g_btns, text="", primary=True, command=self.on_graph_build)
+        self.g_build_btn.pack(side="left")
+
+        for gn in self.config_data.get("graph_nicks", [""])[:5]:
+            self._add_graph_nick(gn)
+
+        # Тулбар графика
+        g_tb = tk.Frame(wrap, bg=XP_PANEL, relief="groove", bd=1, padx=6, pady=4)
+        g_tb.pack(fill="x", pady=(0, 4))
+
+        self.g_metric_btns: dict[str, tk.Button] = {}
+        for m_key in ("pts", "peak", "skill", "maps"):
+            b = xp_button(g_tb, text="", command=lambda k=m_key: self._set_graph_metric(k))
+            b.pack(side="left", padx=2)
+            self.g_metric_btns[m_key] = b
+
+        tk.Frame(g_tb, bg=XP_BORDER, width=2).pack(side="left", fill="y", padx=6)
+
+        self.g_axis_btns: dict[str, tk.Button] = {}
+        for a_key in ("dates", "day0"):
+            b = xp_button(g_tb, text="", command=lambda k=a_key: self._set_graph_axis(k))
+            b.pack(side="left", padx=2)
+            self.g_axis_btns[a_key] = b
+
+        self.g_tf_btns: dict[str, tk.Button] = {}
+        for tf_key in ("all", "3y", "1y", "1m", "1w", "1d"):
+            b = xp_button(g_tb, text="", command=lambda k=tf_key: self._set_graph_tf(k))
+            b.pack(side="right", padx=1)
+            self.g_tf_btns[tf_key] = b
+
+        # Карточки сводки по игрокам
+        self.g_summary_frame = tk.Frame(wrap, bg=XP_BG)
+        self.g_summary_frame.pack(fill="x", pady=(0, 4))
+
+        # Главный Canvas графика
+        self.graph_canvas = tk.Canvas(
+            wrap, bg=XP_WHITE, height=270,
+            highlightthickness=1, highlightbackground=XP_IN_BORDER, cursor="crosshair",
+        )
+        self.graph_canvas.pack(fill="both", expand=True, pady=(0, 4))
+        self.graph_canvas.bind("<Configure>", lambda _e: self._draw_main_graph())
+        self.graph_canvas.bind("<ButtonPress-1>", self._on_g_down)
+        self.graph_canvas.bind("<B1-Motion>", self._on_g_drag)
+        self.graph_canvas.bind("<ButtonRelease-1>", self._on_g_up)
+        self.graph_canvas.bind("<Motion>", self._on_g_hover)
+        self.graph_canvas.bind("<Leave>", lambda _e: self._hide_canvas_tip())
+        self.graph_canvas.bind("<Double-1>", lambda _e: self._set_graph_tf("all"))
+        self.graph_canvas.bind("<MouseWheel>", self._on_g_wheel)
+        self.graph_canvas.bind("<Button-4>", self._on_g_wheel)
+        self.graph_canvas.bind("<Button-5>", self._on_g_wheel)
+
+        # Блок Активности
+        self.act_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=6, pady=4)
+        self.act_box.pack(fill="x")
+
+        act_top = tk.Frame(self.act_box, bg=XP_PANEL)
+        act_top.pack(fill="x", pady=(0, 2))
+        self.act_stats_lbl = tk.Label(act_top, text="—", bg=XP_PANEL, fg="#000000", font=FONT_SMALL)
+        self.act_stats_lbl.pack(side="left")
+
+        self.act_tf_btns: dict[str, tk.Button] = {}
+        for tf_key in ("all", "1y", "3m", "1m"):
+            b = xp_button(act_top, text="", command=lambda k=tf_key: self._set_act_tf(k))
+            b.pack(side="right", padx=1)
+            self.act_tf_btns[tf_key] = b
+
+        self.act_player_frame = tk.Frame(self.act_box, bg=XP_PANEL)
+        self.act_player_frame.pack(fill="x", pady=(0, 2))
+
+        self.act_canvas = tk.Canvas(
+            self.act_box, bg=XP_WHITE, height=165,
+            highlightthickness=1, highlightbackground=XP_IN_BORDER, cursor="crosshair",
+        )
+        self.act_canvas.pack(fill="x")
+        self.act_canvas.bind("<Configure>", lambda _e: self._draw_activity_canvas())
+        self.act_canvas.bind("<ButtonPress-1>", self._on_act_down)
+        self.act_canvas.bind("<B1-Motion>", self._on_act_drag)
+        self.act_canvas.bind("<ButtonRelease-1>", self._on_act_up)
+        self.act_canvas.bind("<Motion>", self._on_act_hover)
+        self.act_canvas.bind("<Leave>", lambda _e: self._hide_canvas_tip())
+        self.act_canvas.bind("<MouseWheel>", self._on_act_wheel)
+        self.act_canvas.bind("<Button-4>", self._on_act_wheel)
+        self.act_canvas.bind("<Button-5>", self._on_act_wheel)
+
+        self._paint_graph_toolbar()
+
+    # ------------------------------------------------------------------
+    # ЯЗЫК
+    # ------------------------------------------------------------------
+    def _toggle_lang(self):
+        self.lang = "en" if self.lang == "ru" else "ru"
         self._save_config()
         self._apply_language()
-        if not self._reapply_if_cached():
-            self.players_summary_lbl.configure(text=self.tr("summary_empty"))
-            self.route_summary_lbl.configure(text=self.tr("summary_hint"))
-        else:
+        if self.displayed_rows:
             self._populate_table(self.displayed_rows)
+        if self.selected_map_name:
+            self._render_map_detail()
+        if self.graph_players_data:
+            self._prepare_activity_data(False)
+            self._render_graph_summary()
+            self._draw_main_graph()
+            self._draw_activity_canvas()
 
     def _apply_language(self):
         self.title(self.tr("app_title"))
-        self.p_hdr_lbl.configure(text=self.tr("players_hdr"))
-        self.nick_col_lbl.configure(text=self.tr("nick_col"))
-        self.target_col_lbl.configure(text=self.tr("target_col"))
-        self.chk_no_tgt.configure(text=self.tr("inc_no_tgt"))
-        self.s_hdr_lbl.configure(text=self.tr("sort_hdr"))
+        self.main_nb.tab(0, text=self.tr("tab_main_route"))
+        self.main_nb.tab(1, text=self.tr("tab_main_maps"))
+        self.main_nb.tab(2, text=self.tr("tab_main_graph"))
 
-        self.sort_menu.configure(values=[self._sort_label_for(k) for k, _, _, _ in SORT_MODES])
-        self.sort_var.set(self._sort_label_for(self.current_sort_key))
+        self.players_box.configure(text=self.tr("players_hdr"))
+        self.nick_col_lbl.configure(text=f"{self.tr('nick_col')}  /  {self.tr('target_col')}")
+        self.chk_no_tgt.configure(text=self.tr("inc_no_tgt"))
+        self.sort_box.configure(text=self.tr("sort_hdr"))
+
+        idx_l = 1 if self.lang == "ru" else 2
+        self.sort_combo["values"] = [m[idx_l] for m in SORT_MODES]
+        for k, ru_l, en_l, _ in SORT_MODES:
+            if k == self.current_sort_key:
+                self.sort_var.set(ru_l if idx_l == 1 else en_l)
+                break
 
         self._refresh_slider_labels()
         self._refresh_duo_labels()
-
-        for lbl, l_key, e_min, e_max in self.range_widgets:
+        for lbl, l_key in self.range_labels:
             lbl.configure(text=self.tr(l_key))
-            e_min.configure(placeholder_text=self.tr("ph_from"))
-            e_max.configure(placeholder_text=self.tr("ph_to"))
 
         self.chk_zero.configure(text=self.tr("hide_zero"))
         self.chk_solo.configure(text=self.tr("auto_solo"))
-
-        self.tab_cats_btn.configure(text=self.tr("tab_cats"))
-        self.tab_mechs_btn.configure(text=self.tr("tab_mechs"))
+        self.sub_nb.tab(0, text=self.tr("tab_cats"))
+        self.sub_nb.tab(1, text=self.tr("tab_mechs"))
         self.btn_cat_all.configure(text=self.tr("btn_all"))
         self.btn_cat_chill.configure(text=self.tr("btn_chill"))
         self.btn_cat_clr.configure(text=self.tr("btn_clear"))
         self.mech_hint_lbl.configure(text=self.tr("mech_hint"))
         self.btn_mech_rst.configure(text=self.tr("btn_clear"))
 
-        idx_lbl = 1 if self.lang == "ru" else 2
-        for key, ru_lbl, en_lbl in MECHANICS_LIST:
-            self.mech_labels_widgets[key].configure(text=ru_lbl if idx_lbl == 1 else en_lbl)
+        for key, ru_l, en_l in MECHANICS_LIST:
+            self.mech_labels[key].configure(text=ru_l if idx_l == 1 else en_l)
 
         self.search_btn.configure(text=self.tr("btn_search_loading" if self.is_busy else "btn_search"))
+        self.catalog_btn.configure(text=self.tr("btn_catalog"))
+        self.search_lbl.configure(text=self.tr("search_lbl"))
         self.chk_all.configure(text=self.tr("show_all"))
-        self.btn_copy.configure(text=self.tr("btn_copy"))
-        self.btn_web.configure(text=self.tr("btn_web"))
-        self.btn_export.configure(text=self.tr("btn_export"))
-        self.status_lbl.configure(text=self.tr("status_ready"))
 
         for col in TABLE_COLUMNS:
             self.tree.heading(col, text=self.tr(f"col_{col}"))
 
-        self.context_menu.entryconfigure(0, label=self.tr("ctx_copy"))
-        self.context_menu.entryconfigure(1, label=self.tr("ctx_open"))
+        self.ctx_menu.entryconfigure(0, label=self.tr("ctx_copy"))
+        self.ctx_menu.entryconfigure(1, label=self.tr("ctx_mapper"))
+        self.ctx_menu.entryconfigure(2, label=self.tr("ctx_details"))
+        self.ctx_menu.entryconfigure(3, label=self.tr("ctx_open"))
 
-        # Обновляем плейсхолдеры строк игроков
-        for i, row_data in enumerate(self.player_rows, start=1):
-            row_data["nick_entry"].configure(
-                placeholder_text=self.tr("nick_ph_1") if i == 1 else self.tr("nick_ph_n", n=i - 1)
-            )
-            row_data["target_entry"].configure(
-                placeholder_text=self.tr("target_ph_1") if i == 1 else self.tr("target_ph_n")
-            )
-        self._relayout_player_rows()
+        self.btn_copy.configure(text=self.tr("btn_copy"))
+        self.btn_details.configure(text=self.tr("btn_details"))
+        self.btn_web.configure(text=self.tr("btn_web"))
+        self.btn_export.configure(text=self.tr("btn_export"))
 
-        # Обновляем тексты тултипов
-        tip_map = {
-            "players_hdr": "players_tip",
-            "add_friend": "add_friend_tip",
-            "inc_no_tgt": "inc_no_tgt_tip",
-            "sort_hdr": "sort_tip",
-            "skill_bias": "bias_tip",
-            "w_time": "speed_tip",
-            "alpha": "alpha_tip",
-            "min_duo": "min_duo_tip",
-            "max_duo": "max_duo_tip",
-            "range_time": "range_time_tip",
-            "range_skill": "range_skill_tip",
-            "range_pts": "range_pts_tip",
-            "hide_zero": "hide_zero_tip",
-            "auto_solo": "auto_solo_tip",
-            "mech_hint": "mech_tip",
-            "search_btn": "btn_search_tip",
-            "refresh_btn": "btn_refresh_tip",
-            "cfg_btn": "cfg_tip",
-            "show_all": "show_all_tip",
-        }
-        for tid, tkey in tip_map.items():
+        # Tab 2
+        self.mp_search_box.configure(text=self.tr("mp_search_hdr"))
+        self.mp_card_box.configure(text=self.tr("mp_card_hdr"))
+        self.mp_cp_box.configure(text=self.tr("mp_cp_hdr"))
+        self.md_prev_btn.configure(text=self.tr("mp_preview"))
+        self.md_page_btn.configure(text=self.tr("mp_page"))
+        self.cp_num_lbl.configure(text=self.tr("mp_cp_num"))
+        self.cp_timer_lbl.configure(text=self.tr("mp_cp_timer"))
+
+        # Tab 3
+        self.g_top_box.configure(text=self.tr("g_hdr"))
+        self.g_from_btn.configure(text=self.tr("g_from_planner"))
+        self.g_add_btn.configure(text=self.tr("g_add"))
+        self.g_build_btn.configure(text=self.tr("g_build"))
+        for k, b in self.g_metric_btns.items():
+            b.configure(text=self.tr(f"gm_{k}"))
+        for k, b in self.g_axis_btns.items():
+            b.configure(text=self.tr(f"ga_{k}"))
+        for k, b in self.g_tf_btns.items():
+            b.configure(text=self.tr(f"tf_{k}"))
+        for k, b in self.act_tf_btns.items():
+            b.configure(text=self.tr(f"atf_{k}" if k != "all" else "tf_all"))
+        self.act_box.configure(text=f"🗓 {self.tr('act_hint')}")
+
+        for tid, tkey in [
+            ("players_hdr", "players_tip"), ("inc_no_tgt", "inc_no_tgt_tip"),
+            ("sort_hdr", "sort_tip"), ("skill_bias", "bias_tip"), ("w_time", "speed_tip"),
+            ("alpha", "alpha_tip"), ("min_duo", "min_duo_tip"), ("max_duo", "max_duo_tip"),
+            ("range_time", "range_time_tip"), ("range_skill", "range_skill_tip"),
+            ("range_pts", "range_pts_tip"), ("mech_hint", "mech_tip"),
+        ]:
             if tid in self.tips:
                 self.tips[tid].text = self.tr(tkey)
 
+        self._relayout_player_rows()
         self._update_cache_label()
         if not self.displayed_rows:
             self.players_summary_lbl.configure(text=self.tr("summary_empty"))
             self.route_summary_lbl.configure(text=self.tr("summary_hint"))
+        self.status_lbl.configure(text=self.tr("status_ready"))
 
     # ------------------------------------------------------------------
-    # Управление динамическим списком игроков (1..10)
+    # ИГРОКИ (TAB 1)
     # ------------------------------------------------------------------
     def _add_player_row(self, nick: str = "", target: str = ""):
         if len(self.player_rows) >= MAX_PLAYERS:
             return
-        idx = len(self.player_rows) + 1
-        nick_var = tk.StringVar(value=nick)
-        target_var = tk.StringVar(value=target)
-
-        nick_entry = ctk.CTkEntry(
-            self.players_list_frame, textvariable=nick_var, height=26,
-            placeholder_text=self.tr("nick_ph_1") if idx == 1 else self.tr("nick_ph_n", n=idx - 1),
-        )
-        target_entry = ctk.CTkEntry(
-            self.players_list_frame, textvariable=target_var, height=26,
-            placeholder_text=self.tr("target_ph_1") if idx == 1 else self.tr("target_ph_n"),
-        )
-
-        row_data = {
-            "nick_var": nick_var,
-            "target_var": target_var,
-            "nick_entry": nick_entry,
-            "target_entry": target_entry,
-            "remove_btn": None,
-        }
-
-        if idx > 1:
-            rem_btn = ctk.CTkButton(
-                self.players_list_frame, text="✕", width=26, height=26,
-                fg_color="#4a2c2c", hover_color="#6e3636",
-                command=lambda r=row_data: self._remove_player_row(r),
+        nv, tv = tk.StringVar(value=nick), tk.StringVar(value=target)
+        ne = xp_entry(self.players_list_frame, textvariable=nv)
+        te = xp_entry(self.players_list_frame, textvariable=tv, width=9)
+        rd = {"nick_var": nv, "target_var": tv, "nick_e": ne, "target_e": te, "rem": None}
+        if len(self.player_rows) > 0:
+            rb = tk.Button(
+                self.players_list_frame, text="✕", bg="#D9B6B6", fg="#660000",
+                relief="raised", bd=1, font=FONT_SMALL, width=2,
+                command=lambda r=rd: self._remove_player_row(r),
             )
-            row_data["remove_btn"] = rem_btn
-
-        self.player_rows.append(row_data)
+            rd["rem"] = rb
+        self.player_rows.append(rd)
         self._relayout_player_rows()
 
-    def _remove_player_row(self, row_data: dict):
+    def _remove_player_row(self, rd: dict):
         if len(self.player_rows) <= 1:
             return
-        row_data["nick_entry"].destroy()
-        row_data["target_entry"].destroy()
-        if row_data["remove_btn"] is not None:
-            row_data["remove_btn"].destroy()
-        self.player_rows.remove(row_data)
+        rd["nick_e"].destroy()
+        rd["target_e"].destroy()
+        if rd["rem"]:
+            rd["rem"].destroy()
+        self.player_rows.remove(rd)
         self._relayout_player_rows()
         self._schedule_reapply()
 
     def _relayout_player_rows(self):
-        for i, row_data in enumerate(self.player_rows, start=1):
-            row_data["nick_entry"].grid(row=i, column=0, sticky="ew", padx=(0, 4), pady=2)
-            row_data["target_entry"].grid(row=i, column=1, sticky="ew", padx=(4, 4), pady=2)
-            if row_data["remove_btn"] is not None:
-                row_data["remove_btn"].grid(row=i, column=2, padx=(2, 0), pady=2)
-
+        for i, rd in enumerate(self.player_rows):
+            rd["nick_e"].grid(row=i, column=0, sticky="ew", padx=(0, 4), pady=2)
+            rd["target_e"].grid(row=i, column=1, sticky="ew", padx=(0, 4), pady=2)
+            if rd["rem"]:
+                rd["rem"].grid(row=i, column=2, pady=2)
         if len(self.player_rows) >= MAX_PLAYERS:
             self.add_player_btn.configure(state="disabled", text=self.tr("max_10"))
         else:
-            self.add_player_btn.configure(
-                state="normal", text=f"{self.tr('add_friend')} ({len(self.player_rows)}/{MAX_PLAYERS})"
-            )
+            self.add_player_btn.configure(state="normal", text=f"{self.tr('add_friend')} ({len(self.player_rows)}/{MAX_PLAYERS})")
 
     # ------------------------------------------------------------------
-    # Обработчики пресетов и слайдеров
+    # СЛАЙДЕРЫ И ФИЛЬТРЫ (TAB 1)
     # ------------------------------------------------------------------
-    def _on_sort_preset_changed(self, choice: str):
-        key = self._sort_key_from_label(choice)
+    def _on_sort_preset_changed(self, _e=None):
+        lbl = self.sort_var.get()
+        key = "balance"
+        for k, ru_l, en_l, _ in SORT_MODES:
+            if lbl == ru_l or lbl == en_l:
+                key = k
+                break
         self.current_sort_key = key
         preset = SORT_PRESETS.get(key)
         if preset is not None:
-            bias, w_t, alpha = preset
             self._updating_sliders = True
-            self.skill_bias_var.set(bias)
-            self.w_time_var.set(w_t)
-            self.alpha_var.set(alpha)
+            self.skill_bias_var.set(preset[0])
+            self.w_time_var.set(preset[1])
+            self.alpha_var.set(preset[2])
             self._refresh_slider_labels()
             self._updating_sliders = False
         self._schedule_reapply()
 
-    def _on_weight_slider(self, _which: str, _val: float):
+    def _on_weight_slider(self):
         if self._updating_sliders:
             return
         self._refresh_slider_labels()
         self.current_sort_key = "custom"
-        self.sort_var.set(self._sort_label_for("custom"))
+        idx_l = 1 if self.lang == "ru" else 2
+        self.sort_var.set(SORT_MODES[-1][idx_l])
         self._schedule_reapply()
 
-    def _on_min_duo_slider(self, val: float):
-        v = int(val)
+    def _on_min_duo_slider(self, _v=None):
+        v = int(self.min_duo_var.get())
         if v > int(self.max_duo_var.get()):
             self.max_duo_var.set(v)
         self._refresh_duo_labels()
         self._schedule_reapply()
 
-    def _on_max_duo_slider(self, val: float):
-        v = int(val)
+    def _on_max_duo_slider(self, _v=None):
+        v = int(self.max_duo_var.get())
         if v < int(self.min_duo_var.get()):
             self.min_duo_var.set(v)
         self._refresh_duo_labels()
         self._schedule_reapply()
-
-    def _refresh_duo_labels(self):
-        self.min_duo_lbl.configure(text=self.tr("min_duo_lbl", v=int(self.min_duo_var.get())))
-        self.max_duo_lbl.configure(text=self.tr("max_duo_lbl", v=int(self.max_duo_var.get())))
 
     def _refresh_slider_labels(self):
         b = round(float(self.skill_bias_var.get()), 1)
@@ -1360,46 +1560,46 @@ class DDNetPlannerApp(ctk.CTk):
         self.w_time_lbl.configure(text=self.tr("speed_lbl", v=self.w_time_var.get()))
         self.alpha_lbl.configure(text=self.tr("alpha_lbl", v=int(round(self.alpha_var.get() * 100))))
 
+    def _refresh_duo_labels(self):
+        self.min_duo_lbl.configure(text=self.tr("min_duo_lbl", v=int(self.min_duo_var.get())))
+        self.max_duo_lbl.configure(text=self.tr("max_duo_lbl", v=int(self.max_duo_var.get())))
+
     def _schedule_reapply(self):
         if self._reapply_job is not None:
             self.after_cancel(self._reapply_job)
-        self._reapply_job = self.after(120, self._reapply_if_cached)
+        self._reapply_job = self.after(120, self._reapply_current_view)
 
-    # ------------------------------------------------------------------
-    # Быстрые кнопки фильтров
-    # ------------------------------------------------------------------
     def _select_all_cats(self):
-        for cat, var in self.cat_vars.items():
-            var.set(cat != "Fun")
+        for c, v in self.cat_vars.items():
+            v.set(c != "Fun")
         self._schedule_reapply()
 
     def _select_chill_cats(self):
-        hard = {"Brutal", "Insane", "Fun"}
-        for cat, var in self.cat_vars.items():
-            var.set(cat not in hard)
+        for c, v in self.cat_vars.items():
+            v.set(c not in ("Brutal", "Insane", "Fun"))
         self._schedule_reapply()
 
     def _clear_all_cats(self):
-        for var in self.cat_vars.values():
-            var.set(False)
+        for v in self.cat_vars.values():
+            v.set(False)
         self._schedule_reapply()
 
     def _reset_mechs(self):
-        for var in self.mech_vars.values():
-            var.set("•")
+        for k in self.mech_states:
+            self.mech_states[k] = "."
+            self._paint_mech_row(k)
         self._schedule_reapply()
 
     # ------------------------------------------------------------------
-    # Загрузка и кэширование maps_rating.json
+    # ЗАГРУЗКА И КЭШ JSON
     # ------------------------------------------------------------------
     def _update_cache_label(self):
+        self.db_badge_lbl.configure(text=f"{len(self.all_maps)} {'maps' if self.lang == 'en' else 'карт'}")
         if not self.rating_path.exists():
             self.cache_status_lbl.configure(text=self.tr("cache_missing"))
             return
         age = time.time() - self.rating_path.stat().st_mtime
-        self.cache_status_lbl.configure(
-            text=self.tr("cache_status", n=len(self.all_maps), age=self.format_age(age))
-        )
+        self.cache_status_lbl.configure(text=self.tr("cache_status", n=len(self.all_maps), age=self.format_age(age)))
 
     def _load_rating_from_disk(self) -> bool:
         if not self.rating_path.exists():
@@ -1409,116 +1609,149 @@ class DDNetPlannerApp(ctk.CTk):
                 data = json.load(f)
             if isinstance(data, list) and data:
                 self.all_maps = data
+                self.map_by_name = {m["map"]: m for m in data}
                 self._update_cache_label()
                 return True
-        except Exception as e:
-            self.status_lbl.configure(text=str(e))
+        except Exception:
+            pass
         return False
 
     def _load_initial_rating(self):
         loaded = self._load_rating_from_disk()
         ttl_sec = max(1, int(self.config_data.get("ttl_hours", DEFAULT_TTL_HOURS))) * 3600
-
-        need_download = (not loaded) or ((time.time() - self.rating_path.stat().st_mtime) >= ttl_sec)
+        need_dl = (not loaded) or ((time.time() - self.rating_path.stat().st_mtime) >= ttl_sec)
         url = self.config_data.get("github_url", DEFAULT_GITHUB_URL).strip()
-        if need_download and url:
-            self.status_lbl.configure(text="Updating maps_rating.json...")
+        if need_dl and url:
+            self.status_lbl.configure(text="Downloading maps_rating.json...")
             threading.Thread(target=self._download_rating_worker, args=(url, False), daemon=True).start()
 
     def on_manual_refresh_clicked(self):
-        elapsed = time.time() - self.last_manual_refresh
-        if elapsed < MANUAL_REFRESH_COOLDOWN:
+        if time.time() - self.last_manual_refresh < MANUAL_REFRESH_COOLDOWN:
             return
         url = self.config_data.get("github_url", DEFAULT_GITHUB_URL).strip()
         if not url:
             return
-
         self.last_manual_refresh = time.time()
         self.refresh_btn.configure(state="disabled")
-        self.status_lbl.configure(text="Downloading maps_rating.json...")
+        self.status_lbl.configure(text="Updating maps_rating.json...")
         threading.Thread(target=self._download_rating_worker, args=(url, True), daemon=True).start()
 
     def _download_rating_worker(self, url: str, manual: bool):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "DDNetPlanner/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "DDNetPlannerXP/2.0"})
             with urllib.request.urlopen(req, timeout=20) as resp:
-                raw = resp.read().decode("utf-8")
-            parsed = json.loads(raw)
+                parsed = json.loads(resp.read().decode("utf-8"))
             if not isinstance(parsed, list) or not parsed:
-                raise ValueError("Invalid JSON")
-
-            tmp_path = self.rating_path.with_suffix(".tmp")
-            with open(tmp_path, "w", encoding="utf-8") as f:
+                raise ValueError("Invalid maps_rating.json")
+            tmp = self.rating_path.with_suffix(".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(parsed, f, ensure_ascii=False)
-            tmp_path.replace(self.rating_path)
-
+            tmp.replace(self.rating_path)
             self.after(0, lambda: self._on_rating_downloaded(parsed, manual))
         except Exception as e:
-            self.after(0, lambda err=str(e): self._on_rating_download_error(err, manual))
+            self.after(0, lambda err=str(e): self._on_rating_err(err, manual))
 
     def _on_rating_downloaded(self, parsed: list[dict], manual: bool):
         self.all_maps = parsed
+        self.map_by_name = {m["map"]: m for m in parsed}
         self._update_cache_label()
         self.status_lbl.configure(text=self.tr("status_ready"))
-        if manual:
-            self._reapply_if_cached()
+        if manual or not self.displayed_rows:
+            self._reapply_current_view()
 
-    def _on_rating_download_error(self, err: str, manual: bool):
+    def _on_rating_err(self, err: str, manual: bool):
         self.status_lbl.configure(text=f"GitHub error: {err}")
         if manual:
             messagebox.showwarning("Error", err)
 
     def _tick_cooldown(self):
-        elapsed = time.time() - self.last_manual_refresh
-        if self.last_manual_refresh > 0 and elapsed < MANUAL_REFRESH_COOLDOWN:
-            rem = int(MANUAL_REFRESH_COOLDOWN - elapsed) + 1
+        el = time.time() - self.last_manual_refresh
+        if self.last_manual_refresh > 0 and el < MANUAL_REFRESH_COOLDOWN:
+            rem = int(MANUAL_REFRESH_COOLDOWN - el) + 1
             self.refresh_btn.configure(state="disabled", text=self.tr("btn_refresh_cd", s=rem))
         else:
             self.refresh_btn.configure(state="normal", text=self.tr("btn_refresh"))
         self.after(1000, self._tick_cooldown)
 
-    # ------------------------------------------------------------------
-    # Настройки
-    # ------------------------------------------------------------------
+    def _ensure_checkpoints_loaded(self):
+        if self.checkpoints_data is not None:
+            return
+        if self.cp_path.exists():
+            try:
+                with open(self.cp_path, "r", encoding="utf-8") as f:
+                    self.checkpoints_data = json.load(f)
+                self.cp_db_lbl.configure(text=f"{len(self.checkpoints_data)} maps with CPs")
+                return
+            except Exception:
+                pass
+        url = self.config_data.get("cp_url", DEFAULT_CP_URL).strip()
+        if not url:
+            return
+        self.cp_db_lbl.configure(text="Loading...")
+        threading.Thread(target=self._download_cp_worker, args=(url,), daemon=True).start()
+
+    def _download_cp_worker(self, url: str):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "DDNetPlannerXP/2.0"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                parsed = json.loads(resp.read().decode("utf-8"))
+            if isinstance(parsed, dict):
+                tmp = self.cp_path.with_suffix(".tmp")
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(parsed, f, ensure_ascii=False)
+                tmp.replace(self.cp_path)
+                self.after(0, lambda: self._on_cp_loaded(parsed))
+        except Exception as e:
+            self.after(0, lambda err=str(e): self.cp_db_lbl.configure(text=f"CP err: {err[:30]}"))
+
+    def _on_cp_loaded(self, parsed: dict):
+        self.checkpoints_data = parsed
+        self.cp_db_lbl.configure(text=f"{len(parsed)} maps with CPs")
+        if self.selected_map_name:
+            self._render_map_detail()
+
     def _open_settings_dialog(self):
-        win = ctk.CTkToplevel(self)
+        win = tk.Toplevel(self)
         win.title(self.tr("settings_title"))
-        win.geometry("580x240")
+        win.configure(bg=XP_BG)
+        win.geometry("540x230")
         win.transient(self)
         win.grab_set()
 
-        ctk.CTkLabel(win, text=self.tr("settings_url"), anchor="w").pack(fill="x", padx=16, pady=(14, 4))
-        url_var = tk.StringVar(value=self.config_data.get("github_url", DEFAULT_GITHUB_URL))
-        ctk.CTkEntry(win, textvariable=url_var).pack(fill="x", padx=16, pady=(0, 12))
+        tk.Label(win, text=self.tr("settings_url"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
+        u_var = tk.StringVar(value=self.config_data.get("github_url", DEFAULT_GITHUB_URL))
+        xp_entry(win, textvariable=u_var).pack(fill="x", padx=14, pady=(0, 8))
 
-        ctk.CTkLabel(win, text=self.tr("settings_ttl"), anchor="w").pack(fill="x", padx=16, pady=(0, 4))
-        ttl_hours = int(self.config_data.get("ttl_hours", DEFAULT_TTL_HOURS))
-        ttl_str = self.tr("ttl_168") if ttl_hours >= 168 else self.tr("ttl_24")
-        ttl_var = tk.StringVar(value=ttl_str)
-        ctk.CTkOptionMenu(win, variable=ttl_var, values=[self.tr("ttl_24"), self.tr("ttl_168")]).pack(
-            anchor="w", padx=16, pady=(0, 16)
-        )
+        tk.Label(win, text=self.tr("settings_cp_url"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
+        cp_var = tk.StringVar(value=self.config_data.get("cp_url", DEFAULT_CP_URL))
+        xp_entry(win, textvariable=cp_var).pack(fill="x", padx=14, pady=(0, 8))
 
-        def save_and_close():
-            self.config_data["github_url"] = url_var.get().strip()
+        tk.Label(win, text=self.tr("settings_ttl"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
+        ttl_h = int(self.config_data.get("ttl_hours", DEFAULT_TTL_HOURS))
+        ttl_var = tk.StringVar(value=self.tr("ttl_168") if ttl_h >= 168 else self.tr("ttl_24"))
+        ttk.Combobox(win, textvariable=ttl_var, values=[self.tr("ttl_24"), self.tr("ttl_168")], state="readonly", width=20).pack(anchor="w", padx=14)
+
+        def save():
+            self.config_data["github_url"] = u_var.get().strip() or DEFAULT_GITHUB_URL
+            self.config_data["cp_url"] = cp_var.get().strip() or DEFAULT_CP_URL
             self.config_data["ttl_hours"] = 168 if ("168" in ttl_var.get() or "7" in ttl_var.get()) else 24
             self._save_config()
             win.destroy()
 
-        ctk.CTkButton(win, text=self.tr("btn_save"), command=save_and_close).pack(pady=(0, 12))
+        xp_button(win, text=self.tr("btn_save"), primary=True, command=save).pack(pady=12)
 
     # ------------------------------------------------------------------
-    # Загрузка профилей DDNet с кэшем в памяти
+    # ПРОФИЛИ DDNET (ПРЯМОЙ ЗАПРОС БЕЗ ПРОКСИ!)
     # ------------------------------------------------------------------
-    def _fetch_player_cached(self, nick: str) -> tuple[int, set[str]]:
+    def _fetch_player_cached(self, nick: str) -> dict:
         now = time.time()
         cached = self.player_cache.get(nick)
-        if cached and (now - cached[0] < PLAYER_CACHE_TTL):
-            return cached[1], cached[2]
+        if cached and (now - cached["ts"] < PLAYER_CACHE_TTL):
+            return cached
 
         encoded = urllib.parse.quote(nick, safe="")
         url = f"https://ddnet.org/players/?json2={encoded}"
-        req = urllib.request.Request(url, headers={"User-Agent": "DDNetPlanner/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "DDNetPlannerXP/2.0"})
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -1532,18 +1765,35 @@ class DDNetPlannerApp(ctk.CTk):
         if not data or "points" not in data:
             raise ValueError(f"Player '{nick}' not found.")
 
-        pts = int(data.get("points", {}).get("points", 0))
+        pts = int(data.get("points", {}).get("points", 0) or 0)
         done = set()
+        maps = []
         for cat_data in data.get("types", {}).values():
             for m_name, m_info in cat_data.get("maps", {}).items():
-                if m_info.get("finishes", 0) > 0:
+                fin = int(m_info.get("finishes", 0) or 0)
+                if fin > 0:
                     done.add(m_name)
+                    maps.append((
+                        m_name,
+                        int(m_info.get("points", 0) or 0),
+                        int(m_info.get("first_finish", 0) or 0),
+                        fin,
+                    ))
 
-        self.player_cache[nick] = (now, pts, done)
-        return pts, done
+        prof = {
+            "ts": now,
+            "nick": data.get("player", nick),
+            "pts": pts,
+            "done": done,
+            "hours365": float(data.get("hours_played_past_365_days", 0) or 0),
+            "activity": data.get("activity", []) or [],
+            "maps": maps,
+        }
+        self.player_cache[nick] = prof
+        return prof
 
     # ------------------------------------------------------------------
-    # Подбор и сортировка маршрута
+    # ПОДБОР МАРШРУТА И КАТАЛОГ (TAB 1)
     # ------------------------------------------------------------------
     def _parse_float_opt(self, s: str) -> float | None:
         s = s.strip()
@@ -1555,23 +1805,29 @@ class DDNetPlannerApp(ctk.CTk):
             return None
 
     def _collect_players_input(self) -> list[tuple[str, int | None]]:
-        players = []
-        seen = set()
-        for row in self.player_rows:
-            nick = row["nick_var"].get().strip()
-            t_str = row["target_var"].get().strip()
+        out, seen = [], set()
+        for r in self.player_rows:
+            nick = r["nick_var"].get().strip()
+            t_str = r["target_var"].get().strip()
             if not nick or nick in seen:
                 continue
             seen.add(nick)
             if not t_str:
-                target = None
+                tgt = None
             else:
                 try:
-                    target = int(t_str)
+                    tgt = int(t_str)
                 except ValueError:
                     raise ValueError(self.tr("err_target_int", n=nick))
-            players.append((nick, target))
-        return players
+            out.append((nick, tgt))
+        return out
+
+    def on_catalog_clicked(self):
+        if not self.all_maps:
+            messagebox.showwarning("Warning", self.tr("err_no_db"))
+            return
+        self.last_fetched_players = None
+        self._reapply_current_view(force_catalog=True)
 
     def on_search_clicked(self):
         if self.is_busy:
@@ -1579,65 +1835,48 @@ class DDNetPlannerApp(ctk.CTk):
         if not self.all_maps:
             messagebox.showwarning("Warning", self.tr("err_no_db"))
             return
-
         try:
-            players_input = self._collect_players_input()
+            p_in = self._collect_players_input()
         except ValueError as e:
             messagebox.showwarning("Warning", str(e))
             return
-
-        if not players_input:
+        if not p_in:
             messagebox.showwarning("Warning", self.tr("err_no_nick"))
             return
-
-        if all(tgt is None for _, tgt in players_input):
+        if all(t is None for _, t in p_in):
             messagebox.showwarning("Warning", self.tr("err_no_target"))
             return
 
         self._save_config()
         self.is_busy = True
         self.search_btn.configure(state="disabled", text=self.tr("btn_search_loading"))
+        threading.Thread(target=self._search_worker, args=(p_in,), daemon=True).start()
 
-        threading.Thread(target=self._search_worker, args=(players_input,), daemon=True).start()
-
-    def _search_worker(self, players_input: list[tuple[str, int | None]]):
+    def _search_worker(self, players_input):
         try:
-            results = []
-            total = len(players_input)
-            for idx, (nick, target) in enumerate(players_input, start=1):
-                self.after(0, lambda i=idx, t=total, n=nick: self.status_lbl.configure(
+            res = []
+            tot = len(players_input)
+            for idx, (nick, target) in enumerate(players_input, 1):
+                self.after(0, lambda i=idx, t=tot, n=nick: self.status_lbl.configure(
                     text=self.tr("status_fetching", i=i, t=t, n=n)
                 ))
-                pts, done = self._fetch_player_cached(nick)
-                results.append((nick, target, pts, done))
-
-            self.after(0, lambda: self._finish_search(results))
+                prof = self._fetch_player_cached(nick)
+                res.append((nick, target, prof["pts"], prof["done"]))
+            self.after(0, lambda: self._on_profiles_fetched(res))
         except Exception as e:
-            self.after(0, lambda err=str(e): self._on_search_error(err))
+            self.after(0, lambda err=str(e): self._on_search_err(err))
 
-    def _on_search_error(self, err: str):
+    def _on_search_err(self, err: str):
         self.is_busy = False
         self.search_btn.configure(state="normal", text=self.tr("btn_search"))
         self.status_lbl.configure(text=err)
         messagebox.showerror("Error", err)
 
-    def _reapply_if_cached(self) -> bool:
-        self._reapply_job = None
-        try:
-            players_input = self._collect_players_input()
-        except ValueError:
-            return False
-        if not players_input or all(tgt is None for _, tgt in players_input):
-            return False
-        if any(nick not in self.player_cache for nick, _ in players_input):
-            return False
-
-        results = []
-        for nick, target in players_input:
-            _, pts, done = self.player_cache[nick]
-            results.append((nick, target, pts, done))
-        self._finish_search(results)
-        return True
+    def _on_profiles_fetched(self, results):
+        self.is_busy = False
+        self.search_btn.configure(state="normal", text=self.tr("btn_search"))
+        self.last_fetched_players = results
+        self._reapply_current_view(force_catalog=False)
 
     def _sort_candidates(self, candidates: list[dict]):
         key = self.current_sort_key
@@ -1648,18 +1887,13 @@ class DDNetPlannerApp(ctk.CTk):
         def eff_skill(m: dict) -> float:
             return (1.0 - alpha) * m["entry_skill_pts"] + alpha * m["median_skill_pts"]
 
-        def combined_cost(m: dict) -> float:
-            s_norm = eff_skill(m) / 1000.0
-            t_norm = m["median_time_sec"] / 1800.0
-            return max(0.0, bias) * s_norm + w_t * t_norm
+        def cost(m: dict) -> float:
+            return max(0.0, bias) * (eff_skill(m) / 1000.0) + w_t * (m["median_time_sec"] / 1800.0)
 
         if key == "pts_hour":
-            candidates.sort(
-                key=lambda m: (m["points"] / max(m["median_time_sec"] / 3600.0, 0.02), -m["median_skill_pts"]),
-                reverse=True,
-            )
+            candidates.sort(key=lambda m: (m["points"] / max(m["median_time_sec"] / 3600.0, 0.02), -m["median_skill_pts"]), reverse=True)
         elif key == "easy_fast":
-            candidates.sort(key=lambda m: (combined_cost(m), -m["points"]))
+            candidates.sort(key=lambda m: (cost(m), -m["points"]))
         elif key == "easy_med":
             candidates.sort(key=lambda m: (m["median_skill_pts"], m["entry_skill_pts"], -m["points"]))
         elif key == "easy_entry":
@@ -1667,74 +1901,71 @@ class DDNetPlannerApp(ctk.CTk):
         elif key == "hardest":
             candidates.sort(key=lambda m: (eff_skill(m), m["points"]), reverse=True)
         elif key == "fat":
-            candidates.sort(key=lambda m: (-m["points"], m["median_skill_pts"], m["median_time_sec"]))
+            candidates.sort(key=lambda m: (-m["points"], m["median_skill_pts"]))
         elif key == "newest":
-            candidates.sort(key=lambda m: (m["median_skill_pts"], -m["points"]))
-            candidates.sort(key=lambda m: m.get("released", ""), reverse=True)
+            candidates.sort(key=lambda m: (m.get("released", ""), -m["median_skill_pts"]), reverse=True)
         else:
-            def profit_score(m: dict) -> float:
-                s_norm = eff_skill(m) / 1000.0
-                t_norm = m["median_time_sec"] / 1800.0
+            def score(m: dict) -> float:
+                sn = eff_skill(m) / 1000.0
+                tn = m["median_time_sec"] / 1800.0
                 if bias >= 0:
-                    return m["points"] / (0.2 + bias * s_norm + w_t * t_norm)
-                hard_mul = 1.0 + abs(bias) * min(s_norm, 15.0)
-                return (m["points"] * hard_mul) / (0.2 + w_t * t_norm)
+                    return m["points"] / (0.2 + bias * sn + w_t * tn)
+                return (m["points"] * (1.0 + abs(bias) * min(sn, 15.0))) / (0.2 + w_t * tn)
+            candidates.sort(key=score, reverse=True)
 
-            candidates.sort(key=profit_score, reverse=True)
-
-    def _finish_search(self, results: list[tuple[str, int | None, int, set[str]]]):
-        self.is_busy = False
-        self.search_btn.configure(state="normal", text=self.tr("btn_search"))
-
-        summary_parts = []
-        max_needed = 0
-        combined_done: set[str] = set()
-        include_no_target = self.include_no_target_done_var.get()
-
-        for nick, target, pts, done in results:
-            if target is not None:
-                needed = max(0, target - pts)
-                if needed > max_needed:
-                    max_needed = needed
-                summary_parts.append(f"{nick}: {pts:,} → {target:,} (+{needed:,})")
-                combined_done |= done
-            else:
-                summary_parts.append(f"{nick}: {pts:,} pts ({self.tr('help_tag')})")
-                if include_no_target:
-                    combined_done |= done
-
-        lines = ["   |   ".join(summary_parts[i:i + 3]) for i in range(0, len(summary_parts), 3)]
-        self.players_summary_lbl.configure(text="\n".join(lines))
-
-        if max_needed == 0:
-            self.last_route_maps = []
-            self.route_map_names = set()
-            self._populate_table([])
-            self.route_summary_lbl.configure(text=self.tr("goals_done"))
-            self.status_lbl.configure(text=self.tr("status_ready"))
+    def _reapply_current_view(self, force_catalog: bool = False):
+        self._reapply_job = None
+        if not self.all_maps:
             return
 
-        allowed_cats = {cat.lower() for cat, var in self.cat_vars.items() if var.get()}
-        if len(results) >= 2 and self.auto_exclude_solo_var.get():
+        results = self.last_fetched_players
+        combined_done: set[str] = set()
+        max_needed = None
+
+        if results is not None:
+            parts = []
+            max_needed = 0
+            inc_no_tgt = self.inc_no_tgt_var.get()
+            for nick, target, pts, done in results:
+                if target is not None:
+                    need = max(0, target - pts)
+                    max_needed = max(max_needed, need)
+                    parts.append(f"{nick}: {pts:,} → {target:,} (+{need:,})")
+                    combined_done |= done
+                else:
+                    parts.append(f"{nick}: {pts:,} pts ({self.tr('help_tag')})")
+                    if inc_no_tgt:
+                        combined_done |= done
+            self.players_summary_lbl.configure(text="   |   ".join(parts))
+            if max_needed == 0:
+                self.last_route_maps = []
+                self.route_map_names = set()
+                self._populate_table([])
+                self.route_summary_lbl.configure(text=self.tr("goals_done"))
+                return
+        elif force_catalog or self.displayed_rows:
+            self.players_summary_lbl.configure(text=self.tr("catalog_hdr"))
+        else:
+            return
+
+        allowed_cats = {c.lower() for c, v in self.cat_vars.items() if v.get()}
+        if results and len(results) >= 2 and self.auto_solo_var.get():
             allowed_cats.discard("solo")
 
-        req_mechs = {k for k, v in self.mech_vars.items() if v.get() == "+"}
-        exc_mechs = {k for k, v in self.mech_vars.items() if v.get() == "−"}
-        min_duo = float(self.min_duo_var.get())
-        max_duo = float(self.max_duo_var.get())
+        req_m = {k for k, s in self.mech_states.items() if s == "+"}
+        exc_m = {k for k, s in self.mech_states.items() if s == "-"}
+        min_d, max_d = float(self.min_duo_var.get()), float(self.max_duo_var.get())
         hide_zero = self.hide_zero_var.get()
+        q = self.search_map_var.get().strip().lower()
 
-        min_time_m = self._parse_float_opt(self.min_time_var.get())
-        max_time_m = self._parse_float_opt(self.max_time_var.get())
-        min_time_sec = min_time_m * 60.0 if (min_time_m is not None and min_time_m > 0) else None
-        max_time_sec = max_time_m * 60.0 if (max_time_m is not None and max_time_m > 0) else None
+        mt1 = self._parse_float_opt(self.min_time_var.get())
+        mt2 = self._parse_float_opt(self.max_time_var.get())
+        ms1 = self._parse_float_opt(self.min_skill_var.get())
+        ms2 = self._parse_float_opt(self.max_skill_var.get())
+        mp1 = self._parse_float_opt(self.min_pts_var.get())
+        mp2 = self._parse_float_opt(self.max_pts_var.get())
 
-        min_skill = self._parse_float_opt(self.min_skill_var.get())
-        max_skill = self._parse_float_opt(self.max_skill_var.get())
-        min_pts = self._parse_float_opt(self.min_pts_var.get())
-        max_pts = self._parse_float_opt(self.max_pts_var.get())
-
-        candidates = []
+        cands = []
         for m in self.all_maps:
             if m["map"] in combined_done:
                 continue
@@ -1742,98 +1973,79 @@ class DDNetPlannerApp(ctk.CTk):
                 continue
             if m["category"].lower() not in allowed_cats:
                 continue
-            if m["duo_percent"] < min_duo or m["duo_percent"] > max_duo:
+            if m["duo_percent"] < min_d or m["duo_percent"] > max_d:
                 continue
-            if min_time_sec is not None and m["median_time_sec"] < min_time_sec:
+            if mt1 is not None and mt1 > 0 and m["median_time_sec"] < mt1 * 60:
                 continue
-            if max_time_sec is not None and m["median_time_sec"] > max_time_sec:
+            if mt2 is not None and mt2 > 0 and m["median_time_sec"] > mt2 * 60:
                 continue
-            if min_skill is not None and m["median_skill_pts"] < min_skill:
+            if ms1 is not None and m["median_skill_pts"] < ms1:
                 continue
-            if max_skill is not None and m["median_skill_pts"] > max_skill:
+            if ms2 is not None and m["median_skill_pts"] > ms2:
                 continue
-            if min_pts is not None and m["points"] < min_pts:
+            if mp1 is not None and m["points"] < mp1:
                 continue
-            if max_pts is not None and m["points"] > max_pts:
+            if mp2 is not None and m["points"] > mp2:
                 continue
+            if q and (q not in m["map"].lower() and q not in (m.get("mapper") or "").lower()):
+                continue
+            mm = set(m.get("mechanics", []))
+            if req_m and not req_m.issubset(mm):
+                continue
+            if exc_m and (exc_m & mm):
+                continue
+            cands.append(m)
 
-            m_mechs = set(m.get("mechanics", []))
-            if req_mechs and not req_mechs.issubset(m_mechs):
-                continue
-            if exc_mechs and (exc_mechs & m_mechs):
-                continue
-            candidates.append(m)
+        self._sort_candidates(cands)
 
-        self._sort_candidates(candidates)
-
-        show_all = self.show_all_var.get()
-        selected = []
-        route_names = set()
-        gained = 0
-        total_time_sec = 0.0
-        target_reached = False
-        route_count = 0
-
-        for m in candidates:
-            if not show_all and target_reached:
-                break
-            selected.append(m)
-            if not target_reached:
-                route_names.add(m["map"])
-                gained += m["points"]
-                total_time_sec += m["median_time_sec"]
-                route_count += 1
-                if gained >= max_needed:
-                    target_reached = True
+        selected, r_names = [], set()
+        if max_needed is not None:
+            show_all = self.show_all_var.get()
+            gained, total_sec, r_cnt, reached = 0, 0.0, 0, False
+            for m in cands:
+                if not show_all and reached:
+                    break
+                selected.append(m)
+                if not reached:
+                    r_names.add(m["map"])
+                    gained += m["points"]
+                    total_sec += m["median_time_sec"]
+                    r_cnt += 1
+                    if gained >= max_needed:
+                        reached = True
+            if reached:
+                self.route_summary_lbl.configure(text=self.tr("route_done", c=r_cnt, g=f"{gained:,}", t=self.format_duration(total_sec), s=len(selected)))
+            else:
+                self.route_summary_lbl.configure(text=self.tr("route_partial", g=f"{gained:,}", need=f"{max_needed:,}", s=len(selected)))
+        else:
+            selected = cands
+            r_names = {m["map"] for m in cands}
+            self.route_summary_lbl.configure(text=self.tr("status_found", n=len(cands), p=0))
 
         self.last_route_maps = selected
-        self.route_map_names = route_names
+        self.route_map_names = r_names
         self.col_sort_reverse.clear()
         self._populate_table(selected)
-
-        if target_reached:
-            self.route_summary_lbl.configure(
-                text=self.tr(
-                    "route_done",
-                    c=route_count,
-                    g=f"{gained:,}",
-                    t=self.format_duration(total_time_sec),
-                    s=len(selected),
-                )
-            )
-        else:
-            self.route_summary_lbl.configure(
-                text=self.tr("route_partial", g=f"{gained:,}", need=f"{max_needed:,}", s=len(selected))
-            )
-
-        self.status_lbl.configure(text=self.tr("status_found", n=len(candidates), p=len(results)))
+        self.status_lbl.configure(text=self.tr("status_found", n=len(cands), p=len(results) if results else 0))
 
     def _populate_table(self, rows: list[dict]):
         self.displayed_rows = list(rows)
         self.tree.delete(*self.tree.get_children())
-        idx_lbl = 1 if self.lang == "ru" else 2
-        mech_dict = {k: (ru if idx_lbl == 1 else en) for k, ru, en in MECHANICS_LIST}
+        idx_l = 1 if self.lang == "ru" else 2
+        mech_dict = {k: (ru if idx_l == 1 else en) for k, ru, en in MECHANICS_LIST}
 
-        for idx, m in enumerate(rows, 1):
-            mechs_str = ", ".join(mech_dict.get(t, t) for t in m.get("mechanics", []))
+        for idx, m in enumerate(rows[:1000], 1):
+            mechs = ", ".join(mech_dict.get(t, t) for t in m.get("mechanics", []))
             in_route = m["map"] in self.route_map_names
             tag = ("even" if idx % 2 == 0 else "odd") if in_route else "extra"
+            rep = f"{m['replay_ratio']}×" if m.get("replay_ratio") else "—"
             self.tree.insert(
-                "",
-                "end",
-                tags=(tag,),
+                "", "end", tags=(tag,),
                 values=(
-                    idx,
-                    m["map"],
-                    m["category"],
-                    format_stars(int(m["stars"])),
-                    f"+{m['points']}",
-                    f"{m['entry_skill_pts']:,}",
-                    f"{m['median_skill_pts']:,}",
-                    self.format_duration(m["median_time_sec"]),
-                    f"{m['duo_percent']}%",
-                    m.get("released", ""),
-                    mechs_str,
+                    idx, m["map"], m["category"], format_stars(int(m["stars"])),
+                    f"+{m['points']}", f"{m['entry_skill_pts']:,}", f"{m['median_skill_pts']:,}",
+                    self.format_duration(m["median_time_sec"]), f"{m['duo_percent']}%",
+                    rep, m.get("mapper") or "—", mechs,
                 ),
             )
 
@@ -1844,11 +2056,9 @@ class DDNetPlannerApp(ctk.CTk):
             self.col_sort_reverse.clear()
             self._populate_table(self.last_route_maps)
             return
-
-        reverse = not self.col_sort_reverse.get(col, False)
-        self.col_sort_reverse[col] = reverse
-
-        key_funcs = {
+        rev = not self.col_sort_reverse.get(col, False)
+        self.col_sort_reverse[col] = rev
+        kf = {
             "map": lambda m: m["map"].lower(),
             "category": lambda m: m["category"].lower(),
             "stars": lambda m: m["stars"],
@@ -1857,15 +2067,13 @@ class DDNetPlannerApp(ctk.CTk):
             "median": lambda m: m["median_skill_pts"],
             "time": lambda m: m["median_time_sec"],
             "duo": lambda m: m["duo_percent"],
-            "released": lambda m: m.get("released", ""),
+            "replay": lambda m: m.get("replay_ratio") or 0,
+            "mapper": lambda m: (m.get("mapper") or "").lower(),
             "mechanics": lambda m: len(m.get("mechanics", [])),
         }
-        rows = sorted(self.displayed_rows, key=key_funcs[col], reverse=reverse)
-        self._populate_table(rows)
+        if col in kf:
+            self._populate_table(sorted(self.displayed_rows, key=kf[col], reverse=rev))
 
-    # ------------------------------------------------------------------
-    # Действия с таблицей и экспорт
-    # ------------------------------------------------------------------
     def _get_selected_map_name(self) -> str | None:
         sel = self.tree.selection()
         if not sel:
@@ -1874,61 +2082,1024 @@ class DDNetPlannerApp(ctk.CTk):
         return str(vals[1]) if vals else None
 
     def _copy_selected_map(self):
-        m_name = self._get_selected_map_name()
-        if not m_name:
+        name = self._get_selected_map_name()
+        if not name:
             messagebox.showinfo("Info", self.tr("err_select_map"))
             return
         self.clipboard_clear()
-        self.clipboard_append(m_name)
-        self.status_lbl.configure(text=self.tr("status_copied", m=m_name))
+        self.clipboard_append(name)
+        self.status_lbl.configure(text=self.tr("status_copied", m=name))
 
-    def _on_tree_double_click(self, _event):
-        if self._get_selected_map_name():
-            self._copy_selected_map()
+    def _filter_by_selected_mapper(self):
+        name = self._get_selected_map_name()
+        if not name or name not in self.map_by_name:
+            return
+        mp = self.map_by_name[name].get("mapper") or ""
+        if mp:
+            self.search_map_var.set(mp)
+            self._reapply_current_view()
 
-    def _on_tree_right_click(self, event):
-        row_id = self.tree.identify_row(event.y)
-        if row_id:
-            self.tree.selection_set(row_id)
-            self.context_menu.tk_popup(event.x_root, event.y_root)
-
-    def _open_selected_on_web(self):
-        m_name = self._get_selected_map_name()
-        if not m_name:
+    def _open_selected_in_details(self):
+        name = self._get_selected_map_name()
+        if not name:
             messagebox.showinfo("Info", self.tr("err_select_map"))
             return
-        url = f"https://ddnet.org/maps/{urllib.parse.quote(m_name, safe='')}"
-        webbrowser.open(url)
+        self.main_nb.select(1)
+        self._select_map_detail(name)
+
+    def _open_selected_on_web(self):
+        name = self._get_selected_map_name()
+        if not name:
+            messagebox.showinfo("Info", self.tr("err_select_map"))
+            return
+        webbrowser.open(f"https://ddnet.org/maps/{urllib.parse.quote(name, safe='')}")
+
+    def _on_tree_right_click(self, event):
+        rid = self.tree.identify_row(event.y)
+        if rid:
+            self.tree.selection_set(rid)
+            self.ctx_menu.tk_popup(event.x_root, event.y_root)
 
     def _export_route(self):
         if not self.displayed_rows:
             messagebox.showinfo("Info", self.tr("err_empty_export"))
             return
-        file_path = filedialog.asksaveasfilename(
-            defaultextension=".txt",
-            filetypes=[("Text files", "*.txt")],
-            initialfile="ddnet_route.txt",
-        )
-        if not file_path:
+        fp = filedialog.asksaveasfilename(defaultextension=".txt", filetypes=[("Text files", "*.txt")], initialfile="ddnet_route.txt")
+        if not fp:
             return
+        with open(fp, "w", encoding="utf-8") as f:
+            f.write(f"DDNet Route ({datetime.now().strftime('%Y-%m-%d %H:%M')})\n")
+            f.write(self.players_summary_lbl.cget("text") + "\n")
+            f.write(self.route_summary_lbl.cget("text") + "\n" + "-" * 75 + "\n")
+            for i, m in enumerate(self.displayed_rows, 1):
+                f.write(
+                    f"{i:>3}. {m['map']} [{m['category']}, {m['stars']}★] +{m['points']} pts | "
+                    f"entry {m['entry_skill_pts']} / med {m['median_skill_pts']} | ~{self.format_duration(m['median_time_sec'])} | duo {m['duo_percent']}%\n"
+                )
+        self.status_lbl.configure(text=self.tr("saved_ok", p=fp))
+
+    # ------------------------------------------------------------------
+    # TAB 2: КАРТЫ И ЧЕКПОИНТЫ
+    # ------------------------------------------------------------------
+    def _on_main_tab_changed(self, _e=None):
+        idx = self.main_nb.index(self.main_nb.select())
+        if idx == 1:
+            self._ensure_checkpoints_loaded()
+        elif idx == 2:
+            if not any(r["var"].get().strip() for r in self.graph_nick_rows):
+                pl = [r["nick_var"].get().strip() for r in self.player_rows if r["nick_var"].get().strip()][:5]
+                if pl:
+                    self._set_graph_nicks(pl)
+
+    def _on_map_search_key(self, _e=None):
+        q = self.mp_search_var.get().strip().lower()
+        self.mp_sug_box.delete(0, tk.END)
+        if not q or not self.all_maps:
+            self.mp_sug_box.pack_forget()
+            return
+        hits = [m for m in self.all_maps if q in m["map"].lower() or q in (m.get("mapper") or "").lower()][:20]
+        if not hits:
+            self.mp_sug_box.pack_forget()
+            return
+        for m in hits:
+            self.mp_sug_box.insert(tk.END, f"{m['map']}  [{m['category']}]  ({m.get('mapper') or '—'})")
+        self.mp_sug_box.pack(fill="x", pady=(4, 0))
+
+    def _on_map_sug_select(self, _e=None):
+        sel = self.mp_sug_box.curselection()
+        if not sel:
+            return
+        line = self.mp_sug_box.get(sel[0])
+        m_name = line.split("  [")[0]
+        self.mp_sug_box.pack_forget()
+        self._select_map_detail(m_name)
+
+    def _select_map_detail(self, map_name: str):
+        if map_name not in self.map_by_name:
+            return
+        self.selected_map_name = map_name
+        self.mp_search_var.set(map_name)
+        self._ensure_checkpoints_loaded()
+        self._render_map_detail()
+
+    def _open_mapper_web(self, _e=None):
+        if self.selected_map_name and self.selected_map_name in self.map_by_name:
+            mp = self.map_by_name[self.selected_map_name].get("mapper") or ""
+            if mp:
+                webbrowser.open(f"https://ddnet.org/mappers/{urllib.parse.quote(mp, safe='')}")
+
+    def _open_detail_preview(self):
+        if self.selected_map_name:
+            webbrowser.open(f"https://ddnet.org/mappreview/?map={urllib.parse.quote(self.selected_map_name, safe='')}")
+
+    def _open_detail_page(self):
+        if self.selected_map_name:
+            webbrowser.open(f"https://ddnet.org/maps/{urllib.parse.quote(self.selected_map_name, safe='')}")
+
+    def _render_map_detail(self):
+        m = self.map_by_name.get(self.selected_map_name)
+        if not m:
+            return
+        en = self.lang == "en"
+        self.md_title_lbl.configure(text=f"{m['map']}  [{m['category']} {format_stars(int(m['stars']))} • +{m['points']} pts]")
+        mp = m.get("mapper") or ""
+        self.md_mapper_lbl.configure(text=f"{'by' if en else 'автор:'} {mp}" if mp else "")
+
+        for w in self.md_stats_frame.winfo_children():
+            w.destroy()
+        trng = m.get("time_range")
+        tr_str = f"{self.format_duration(trng[0])} – {self.format_duration(trng[1])}" if trng else "—"
+        rep_str = f"{m['replay_ratio']}× ({m.get('total_finishes', 0):,} / {m['unique_finishers']:,})" if m.get("replay_ratio") else f"{m['unique_finishers']:,}"
+
+        cards = [
+            ("Entry / Median Skill" if en else "Порог / Медиана скилла", f"{m['entry_skill_pts']:,} / {m['median_skill_pts']:,}", f"{'Released' if en else 'Релиз'}: {m.get('released', '—')}"),
+            ("1st Finish (p25–p75)" if en else "Время 1-го финиша", self.format_duration(m["median_time_sec"]), tr_str),
+            ("Replayability" if en else "Реиграбельность", rep_str, "Total / Unique" if en else "Всего / Уник."),
+        ]
+        for col_i, (h, v, sub) in enumerate(cards):
+            self.md_stats_frame.grid_columnconfigure(col_i, weight=1)
+            f = tk.Frame(self.md_stats_frame, bg=XP_WHITE, relief="solid", bd=1, padx=8, pady=5)
+            f.grid(row=0, column=col_i, sticky="ew", padx=(0 if col_i == 0 else 4, 0))
+            tk.Label(f, text=h, bg=XP_WHITE, fg=XP_MUTED, font=FONT_SMALL, anchor="w").pack(fill="x")
+            tk.Label(f, text=v, bg=XP_WHITE, fg=XP_BLUE_DARK, font=("Tahoma", 10, "bold"), anchor="w").pack(fill="x")
+            tk.Label(f, text=sub, bg=XP_WHITE, fg=XP_MUTED, font=FONT_SMALL, anchor="w").pack(fill="x")
+
+        # Шкала размеров команд
+        c = self.md_team_canvas
+        c.delete("all")
+        c.update_idletasks()
+        W = max(300, c.winfo_width())
+        ts = m.get("team_sizes") or [m["duo_percent"], 0, 0]
+        share = m.get("team_share", 0)
+        if sum(ts) > 0:
+            txt = f"{'Team sizes' if en else 'Размеры команд'}: 2p={ts[0]}% • 3p={ts[1]}% • 4+p={ts[2]}%  ({'in /team' if en else 'доля /team'}: {share}%)"
+            c.create_text(2, 8, text=txt, anchor="w", font=FONT_SMALL, fill="#000000")
+            bw = W - 8
+            x0 = 4
+            for pct, col in zip(ts, ["#0054E3", "#1E8E3E", "#D97706"]):
+                seg_w = int(bw * (pct / 100.0))
+                if seg_w > 0:
+                    c.create_rectangle(x0, 18, x0 + seg_w, 30, fill=col, outline="")
+                    x0 += seg_w
+            c.create_rectangle(4, 18, 4 + bw, 30, outline=XP_IN_BORDER)
+        else:
+            c.create_text(2, 16, text="No /team finishes (Solo or /team 0)" if en else "Нет записей в /team (Solo или /team 0)", anchor="w", font=FONT_SMALL, fill=XP_MUTED)
+
+        # Чекпоинты
+        for w in self.cp_pills_frame.winfo_children():
+            w.destroy()
+        self.cp_seg_canvas.delete("all")
+
+        if not self.checkpoints_data or self.selected_map_name not in self.checkpoints_data:
+            self.cp_meta_lbl.configure(text="No CP stats" if en else "Нет данных по чекам")
+            self.cp_eta_lbl.configure(text="—")
+            return
+
+        info = self.checkpoints_data[self.selected_map_name]
+        cp_keys = sorted(int(k) for k in info["cps"].keys())
+        self.cp_meta_lbl.configure(text=f"{'CPs' if en else 'Чеков'}: {len(cp_keys)} (max #{info['max_cp']})")
         try:
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write(f"DDNet Route ({datetime.now().strftime('%Y-%m-%d %H:%M')})\n")
-                f.write(f"Sort: {self.sort_var.get()}\n")
-                f.write(self.players_summary_lbl.cget("text") + "\n")
-                f.write(self.route_summary_lbl.cget("text") + "\n")
-                f.write("-" * 80 + "\n")
-                for idx, m in enumerate(self.displayed_rows, 1):
-                    f.write(
-                        f"{idx:>3}. {m['map']} [{m['category']}, {m['stars']}★] "
-                        f"+{m['points']} pts | entry {m['entry_skill_pts']} / med {m['median_skill_pts']} | "
-                        f"~{self.format_duration(m['median_time_sec'])} | duo {m['duo_percent']}%\n"
-                    )
-            self.status_lbl.configure(text=self.tr("saved_ok", p=file_path))
+            cur = int(self.cp_num_var.get())
+        except ValueError:
+            cur = cp_keys[0]
+        if cur not in cp_keys and cp_keys:
+            self.cp_num_var.set(str(cp_keys[0]))
+
+        for k in cp_keys:
+            b = xp_button(self.cp_pills_frame, text=f"{'CP' if en else 'Чек'} {k}", command=lambda num=k: self._pick_cp(num))
+            b.pack(side="left", padx=2, pady=1)
+
+        self._render_cp_eta()
+        self._render_cp_segments(info, cp_keys)
+
+    def _pick_cp(self, num: int):
+        self.cp_num_var.set(str(num))
+        self._render_cp_eta()
+
+    def _render_cp_eta(self):
+        if not self.selected_map_name or not self.checkpoints_data or self.selected_map_name not in self.checkpoints_data:
+            return
+        info = self.checkpoints_data[self.selected_map_name]
+        en = self.lang == "en"
+        cp_str = self.cp_num_var.get().strip()
+        stat = info["cps"].get(cp_str)
+        if not stat:
+            self.cp_eta_lbl.configure(text=f"No stats for CP #{cp_str}" if en else f"Нет данных для чека №{cp_str}")
+            return
+        cp25, cp50, cp75 = stat["cp"]
+        r25, r50, r75 = stat["rem"]
+        t_min = self._parse_float_opt(self.cp_timer_var.get())
+        if t_min is None or t_min <= 0:
+            self.cp_eta_lbl.configure(
+                text=(f"To CP {cp_str}: med {self.format_duration(cp50)} (p25–p75: {self.format_duration(cp25)}–{self.format_duration(cp75)}, n={stat['n']})\n"
+                      f"Remaining: med {self.format_duration(r50)} (p25–p75: {self.format_duration(r25)}–{self.format_duration(r75)})")
+                if en else
+                (f"До чека {cp_str}: медиана {self.format_duration(cp50)} (p25–p75: {self.format_duration(cp25)}–{self.format_duration(cp75)}, n={stat['n']})\n"
+                 f"Остаток после чека: медиана {self.format_duration(r50)} (p25–p75: {self.format_duration(r25)}–{self.format_duration(r75)})")
+            )
+            return
+
+        u_sec = t_min * 60.0
+        pace = max(0.25, min(4.0, u_sec / max(cp50, 1)))
+        adj = 0.25 + 0.75 * pace
+        e_fast = r25 * (0.4 + 0.6 * pace)
+        e_real = r50 * adj
+        e_slow = r75 * adj
+        pct = min(99, max(1, round((cp50 / max(cp50 + r50, 1)) * 100)))
+        self.cp_eta_lbl.configure(
+            text=(f"Pace: {pace:.2f}× | Progress: ~{pct}%\n"
+                  f"🟢 Smoothly: ~{self.format_duration(e_fast)} (total ~{self.format_duration(u_sec + e_fast)})   |   "
+                  f"🔵 Realistic: ~{self.format_duration(e_real)} (total ~{self.format_duration(u_sec + e_real)})   |   "
+                  f"🟠 Stuck: ~{self.format_duration(e_slow)}")
+            if en else
+            (f"Темп до чека {cp_str}: {pace:.2f}× | Прогресс: ~{pct}%\n"
+             f"🟢 Бодро: ~{self.format_duration(e_fast)} (итого ~{self.format_duration(u_sec + e_fast)})   |   "
+             f"🔵 Реалистично: ~{self.format_duration(e_real)} (итого ~{self.format_duration(u_sec + e_real)})   |   "
+             f"🟠 Затупы: ~{self.format_duration(e_slow)}")
+        )
+
+    def _render_cp_segments(self, info: dict, cp_keys: list[int]):
+        c = self.cp_seg_canvas
+        c.delete("all")
+        c.update_idletasks()
+        W = max(400, c.winfo_width())
+        en = self.lang == "en"
+        segs = []
+        prev = 0
+        for k in cp_keys:
+            s = info["cps"][str(k)]
+            lbl = (f"Start → CP {k}" if en else f"Старт → Чек {k}") if prev == 0 else (f"CP {k-1} → CP {k}" if en else f"Чек {k-1} → {k}")
+            segs.append((lbl, max(1, s["cp"][1] - prev), s["cp"][1]))
+            prev = s["cp"][1]
+        last = info["cps"][str(cp_keys[-1])]
+        segs.append((f"CP {cp_keys[-1]} → Fin" if en else f"Чек {cp_keys[-1]} → Фин.", max(1, last["rem"][1]), last["cp"][1] + last["rem"][1]))
+
+        max_d = max(x[1] for x in segs) or 1
+        y = 10
+        bar_x0, bar_x1 = 115, max(200, W - 135)
+        for lbl, dur, cum in segs:
+            ratio = dur / max_d
+            col = "#CC3333" if ratio > 0.75 else ("#D9822B" if ratio > 0.45 else XP_BLUE)
+            c.create_text(8, y + 7, text=lbl, anchor="w", font=FONT_SMALL, fill="#000000")
+            c.create_rectangle(bar_x0, y, bar_x1, y + 14, fill=XP_BG, outline=XP_BORDER)
+            bw = max(6, int((bar_x1 - bar_x0) * ratio))
+            c.create_rectangle(bar_x0, y, bar_x0 + bw, y + 14, fill=col, outline="")
+            c.create_text(W - 8, y + 7, text=f"+{self.format_duration(dur)} (∑ {self.format_duration(cum)})", anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+            y += 22
+
+    # ------------------------------------------------------------------
+    # TAB 3: ГРАФИК ПРОГРЕССА И АКТИВНОСТИ
+    # ------------------------------------------------------------------
+    def _set_graph_nicks(self, nicks: list[str]):
+        for r in self.graph_nick_rows:
+            r["frame"].destroy()
+        self.graph_nick_rows.clear()
+        for n in nicks[:5]:
+            self._add_graph_nick(n)
+
+    def _add_graph_nick(self, nick: str = ""):
+        if len(self.graph_nick_rows) >= 5:
+            return
+        idx = len(self.graph_nick_rows)
+        col = GRAPH_COLORS[idx % len(GRAPH_COLORS)]
+        f = tk.Frame(self.g_players_frame, bg=XP_BG)
+        f.pack(side="left", padx=(0, 6))
+        tk.Label(f, text="●", bg=XP_BG, fg=col, font=FONT_BOLD).pack(side="left")
+        v = tk.StringVar(value=nick)
+        e = xp_entry(f, textvariable=v, width=13)
+        e.pack(side="left", padx=2)
+        e.bind("<Return>", lambda _e: self.on_graph_build())
+        rd = {"frame": f, "var": v}
+        if idx > 0:
+            tk.Button(f, text="✕", bg="#D9B6B6", fg="#660000", bd=1, font=FONT_SMALL, command=lambda r=rd: self._remove_graph_nick(r)).pack(side="left")
+        self.graph_nick_rows.append(rd)
+        self.g_add_btn.configure(state="disabled" if len(self.graph_nick_rows) >= 5 else "normal")
+
+    def _remove_graph_nick(self, rd: dict):
+        if len(self.graph_nick_rows) <= 1:
+            return
+        rd["frame"].destroy()
+        self.graph_nick_rows.remove(rd)
+        self.g_add_btn.configure(state="normal")
+
+    def _graph_from_planner(self):
+        nicks = [r["nick_var"].get().strip() for r in self.player_rows if r["nick_var"].get().strip()][:5]
+        if not nicks:
+            return
+        self._set_graph_nicks(nicks)
+        self.on_graph_build()
+
+    def on_graph_build(self):
+        if self.is_busy:
+            return
+        nicks, seen = [], set()
+        for r in self.graph_nick_rows:
+            n = r["var"].get().strip()
+            if n and n not in seen:
+                seen.add(n)
+                nicks.append(n)
+        if not nicks:
+            messagebox.showinfo("Info", self.tr("err_no_nick"))
+            return
+        self._save_config()
+        self.is_busy = True
+        self.g_build_btn.configure(state="disabled")
+        threading.Thread(target=self._graph_worker, args=(nicks,), daemon=True).start()
+
+    def _graph_worker(self, nicks: list[str]):
+        try:
+            loaded = []
+            for i, n in enumerate(nicks, 1):
+                self.after(0, lambda idx=i, t=len(nicks), nm=n: self.status_lbl.configure(
+                    text=self.tr("status_fetching", i=idx, t=t, n=nm)
+                ))
+                prof = self._fetch_player_cached(n)
+                if not prof["maps"]:
+                    raise ValueError(f"No map history for '{n}'.")
+                loaded.append(prof)
+            self.after(0, lambda: self._on_graph_loaded(loaded))
         except Exception as e:
-            messagebox.showerror("Error", str(e))
+            self.after(0, lambda err=str(e): self._on_graph_err(err))
+
+    def _on_graph_err(self, err: str):
+        self.is_busy = False
+        self.g_build_btn.configure(state="normal")
+        self.status_lbl.configure(text=err)
+        messagebox.showerror("Error", err)
+
+    def _on_graph_loaded(self, loaded: list[dict]):
+        self.is_busy = False
+        self.g_build_btn.configure(state="normal")
+        self.status_lbl.configure(text=self.tr("status_ready"))
+        self.graph_players_data = loaded
+        self.act_player_idx = 0
+        self._prepare_activity_data(True)
+        self._rebuild_graph_series(True)
+
+    def _paint_graph_toolbar(self):
+        for k, b in self.g_metric_btns.items():
+            act = k == self.graph_metric
+            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+        for k, b in self.g_axis_btns.items():
+            act = k == self.graph_axis
+            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+        for k, b in self.g_tf_btns.items():
+            act = k == self.graph_tf
+            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+
+    def _set_graph_metric(self, m: str):
+        self.graph_metric = m
+        self._paint_graph_toolbar()
+        if self.graph_players_data:
+            self._rebuild_graph_series(False)
+
+    def _set_graph_axis(self, a: str):
+        self.graph_axis = a
+        self._paint_graph_toolbar()
+        if self.graph_players_data:
+            self._rebuild_graph_series(True)
+
+    def _set_graph_tf(self, tf: str):
+        self.graph_tf = tf
+        self._paint_graph_toolbar()
+        if self.graph_full_bounds:
+            mn, mx = self.graph_full_bounds
+            wins = {"1d": 86400, "1w": 7 * 86400, "1m": 30 * 86400, "1y": 365 * 86400, "3y": 3 * 365 * 86400}
+            w = wins.get(tf)
+            self.graph_view_bounds = (mn, mx) if (not w or (mx - mn) <= w) else (mx - w, mx)
+            self._draw_main_graph()
+
+    def _build_series_for_player(self, prof: dict) -> list[dict]:
+        valid = sorted((x for x in prof["maps"] if x[2] > 0), key=lambda x: x[2])
+        if not valid:
+            return []
+        first_ts = valid[0][2]
+        cum_pts, map_cnt = 0, 0
+        rec_skills, top5 = [], []
+        pts = []
+        for m_name, m_pts, ts, _runs in valid:
+            cum_pts += m_pts
+            map_cnt += 1
+            meta = self.map_by_name.get(m_name)
+            if meta and meta["points"] > 0:
+                rec_skills.append(meta["median_skill_pts"])
+                if len(rec_skills) > 12:
+                    rec_skills.pop(0)
+                top5.append(meta["median_skill_pts"])
+                top5.sort(reverse=True)
+                del top5[5:]
+            roll = round(sum(rec_skills) / len(rec_skills)) if rec_skills else 0
+            peak = round(sum(top5) / len(top5)) if top5 else 0
+            xv = (ts - first_ts) if self.graph_axis == "day0" else ts
+            yv = roll if self.graph_metric == "skill" else (peak if self.graph_metric == "peak" else (map_cnt if self.graph_metric == "maps" else cum_pts))
+            if pts and pts[-1]["x"] == xv:
+                last = pts[-1]
+                last.update(y=yv, pts=cum_pts, skill=roll, peak=peak, map_cnt=map_cnt)
+                last["maps"].append((m_name, m_pts))
+            else:
+                pts.append({"x": xv, "y": yv, "ts": ts, "day_sec": ts - first_ts, "pts": cum_pts, "skill": roll, "peak": peak, "map_cnt": map_cnt, "maps": [(m_name, m_pts)]})
+        return pts
+
+    def _rebuild_graph_series(self, reset_bounds: bool):
+        self.graph_series_cache = []
+        for i, p in enumerate(self.graph_players_data):
+            pts = self._build_series_for_player(p)
+            if pts:
+                self.graph_series_cache.append({"nick": p["nick"], "color": GRAPH_COLORS[i % len(GRAPH_COLORS)], "pts": pts})
+        if reset_bounds or not self.graph_full_bounds:
+            xs = [pt["x"] for s in self.graph_series_cache for pt in s["pts"]]
+            if xs:
+                mn, mx = min(xs), max(xs)
+                if mn == mx:
+                    mx = mn + 60
+                self.graph_full_bounds = (mn, mx)
+            else:
+                self.graph_full_bounds = (0, 60)
+            self._set_graph_tf(self.graph_tf)
+        self._render_graph_summary()
+        self._draw_main_graph()
+        self._draw_activity_canvas()
+
+    def _render_graph_summary(self):
+        for w in self.g_summary_frame.winfo_children():
+            w.destroy()
+        if not self.graph_players_data:
+            return
+        en = self.lang == "en"
+        now_sec = time.time()
+        today_mid = int(now_sec // 86400) * 86400
+
+        for idx, p in enumerate(self.graph_players_data):
+            col = GRAPH_COLORS[idx % len(GRAPH_COLORS)]
+            p_act = {it["date"]: float(it.get("hours_played", 0) or 0) for it in p.get("activity", []) if it.get("date")}
+            dated = sorted((x for x in p["maps"] if x[2] > 0), key=lambda x: x[2])
+            first_dt = datetime.fromtimestamp(dated[0][2], tz=timezone.utc).strftime("%Y-%m-%d") if dated else "—"
+            last_ts = dated[-1][2] if dated else 0
+            days_since = int((now_sec - last_ts) // 86400) if last_ts else 9999
+
+            hard_name, hard_val, hard_ts = "—", -1, 0
+            tot_runs = 0
+            for m_name, _pts, ts, runs in p["maps"]:
+                tot_runs += runs
+                meta = self.map_by_name.get(m_name)
+                if meta and meta["points"] > 0 and meta["median_skill_pts"] > hard_val:
+                    hard_val, hard_name, hard_ts = meta["median_skill_pts"], m_name, ts
+            hard_ago = f"{max(0, int((now_sec - hard_ts) // 86400))}{'d ago' if en else 'дн назад'}" if hard_ts else ""
+
+            h30, hp30 = 0.0, 0.0
+            for d_str, hrs in p_act.items():
+                try:
+                    dts = datetime.strptime(d_str, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+                except ValueError:
+                    continue
+                age = (today_mid - dts) / 86400.0
+                if 0 <= age < 30:
+                    h30 += hrs
+                elif 30 <= age < 60:
+                    hp30 += hrs
+            nm30 = sum(1 for x in dated if (now_sec - x[2]) < 30 * 86400)
+
+            if h30 < 1 and days_since > 30:
+                form = f"💤 {'Inactive' if en else 'Не играет'} ({days_since}{'d' if en else 'д'})"
+                fc = XP_MUTED
+            elif h30 >= max(8.0, hp30 * 1.25) or nm30 >= 8:
+                form = "🔥 Progressing" if en else "🔥 Прогрессирует"
+                fc = "#1E8E3E"
+            elif h30 >= 4 or nm30 >= 2:
+                form = "⚡ Active" if en else "⚡ Активно играет"
+                fc = XP_BLUE
+            else:
+                form = "📉 Slowing down" if en else "📉 Идёт на спад"
+                fc = "#C47200"
+
+            rep = (tot_runs / len(p["maps"])) if p["maps"] else 1.0
+            row = tk.Frame(self.g_summary_frame, bg=XP_PANEL, relief="solid", bd=1, padx=8, pady=3)
+            row.pack(fill="x", pady=1)
+            tk.Label(row, text=f"● {p['nick']}", bg=XP_PANEL, fg=col, font=FONT_BOLD, width=18, anchor="w").pack(side="left")
+            tk.Label(row, text=form, bg=XP_PANEL, fg=fc, font=FONT_BOLD, width=22, anchor="w").pack(side="left")
+            tk.Label(
+                row,
+                text=f"{p['pts']:,} pts • 30{'d' if en else 'д'}: {round(h30)}{'h' if en else 'ч'} (+{nm30})  |  "
+                     f"{'Hardest' if en else 'Топ карта'}: {hard_name} ({hard_val:,} {hard_ago})  |  "
+                     f"{'Replay' if en else 'Реигр'}: {rep:.2f}×  |  {'Since' if en else 'С'} {first_dt}",
+                bg=XP_PANEL, fg="#000000", font=FONT_SMALL, anchor="w",
+            ).pack(side="left", fill="x", expand=True)
+
+    def _draw_main_graph(self):
+        c = self.graph_canvas
+        c.delete("all")
+        if not self.graph_series_cache or not self.graph_view_bounds:
+            return
+        c.update_idletasks()
+        W, H = max(320, c.winfo_width()), max(180, c.winfo_height())
+        pad_l, pad_r, pad_t, pad_b = 58, 18, 16, 28
+        pw, ph = W - pad_l - pad_r, H - pad_t - pad_b
+        min_x, max_x = self.graph_view_bounds
+        max_x = max(min_x + 1, max_x)
+        span_x = max_x - min_x
+
+        min_y, max_y = float("inf"), float("-inf")
+        for s in self.graph_series_cache:
+            prev = None
+            for pt in s["pts"]:
+                if pt["x"] < min_x:
+                    prev = pt
+                    continue
+                if pt["x"] > max_x:
+                    break
+                min_y = min(min_y, pt["y"])
+                max_y = max(max_y, pt["y"])
+            if prev and prev["x"] <= min_x:
+                min_y = min(min_y, prev["y"])
+                max_y = max(max_y, prev["y"])
+        if min_y == float("inf"):
+            min_y, max_y = 0, 100
+        if min_y < max_y * 0.12:
+            min_y = 0
+        if max_y <= min_y:
+            max_y = min_y + 10
+        py = (max_y - min_y) * 0.08
+        min_y = max(0, int(min_y - py))
+        max_y = int(max_y + py) + 1
+
+        def to_x(x):
+            return pad_l + ((x - min_x) / span_x) * pw
+
+        def to_y(y):
+            return pad_t + ph - ((y - min_y) / (max_y - min_y)) * ph
+
+        # Сетка
+        for i in range(6):
+            val = round(min_y + ((max_y - min_y) / 5.0) * i)
+            y = to_y(val)
+            c.create_line(pad_l, y, W - pad_r, y, fill="#E5E3D8")
+            lbl = f"{val/1000:.1f}k" if val >= 1000 else str(val)
+            c.create_text(pad_l - 6, y, text=lbl, anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+
+        en = self.lang == "en"
+        for i in range(6):
+            xv = min_x + (span_x / 5.0) * i
+            px = to_x(xv)
+            c.create_line(px, pad_t, px, H - pad_b, fill="#E5E3D8")
+            if self.graph_axis == "day0":
+                xl = f"{round(xv/3600)}{'h' if en else 'ч'}" if span_x <= 3 * 86400 else f"{'D' if en else 'Д'}{round(xv/86400)}"
+            else:
+                dt = datetime.fromtimestamp(xv, tz=timezone.utc)
+                xl = dt.strftime("%m-%d %H:%M") if span_x <= 3 * 86400 else (dt.strftime("%m-%d") if span_x <= 90 * 86400 else dt.strftime("%Y-%m"))
+            c.create_text(px, H - pad_b + 6, text=xl, anchor="n", font=FONT_SMALL, fill=XP_MUTED)
+
+        c.create_rectangle(pad_l, pad_t, W - pad_r, H - pad_b, outline=XP_BORDER)
+
+        full_max_x = self.graph_full_bounds[1] if self.graph_full_bounds else max_x
+        for s in self.graph_series_cache:
+            vis, last_b, first_a = [], None, None
+            for pt in s["pts"]:
+                if pt["x"] < min_x:
+                    last_b = pt
+                elif pt["x"] > max_x:
+                    if not first_a:
+                        first_a = pt
+                    break
+                else:
+                    vis.append(pt)
+            draw_pts = []
+            if last_b:
+                draw_pts.append(last_b)
+            draw_pts.extend(vis)
+            if first_a:
+                draw_pts.append(first_a)
+
+            last_real = s["pts"][-1]
+            tail_x = min(max_x, full_max_x)
+            if last_real["x"] < tail_x and tail_x >= min_x and draw_pts:
+                draw_pts.append({**last_real, "x": tail_x, "is_tail": True})
+            if len(draw_pts) < 2:
+                if len(draw_pts) == 1 and min_x <= draw_pts[0]["x"] <= max_x:
+                    cx, cy = to_x(draw_pts[0]["x"]), to_y(draw_pts[0]["y"])
+                    c.create_oval(cx - 3, cy - 3, cx + 3, cy + 3, fill=s["color"], outline=s["color"])
+                continue
+
+            coords = []
+            for pt in draw_pts:
+                cx = max(pad_l, min(W - pad_r, to_x(pt["x"])))
+                cy = max(pad_t, min(H - pad_b, to_y(pt["y"])))
+                coords.extend((cx, cy))
+            c.create_line(*coords, fill=s["color"], width=2.2)
+
+            if len(vis) <= 55:
+                for pt in vis:
+                    cx, cy = to_x(pt["x"]), to_y(pt["y"])
+                    c.create_oval(cx - 2.5, cy - 2.5, cx + 2.5, cy + 2.5, fill=s["color"], outline=s["color"])
+
+        self._graph_meta = (pad_l, pad_r, pad_t, pad_b, W, H, min_x, max_x, span_x, to_x, to_y, full_max_x)
+
+    def _on_g_down(self, event):
+        if self.graph_view_bounds:
+            self._g_drag = (event.x, self.graph_view_bounds)
+            self._hide_canvas_tip()
+
+    def _on_g_drag(self, event):
+        if not self._g_drag or not self._graph_meta or not self.graph_full_bounds:
+            return
+        start_x, (b0, b1) = self._g_drag
+        pad_l, pad_r, _, _, W, _, *_ = self._graph_meta
+        pw = max(100, W - pad_l - pad_r)
+        span = b1 - b0
+        dx = -((event.x - start_x) / pw) * span
+        f0, f1 = self.graph_full_bounds
+        n0, n1 = b0 + dx, b1 + dx
+        if n0 < f0:
+            n0, n1 = f0, f0 + span
+        if n1 > f1:
+            n1 = f1
+            n0 = max(f0, f1 - span)
+        self.graph_view_bounds = (n0, n1)
+        self.graph_tf = ""
+        self._paint_graph_toolbar()
+        self._draw_main_graph()
+
+    def _on_g_up(self, _e):
+        self._g_drag = None
+
+    def _on_g_wheel(self, event):
+        if not self._graph_meta or not self.graph_view_bounds or not self.graph_full_bounds:
+            return
+        pad_l, pad_r, _, _, W, _, *_ = self._graph_meta
+        pw = max(100, W - pad_l - pad_r)
+        frac = max(0.0, min(1.0, (event.x - pad_l) / pw))
+        b0, b1 = self.graph_view_bounds
+        f0, f1 = self.graph_full_bounds
+        cur = b1 - b0
+        zoom_in = getattr(event, "delta", 0) > 0 or getattr(event, "num", 0) == 4
+        new_span = max(60, min(f1 - f0, cur * (0.76 if zoom_in else 1.30)))
+        anchor = b0 + frac * cur
+        n0 = anchor - frac * new_span
+        n1 = n0 + new_span
+        if n0 < f0:
+            n0, n1 = f0, f0 + new_span
+        if n1 > f1:
+            n1 = f1
+            n0 = max(f0, f1 - new_span)
+        self.graph_view_bounds = (n0, n1)
+        self.graph_tf = ""
+        self._paint_graph_toolbar()
+        self._draw_main_graph()
+
+    def _on_g_hover(self, event):
+        if self._g_drag or not self._graph_meta or not self.graph_series_cache:
+            return
+        pad_l, pad_r, pad_t, pad_b, W, H, min_x, max_x, span_x, to_x, to_y, full_max_x = self._graph_meta
+        if not (pad_l <= event.x <= W - pad_r and pad_t <= event.y <= H - pad_b):
+            self._hide_canvas_tip()
+            return
+        self.graph_canvas.delete("hover_ov")
+        self.graph_canvas.create_line(event.x, pad_t, event.x, H - pad_b, fill="#999999", dash=(3, 3), tags="hover_ov")
+
+        target_x = min_x + ((event.x - pad_l) / max(1, W - pad_l - pad_r)) * span_x
+        en = self.lang == "en"
+        lines = []
+        for s in self.graph_series_cache:
+            last_r = s["pts"][-1]
+            if target_x > last_r["x"] and target_x <= full_max_x:
+                best, dot_x, on_tail = last_r, target_x, True
+            else:
+                best = min(s["pts"], key=lambda pt: abs(pt["x"] - target_x))
+                dot_x, on_tail = best["x"], False
+            if min_x <= dot_x <= max_x:
+                cx, cy = to_x(dot_x), to_y(best["y"])
+                self.graph_canvas.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=s["color"], outline="#000000", tags="hover_ov")
+
+            val = (f"{best['skill']:,} {'avg med' if en else 'ср. мед.'}" if self.graph_metric == "skill"
+                   else f"{best['peak']:,} {'top-5 med' if en else 'топ-5 мед.'}" if self.graph_metric == "peak"
+                   else f"{best['map_cnt']:,} {'maps' if en else 'карт'}" if self.graph_metric == "maps"
+                   else f"{best['pts']:,} pts")
+            dt_s = datetime.fromtimestamp(best["ts"], tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
+            dl = f"{'Day' if en else 'День'} {best['day_sec']//86400} ({dt_s})" if self.graph_axis == "day0" else dt_s
+            tail_s = f" [{'last finish' if en else 'посл. финиш'}]" if on_tail else ""
+            lines.append(f"{s['nick']}: {val} ({dl}{tail_s})")
+            if len(self.graph_series_cache) == 1 and not on_tail and best["maps"]:
+                top = sorted(best["maps"], key=lambda x: x[1], reverse=True)[:3]
+                lines.extend(f"  +{x[1]} {x[0]}" for x in top)
+
+        self._show_canvas_tip("\n".join(lines), event.x_root + 14, event.y_root + 14)
+
+    # ------------------------------------------------------------------
+    # АКТИВНОСТЬ (МЕСЯЦЫ -> 7-РЯДНАЯ СЕТКА КУБИКОВ)
+    # ------------------------------------------------------------------
+    def _prepare_activity_data(self, reset_tf: bool):
+        for w in self.act_player_frame.winfo_children():
+            w.destroy()
+        if not self.graph_players_data:
+            return
+        if self.act_player_idx >= len(self.graph_players_data):
+            self.act_player_idx = 0
+
+        if len(self.graph_players_data) > 1:
+            for idx, pl in enumerate(self.graph_players_data):
+                act_ok = bool(pl.get("activity"))
+                b = xp_button(
+                    self.act_player_frame, text=pl["nick"],
+                    command=lambda i=idx: self._pick_act_player(i),
+                )
+                if idx == self.act_player_idx:
+                    b.configure(bg=XP_BLUE_SEL, fg="#FFFFFF")
+                if not act_ok:
+                    b.configure(state="disabled")
+                b.pack(side="left", padx=(0, 4))
+
+        p = self.graph_players_data[self.act_player_idx]
+        self.act_daily_map = {}
+        for it in p.get("activity", []):
+            d = it.get("date")
+            if d:
+                self.act_daily_map[d] = self.act_daily_map.get(d, 0.0) + float(it.get("hours_played", 0) or 0)
+
+        self.act_fin_day, self.act_fin_mon = {}, {}
+        for _nm, pts, ts, _r in p.get("maps", []):
+            if ts <= 0:
+                continue
+            d_s = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+            ym = d_s[:7]
+            c0, p0 = self.act_fin_day.get(d_s, (0, 0))
+            self.act_fin_day[d_s] = (c0 + 1, p0 + pts)
+            mc0, mp0 = self.act_fin_mon.get(ym, (0, 0))
+            self.act_fin_mon[ym] = (mc0 + 1, mp0 + pts)
+
+        if not self.act_daily_map:
+            self.act_stats_lbl.configure(text="—")
+            self.act_full_bounds = None
+            return
+
+        min_ts, max_ts = float("inf"), float("-inf")
+        tot_h, act_d = 0.0, 0
+        wd_h = [0.0] * 7
+        for d_s, hrs in self.act_daily_map.items():
+            try:
+                ts = int(datetime.strptime(d_s, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+            except ValueError:
+                continue
+            min_ts, max_ts = min(min_ts, ts), max(max_ts, ts)
+            tot_h += hrs
+            if hrs > 0:
+                act_d += 1
+                wd_h[datetime.fromtimestamp(ts, tz=timezone.utc).weekday()] += hrs
+
+        today_ts = int(time.time() // 86400) * 86400
+        max_ts = max(max_ts, today_ts)
+        max_strk, run = 0, 0
+        ts = int(min_ts)
+        while ts <= today_ts:
+            ds = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+            if self.act_daily_map.get(ds, 0) > 0:
+                run += 1
+                max_strk = max(max_strk, run)
+            else:
+                run = 0
+            ts += 86400
+
+        cur_strk, chk = 0, today_ts
+        if self.act_daily_map.get(datetime.fromtimestamp(chk, tz=timezone.utc).strftime("%Y-%m-%d"), 0) <= 0:
+            chk -= 86400
+        while chk >= min_ts:
+            ds = datetime.fromtimestamp(chk, tz=timezone.utc).strftime("%Y-%m-%d")
+            if self.act_daily_map.get(ds, 0) > 0:
+                cur_strk += 1
+                chk -= 86400
+            else:
+                break
+
+        en = self.lang == "en"
+        wd_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] if en else ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+        best_wd = max(range(7), key=lambda i: wd_h[i])
+        self.act_stats_lbl.configure(
+            text=(f"{p['nick']} — Total: {round(tot_h):,}h ({act_d}d) • Max streak: {max_strk}d • Cur: {cur_strk}d • Top: {wd_names[best_wd]} ({round(wd_h[best_wd])}h)"
+                  if en else
+                  f"{p['nick']} — Всего: {round(tot_h):,}ч ({act_d} актив. дн.) • Макс. стрик: {max_strk}д • Текущий: {cur_strk}д • Топ: {wd_names[best_wd]} ({round(wd_h[best_wd])}ч)")
+        )
+
+        self.act_full_bounds = (int(min_ts), max(int(min_ts) + 29 * 86400, int(max_ts)))
+        if reset_tf:
+            self._set_act_tf("1y")
+
+    def _pick_act_player(self, idx: int):
+        self.act_player_idx = idx
+        self._prepare_activity_data(True)
+        self._draw_activity_canvas()
+
+    def _set_act_tf(self, tf: str):
+        for k, b in self.act_tf_btns.items():
+            b.configure(bg=XP_BLUE_SEL if k == tf else XP_BTN, fg="#FFFFFF" if k == tf else "#000000")
+        if not self.act_full_bounds:
+            return
+        mn, mx = self.act_full_bounds
+        wins = {"1m": 30 * 86400, "3m": 90 * 86400, "1y": 365 * 86400}
+        w = wins.get(tf)
+        self.act_view_bounds = (mn, mx) if (not w or (mx - mn) <= w) else (mx - w, mx)
+        self._draw_activity_canvas()
+
+    def _day_color(self, hrs: float) -> str:
+        if hrs <= 0:
+            return "#E5E2D6"
+        if hrs < 1.0:
+            return "#E5B83B"
+        if hrs < 4.0:
+            return "#34B86E"
+        return "#D64545"
+
+    def _draw_activity_canvas(self):
+        c = self.act_canvas
+        c.delete("all")
+        self.act_hitboxes = []
+        if not self.act_view_bounds or not self.act_daily_map:
+            return
+        c.update_idletasks()
+        W, H = max(320, c.winfo_width()), max(140, c.winfo_height())
+        en = self.lang == "en"
+        start_d = (int(self.act_view_bounds[0]) // 86400) * 86400
+        end_d = (int(self.act_view_bounds[1]) // 86400) * 86400
+        span_days = (end_d - start_d) // 86400 + 1
+
+        if span_days <= 310:
+            pad_l, pad_r, pad_t, pad_b = 34, 10, 20, 8
+            pw, ph = W - pad_l - pad_r, H - pad_t - pad_b
+            dow0 = datetime.fromtimestamp(start_d, tz=timezone.utc).weekday()
+            grid_start = start_d - dow0 * 86400
+            tot_grid = (end_d - grid_start) // 86400 + 1
+            cols = max(1, (tot_grid + 6) // 7)
+            step_x = pw / cols
+            step_y = ph / 7.0
+            gx = max(2, min(5, int(step_x * 0.12)))
+            gy = max(2, min(4, int(step_y * 0.16)))
+            cw, ch = max(3, step_x - gx), max(4, step_y - gy)
+
+            wd_n = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] if en else ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+            for r in (0, 2, 4, 6):
+                c.create_text(pad_l - 5, pad_t + r * step_y + ch / 2, text=wd_n[r], anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+
+            last_lbl_x, last_ym = -999, ""
+            for col in range(cols):
+                x = pad_l + col * step_x
+                for row in range(7):
+                    ts = grid_start + (col * 7 + row) * 86400
+                    if start_d <= ts <= end_d:
+                        ym = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m")
+                        if ym != last_ym and x - last_lbl_x >= 46:
+                            c.create_text(x, pad_t - 4, text=ym, anchor="sw", font=FONT_SMALL, fill=XP_BLUE_DARK)
+                            last_lbl_x, last_ym = x, ym
+                        break
+                for row in range(7):
+                    ts = grid_start + (col * 7 + row) * 86400
+                    if not (start_d <= ts <= end_d):
+                        continue
+                    dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+                    ds = dt.strftime("%Y-%m-%d")
+                    hrs = self.act_daily_map.get(ds, 0.0)
+                    col_f = self._day_color(hrs)
+                    y = pad_t + row * step_y
+                    c.create_rectangle(x, y, x + cw, y + ch, fill=col_f, outline=XP_BORDER if hrs <= 0 else "")
+                    if cw >= 46:
+                        txt_c = XP_MUTED if hrs <= 0 else ("#000000" if hrs < 4 else "#FFFFFF")
+                        lbl = f"{dt.day} · {hrs:.1f}{'h' if en else 'ч'}" if hrs > 0 else str(dt.day)
+                        c.create_text(x + cw / 2, y + ch / 2, text=lbl, font=FONT_SMALL, fill=txt_c)
+                    self.act_hitboxes.append({"x": x, "y": y, "w": cw, "h": ch, "kind": "day", "label": ds, "hrs": hrs})
+            return
+
+        # Месячные столбики
+        pad_l, pad_r, pad_t, pad_b = 40, 14, 16, 24
+        pw, ph = W - pad_l - pad_r, H - pad_t - pad_b
+        by_m: dict[str, dict] = {}
+        ts = start_d
+        while ts <= end_d:
+            ds = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+            ym = ds[:7]
+            b = by_m.setdefault(ym, {"hrs": 0.0, "act": 0, "tot": 0, "s": ts, "e": ts})
+            h = self.act_daily_map.get(ds, 0.0)
+            b["hrs"] += h
+            b["tot"] += 1
+            b["e"] = ts
+            if h > 0:
+                b["act"] += 1
+            ts += 86400
+        bars = list(by_m.items())
+        if not bars:
+            return
+        max_h = max(max(b["hrs"] for _, b in bars), 10.0)
+        for i in range(4):
+            v = round((max_h / 3.0) * i)
+            y = pad_t + ph - (v / max_h) * ph
+            c.create_line(pad_l, y, W - pad_r, y, fill="#E5E3D8")
+            c.create_text(pad_l - 5, y, text=f"{v}{'h' if en else 'ч'}", anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+
+        step = pw / len(bars)
+        bw = max(3, step * 0.72)
+        every = max(1, (len(bars) + 11) // 12)
+        for i, (ym, b) in enumerate(bars):
+            avg = b["hrs"] / max(1, b["tot"])
+            col = "#E5E2D6" if b["hrs"] <= 0 else ("#E5B83B" if avg < 0.4 else ("#34B86E" if avg < 1.8 else "#D64545"))
+            x = pad_l + i * step + (step - bw) / 2
+            bh = 8 if b["hrs"] <= 0 else max(8, (b["hrs"] / max_h) * ph)
+            y = pad_t + ph - bh
+            c.create_rectangle(x, y, x + bw, pad_t + ph, fill=col, outline=XP_BORDER if b["hrs"] <= 0 else "")
+            if b["hrs"] >= 1 and bw >= 20:
+                c.create_text(x + bw / 2, y - 2, text=f"{b['hrs']:.0f}", anchor="s", font=FONT_SMALL, fill="#000000")
+            if i % every == 0:
+                c.create_text(x + bw / 2, H - pad_b + 4, text=ym[2:], anchor="n", font=FONT_SMALL, fill=XP_MUTED)
+            self.act_hitboxes.append({"x": pad_l + i * step, "y": pad_t, "w": step, "h": ph, "kind": "month", "label": ym, **b})
+
+    def _on_act_down(self, event):
+        if self.act_view_bounds:
+            self._act_drag = (event.x, self.act_view_bounds, False)
+
+    def _on_act_drag(self, event):
+        if not self._act_drag or not self.act_full_bounds:
+            return
+        sx, (b0, b1), moved = self._act_drag
+        if abs(event.x - sx) > 4:
+            moved = True
+        self._act_drag = (sx, (b0, b1), moved)
+        W = max(200, self.act_canvas.winfo_width() - 50)
+        span = b1 - b0
+        dx = -((event.x - sx) / W) * span
+        f0, f1 = self.act_full_bounds
+        n0, n1 = b0 + dx, b1 + dx
+        if n0 < f0:
+            n0, n1 = f0, f0 + span
+        if n1 > f1:
+            n1 = f1
+            n0 = max(f0, f1 - span)
+        self.act_view_bounds = (int(n0), int(n1))
+        for b in self.act_tf_btns.values():
+            b.configure(bg=XP_BTN, fg="#000000")
+        self._draw_activity_canvas()
+        self._hide_canvas_tip()
+
+    def _on_act_up(self, event):
+        drag = self._act_drag
+        self._act_drag = None
+        if drag and not drag[2]:
+            for hb in self.act_hitboxes:
+                if hb["x"] <= event.x <= hb["x"] + hb["w"] and hb["y"] <= event.y <= hb["y"] + hb["h"]:
+                    if hb["kind"] == "month":
+                        self.act_view_bounds = (hb["s"], max(hb["s"] + 27 * 86400, hb["e"]))
+                        for b in self.act_tf_btns.values():
+                            b.configure(bg=XP_BTN, fg="#000000")
+                        self._draw_activity_canvas()
+                    break
+
+    def _on_act_wheel(self, event):
+        if not self.act_view_bounds or not self.act_full_bounds:
+            return
+        pw = max(100, self.act_canvas.winfo_width() - 55)
+        frac = max(0.0, min(1.0, (event.x - 40) / pw))
+        b0, b1 = self.act_view_bounds
+        f0, f1 = self.act_full_bounds
+        cur = b1 - b0
+        zoom_in = getattr(event, "delta", 0) > 0 or getattr(event, "num", 0) == 4
+        new_span = max(14 * 86400, min(f1 - f0, cur * (0.72 if zoom_in else 1.35)))
+        anchor = b0 + frac * cur
+        n0 = anchor - frac * new_span
+        n1 = n0 + new_span
+        if n0 < f0:
+            n0, n1 = f0, f0 + new_span
+        if n1 > f1:
+            n1 = f1
+            n0 = max(f0, f1 - new_span)
+        self.act_view_bounds = (int(n0), int(n1))
+        for b in self.act_tf_btns.values():
+            b.configure(bg=XP_BTN, fg="#000000")
+        self._draw_activity_canvas()
+
+    def _on_act_hover(self, event):
+        if self._act_drag:
+            return
+        hit = next((hb for hb in self.act_hitboxes if hb["x"] <= event.x <= hb["x"] + hb["w"] and hb["y"] <= event.y <= hb["y"] + hb["h"]), None)
+        if not hit:
+            self._hide_canvas_tip()
+            return
+        en = self.lang == "en"
+        if hit["kind"] == "day":
+            fin = self.act_fin_day.get(hit["label"])
+            f_txt = f"\n🏁 +{fin[0]} {'maps' if en else 'карт'} (+{fin[1]} pts)" if fin else ""
+            txt = f"{hit['label']}: {hit['hrs']:.1f} {'h played' if en else 'ч сыграно'}{f_txt}"
+        else:
+            fin = self.act_fin_mon.get(hit["label"])
+            f_txt = f"\n🏁 +{fin[0]} {'maps' if en else 'карт'} (+{fin[1]} pts)" if fin else ""
+            txt = f"{hit['label']}: {hit['hrs']:.1f} {'h' if en else 'ч'} ({hit['act']}/{hit['tot']} {'days' if en else 'дн.'}){f_txt}"
+        self._show_canvas_tip(txt, event.x_root + 14, event.y_root + 14)
+
+    def _show_canvas_tip(self, text: str, x: int, y: int):
+        self._hide_canvas_tip()
+        self._canvas_tip_win = _create_xp_tip(self, text, x, y)
+
+    def _hide_canvas_tip(self):
+        if self._canvas_tip_win is not None:
+            try:
+                self._canvas_tip_win.destroy()
+            except tk.TclError:
+                pass
+            self._canvas_tip_win = None
 
 
 if __name__ == "__main__":
-    app = DDNetPlannerApp()
+    app = DDNetPlannerXPApp()
     app.mainloop()
