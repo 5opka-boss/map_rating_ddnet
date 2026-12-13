@@ -2281,7 +2281,7 @@ function renderMainCanvasChart() {
 
     const lastReal = s.pts[s.pts.length - 1];
     const tailX = Math.min(maxX, fullMaxX);
-    if (lastReal && lastReal.x < tailX && tailX >= minX) {
+    if (graphAxis !== "day0" && lastReal && lastReal.x < tailX && tailX >= minX) {
       if (drawPts.length) drawPts.push({ ...lastReal, x: tailX, isTail: true });
     }
     if (!drawPts.length) continue;
