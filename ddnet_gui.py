@@ -3079,7 +3079,7 @@ class DDNetPlannerXPApp(tk.Tk):
 
             last_real = s["pts"][-1]
             tail_x = min(max_x, full_max_x)
-            if last_real["x"] < tail_x and tail_x >= min_x and draw_pts:
+            if self.graph_axis != "day0" and last_real["x"] < tail_x and tail_x >= min_x and draw_pts:
                 draw_pts.append({**last_real, "x": tail_x, "is_tail": True})
             if len(draw_pts) < 2:
                 if len(draw_pts) == 1 and min_x <= draw_pts[0]["x"] <= max_x:
@@ -3169,7 +3169,7 @@ class DDNetPlannerXPApp(tk.Tk):
         lines = []
         for s in self.graph_series_cache:
             last_r = s["pts"][-1]
-            if target_x > last_r["x"] and target_x <= full_max_x:
+            if self.graph_axis != "day0" and target_x > last_r["x"] and target_x <= full_max_x:
                 best, dot_x, on_tail = last_r, target_x, True
             else:
                 best = min(s["pts"], key=lambda pt: abs(pt["x"] - target_x))
