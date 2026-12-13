@@ -29,26 +29,101 @@ PLAYER_CACHE_TTL = 600
 DEFAULT_TTL_HOURS = 24
 MAX_PLAYERS = 10
 
-# Палитра Windows XP Luna
-XP_BG = "#ECE9D8"
-XP_PANEL = "#F4F2EA"
-XP_WHITE = "#FFFFFF"
-XP_BORDER = "#ACA899"
-XP_IN_BORDER = "#7F9DB9"
-XP_BLUE = "#0054E3"
-XP_BLUE_DARK = "#003399"
-XP_BLUE_SEL = "#316AC5"
-XP_GREEN = "#389438"
-XP_GREEN_ACTIVE = "#45AC45"
-XP_BTN = "#EAE6D9"
-XP_BTN_ACTIVE = "#DCD6C4"
-XP_ODD = "#FFFFFF"
-XP_EVEN = "#EEF4FF"
-XP_EXTRA = "#E5E2D6"
-XP_TIP_BG = "#FFFFE1"
-XP_MUTED = "#555555"
-
-GRAPH_COLORS = ["#0054E3", "#1E8E3E", "#D97706", "#C026D3", "#7C3AED"]
+# Палитры Windows XP: Luna (светлая) и Royale Noir (тёмная)
+THEMES = {
+    "luna": {
+        "bg": "#ECE9D8",
+        "panel": "#F4F2EA",
+        "surface": "#FFFFFF",
+        "fg": "#000000",
+        "muted": "#555555",
+        "border": "#ACA899",
+        "in_border": "#7F9DB9",
+        "hdr_bg": "#0054E3",
+        "hdr_hi": "#3D95FF",
+        "hdr_lo": "#003699",
+        "hdr_fg": "#FFFFFF",
+        "badge_bg": "#1C68EE",
+        "accent": "#003399",
+        "accent_bright": "#0054E3",
+        "sel_bg": "#316AC5",
+        "sel_fg": "#FFFFFF",
+        "primary_bg": "#389438",
+        "primary_active": "#45AC45",
+        "btn_bg": "#EAE6D9",
+        "btn_active": "#DCD6C4",
+        "tab_bg": "#E1DDD0",
+        "tab_hover": "#EEF4FF",
+        "tree_hdr_bg": "#DCE6F7",
+        "tree_hdr_active": "#C5D7F5",
+        "tree_hdr_fg": "#003399",
+        "odd": "#FFFFFF",
+        "even": "#EEF4FF",
+        "extra": "#E5E2D6",
+        "extra_fg": "#555555",
+        "tip_bg": "#FFFFE1",
+        "tip_fg": "#000000",
+        "tip_border": "#000000",
+        "del_bg": "#D9B6B6",
+        "del_fg": "#660000",
+        "mech_exc": "#B83B3B",
+        "grid": "#E5E3D8",
+        "act_zero": "#E5E2D6",
+        "graph_colors": ["#0054E3", "#1E8E3E", "#D97706", "#C026D3", "#7C3AED"],
+        "form_active": "#0054E3",
+        "form_prog": "#1E8E3E",
+        "form_slow": "#C47200",
+        "cp_red": "#CC3333",
+        "cp_orange": "#D9822B",
+        "cp_blue": "#0054E3",
+    },
+    "noir": {
+        "bg": "#23262C",
+        "panel": "#2B2F37",
+        "surface": "#1A1D22",
+        "fg": "#E6EAF2",
+        "muted": "#9AA4B5",
+        "border": "#404754",
+        "in_border": "#4D586B",
+        "hdr_bg": "#15181E",
+        "hdr_hi": "#3A4252",
+        "hdr_lo": "#0B0D11",
+        "hdr_fg": "#F0F4FA",
+        "badge_bg": "#263042",
+        "accent": "#7EB2FF",
+        "accent_bright": "#5594F5",
+        "sel_bg": "#2E5FA8",
+        "sel_fg": "#FFFFFF",
+        "primary_bg": "#2E7D4B",
+        "primary_active": "#38965B",
+        "btn_bg": "#343944",
+        "btn_active": "#424957",
+        "tab_bg": "#252931",
+        "tab_hover": "#333945",
+        "tree_hdr_bg": "#2A3240",
+        "tree_hdr_active": "#364154",
+        "tree_hdr_fg": "#D6E3F8",
+        "odd": "#1D2026",
+        "even": "#242932",
+        "extra": "#16181D",
+        "extra_fg": "#747E90",
+        "tip_bg": "#1F242E",
+        "tip_fg": "#E8EEF7",
+        "tip_border": "#5D8AD6",
+        "del_bg": "#592B30",
+        "del_fg": "#FFBABA",
+        "mech_exc": "#A3363B",
+        "grid": "#2A2F3A",
+        "act_zero": "#2B313D",
+        "graph_colors": ["#5AA3FF", "#34D399", "#FBBF24", "#F472B6", "#A78BFA"],
+        "form_active": "#5AA3FF",
+        "form_prog": "#34D399",
+        "form_slow": "#FBBF24",
+        "cp_red": "#E05D5D",
+        "cp_orange": "#E6993E",
+        "cp_blue": "#4D92F5",
+    },
+}
 
 FONT_MAIN = ("Tahoma", 9)
 FONT_BOLD = ("Tahoma", 9, "bold")
@@ -246,6 +321,7 @@ I18N = {
         "atf_1m": "30д", "atf_3m": "3М", "atf_1y": "1Г",
         "act_hint": "Колёсико / клик по месяцу — зум в дни",
         "al_0": "0ч (нет)", "al_low": "<1ч (мало)", "al_norm": "1–4ч (норм)", "al_high": "4ч+ (много)",
+        "theme_tip": "Переключить тему: Windows XP Luna ↔ Royale Noir",
     },
     "en": {
         "app_title": "DDNet Route & Difficulty Planner [Windows XP Edition]",
@@ -390,20 +466,32 @@ I18N = {
         "atf_1m": "30d", "atf_3m": "3M", "atf_1y": "1Y",
         "act_hint": "Wheel / click month to zoom into days",
         "al_0": "0h (none)", "al_low": "<1h (low)", "al_norm": "1–4h (norm)", "al_high": "4h+ (high)",
+        "theme_tip": "Toggle theme: Windows XP Luna ↔ Royale Noir",
     },
 }
 
 
 # ==============================================================================
-# TOOLTIPS (XP YELLOW #FFFFE1)
+# TOOLTIPS (XP YELLOW / NOIR DARK)
 # ==============================================================================
+def _get_pal(widget) -> dict:
+    try:
+        top = widget.winfo_toplevel()
+        if hasattr(top, "pal"):
+            return top.pal
+    except Exception:
+        pass
+    return THEMES["luna"]
+
+
 def _create_xp_tip(parent, text: str, x: int, y: int) -> tk.Toplevel:
+    pal = _get_pal(parent)
     tw = tk.Toplevel(parent)
     tw.wm_overrideredirect(True)
     tw.wm_attributes("-topmost", True)
-    tw.configure(bg="#000000")
+    tw.configure(bg=pal["tip_border"])
     lbl = tk.Label(
-        tw, text=text, justify="left", bg=XP_TIP_BG, fg="#000000",
+        tw, text=text, justify="left", bg=pal["tip_bg"], fg=pal["tip_fg"],
         font=FONT_SMALL, wraplength=340, padx=7, pady=4,
     )
     lbl.pack(padx=1, pady=1)
@@ -559,10 +647,11 @@ def format_stars(stars: int) -> str:
 
 
 def xp_entry(parent, textvariable=None, width=None, **kw) -> tk.Entry:
+    pal = _get_pal(parent)
     opts = dict(
-        bg=XP_WHITE, fg="#000000", insertbackground="#000000",
+        bg=pal["surface"], fg=pal["fg"], insertbackground=pal["fg"],
         relief="solid", bd=1, highlightthickness=1,
-        highlightbackground=XP_IN_BORDER, highlightcolor=XP_BLUE,
+        highlightbackground=pal["in_border"], highlightcolor=pal["accent_bright"],
         font=FONT_MAIN,
     )
     if textvariable is not None:
@@ -574,9 +663,10 @@ def xp_entry(parent, textvariable=None, width=None, **kw) -> tk.Entry:
 
 
 def xp_button(parent, text="", command=None, primary=False, width=None, **kw) -> tk.Button:
-    bg = XP_GREEN if primary else XP_BTN
-    fg = "#FFFFFF" if primary else "#000000"
-    abg = XP_GREEN_ACTIVE if primary else XP_BTN_ACTIVE
+    pal = _get_pal(parent)
+    bg = pal["primary_bg"] if primary else pal["btn_bg"]
+    fg = "#FFFFFF" if primary else pal["fg"]
+    abg = pal["primary_active"] if primary else pal["btn_active"]
     opts = dict(
         text=text, command=command, bg=bg, fg=fg,
         activebackground=abg, activeforeground=fg,
@@ -590,12 +680,11 @@ def xp_button(parent, text="", command=None, primary=False, width=None, **kw) ->
 
 
 # ==============================================================================
-# ГЛАВНОЕ ПРИЛОЖЕНИЕ (WINDOWS XP LUNA EDITION)
+# ГЛАВНОЕ ПРИЛОЖЕНИЕ (WINDOWS XP LUNA / ROYALE NOIR EDITION)
 # ==============================================================================
 class DDNetPlannerXPApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.configure(bg=XP_BG)
 
         self.app_dir = get_app_dir()
         self.rating_path = self.app_dir / RATING_FILENAME
@@ -606,6 +695,29 @@ class DDNetPlannerXPApp(tk.Tk):
         self.lang = self.config_data.get("lang", "ru")
         if self.lang not in ("ru", "en"):
             self.lang = "ru"
+
+        self.theme_name = self.config_data.get("theme", "luna")
+        if self.theme_name not in THEMES:
+            self.theme_name = "luna"
+        self.pal = THEMES[self.theme_name]
+
+        self.configure(bg=self.pal["bg"])
+
+        # Реестры виджетов для мгновенного переключения темы
+        self._w_bg: list[tk.Widget] = []
+        self._w_panel: list[tk.Widget] = []
+        self._w_surface: list[tk.Widget] = []
+        self._w_muted: list[tk.Widget] = []
+        self._w_accent: list[tk.Widget] = []
+        self._w_btn: list[tk.Button] = []
+        self._w_primary_btn: list[tk.Button] = []
+        self._w_del_btn: list[tk.Button] = []
+        self._w_entries: list[tk.Entry] = []
+        self._w_scales: list[tk.Scale] = []
+        self._w_chks_bg: list[tk.Checkbutton] = []
+        self._w_chks_panel: list[tk.Checkbutton] = []
+        self._w_in_borders: list[tk.Widget] = []
+        self._w_borders: list[tk.Widget] = []
 
         self.title(self.tr("app_title"))
         self.geometry("1380x860")
@@ -640,6 +752,7 @@ class DDNetPlannerXPApp(tk.Tk):
         self.graph_metric = "pts"
         self.graph_axis = "dates"
         self.graph_tf = "all"
+        self.act_tf = "1y"
         self.graph_full_bounds = None
         self.graph_view_bounds = None
         self._graph_meta = None
@@ -658,6 +771,7 @@ class DDNetPlannerXPApp(tk.Tk):
         self._setup_xp_ttk_styles()
         self._build_ui()
         self._apply_language()
+        self._apply_theme()
         self._load_initial_rating()
         self._tick_cooldown()
 
@@ -688,43 +802,147 @@ class DDNetPlannerXPApp(tk.Tk):
         return self.tr("age_day", n=int(seconds // 86400))
 
     # ------------------------------------------------------------------
-    # Стиль ttk под Windows XP Luna
+    # Стиль ttk под Windows XP (Luna / Royale Noir)
     # ------------------------------------------------------------------
     def _setup_xp_ttk_styles(self):
+        p = self.pal
         style = ttk.Style(self)
         style.theme_use("clam")
 
-        style.configure(".", background=XP_BG, foreground="#000000", font=FONT_MAIN)
-        style.configure("TFrame", background=XP_BG)
-        style.configure("TNotebook", background=XP_BG, borderwidth=1, tabmargins=[2, 4, 2, 0])
+        style.configure(".", background=p["bg"], foreground=p["fg"], font=FONT_MAIN)
+        style.configure("TFrame", background=p["bg"])
+        style.configure("TNotebook", background=p["bg"], borderwidth=1, tabmargins=[2, 4, 2, 0])
         style.configure(
-            "TNotebook.Tab", background="#E1DDD0", foreground="#000000",
-            padding=[12, 4], font=FONT_MAIN, bordercolor=XP_BORDER,
+            "TNotebook.Tab", background=p["tab_bg"], foreground=p["fg"],
+            padding=[12, 4], font=FONT_MAIN, bordercolor=p["border"],
         )
         style.map(
             "TNotebook.Tab",
-            background=[("selected", XP_PANEL), ("active", "#EEF4FF")],
-            foreground=[("selected", XP_BLUE_DARK)],
+            background=[("selected", p["panel"]), ("active", p["tab_hover"])],
+            foreground=[("selected", p["accent"])],
             font=[("selected", FONT_BOLD)],
         )
 
         style.configure(
-            "XP.Treeview", background=XP_ODD, foreground="#000000",
-            fieldbackground=XP_WHITE, rowheight=23, font=FONT_MAIN, bordercolor=XP_IN_BORDER,
+            "XP.Treeview", background=p["odd"], foreground=p["fg"],
+            fieldbackground=p["surface"], rowheight=23, font=FONT_MAIN, bordercolor=p["in_border"],
         )
         style.configure(
-            "XP.Treeview.Heading", background="#DCE6F7", foreground=XP_BLUE_DARK,
+            "XP.Treeview.Heading", background=p["tree_hdr_bg"], foreground=p["tree_hdr_fg"],
             relief="raised", borderwidth=1, padding=(4, 4), font=FONT_BOLD,
         )
-        style.map("XP.Treeview.Heading", background=[("active", "#C5D7F5")])
-        style.map("XP.Treeview", background=[("selected", XP_BLUE_SEL)], foreground=[("selected", "#FFFFFF")])
+        style.map("XP.Treeview.Heading", background=[("active", p["tree_hdr_active"])])
+        style.map("XP.Treeview", background=[("selected", p["sel_bg"])], foreground=[("selected", p["sel_fg"])])
 
         style.configure(
-            "XP.TCombobox", fieldbackground=XP_WHITE, background=XP_BTN,
-            foreground="#000000", bordercolor=XP_IN_BORDER, arrowsize=14,
+            "XP.TCombobox", fieldbackground=p["surface"], background=p["btn_bg"],
+            foreground=p["fg"], arrowcolor=p["fg"], bordercolor=p["in_border"], arrowsize=14,
         )
-        style.configure("Vertical.TScrollbar", background=XP_BTN, troughcolor=XP_BG, bordercolor=XP_BORDER)
-        style.configure("Horizontal.TScrollbar", background=XP_BTN, troughcolor=XP_BG, bordercolor=XP_BORDER)
+        style.map(
+            "XP.TCombobox",
+            fieldbackground=[("readonly", p["surface"])],
+            foreground=[("readonly", p["fg"])],
+            selectbackground=[("readonly", p["sel_bg"])],
+            selectforeground=[("readonly", p["sel_fg"])],
+        )
+        style.configure("Vertical.TScrollbar", background=p["btn_bg"], troughcolor=p["bg"], bordercolor=p["border"], arrowcolor=p["fg"])
+        style.configure("Horizontal.TScrollbar", background=p["btn_bg"], troughcolor=p["bg"], bordercolor=p["border"], arrowcolor=p["fg"])
+
+        self.option_add("*TCombobox*Listbox.background", p["surface"])
+        self.option_add("*TCombobox*Listbox.foreground", p["fg"])
+        self.option_add("*TCombobox*Listbox.selectBackground", p["sel_bg"])
+        self.option_add("*TCombobox*Listbox.selectForeground", p["sel_fg"])
+
+    def _toggle_theme(self):
+        self.theme_name = "noir" if self.theme_name == "luna" else "luna"
+        self.pal = THEMES[self.theme_name]
+        self._save_config()
+        self._apply_theme()
+
+    def _apply_theme(self):
+        p = self.pal
+        self.configure(bg=p["bg"])
+        self._setup_xp_ttk_styles()
+
+        # Заголовок
+        self.top_bar.configure(bg=p["hdr_bg"])
+        self.top_hi.configure(bg=p["hdr_hi"])
+        self.top_lo.configure(bg=p["hdr_lo"])
+        self.top_title_lbl.configure(bg=p["hdr_bg"], fg=p["hdr_fg"])
+        self.right_hdr.configure(bg=p["hdr_bg"])
+        self.db_badge_lbl.configure(bg=p["badge_bg"], fg=p["hdr_fg"])
+        self.theme_btn.configure(text="☀ Luna" if self.theme_name == "noir" else "🌙 Noir")
+
+        def apply_list(lst, fn):
+            alive = []
+            for w in lst:
+                try:
+                    if w.winfo_exists():
+                        fn(w)
+                        alive.append(w)
+                except tk.TclError:
+                    pass
+            lst[:] = alive
+
+        apply_list(self._w_bg, lambda w: w.configure(bg=p["bg"]))
+        apply_list(self._w_panel, lambda w: w.configure(bg=p["panel"]))
+        apply_list(self._w_surface, lambda w: w.configure(bg=p["surface"]))
+        apply_list(self._w_muted, lambda w: w.configure(fg=p["muted"]))
+        apply_list(self._w_accent, lambda w: w.configure(fg=p["accent"]))
+        apply_list(self._w_in_borders, lambda w: w.configure(bg=p["in_border"]))
+        apply_list(self._w_borders, lambda w: w.configure(bg=p["border"]))
+
+        apply_list(self._w_btn, lambda b: b.configure(bg=p["btn_bg"], fg=p["fg"], activebackground=p["btn_active"], activeforeground=p["fg"]))
+        apply_list(self._w_primary_btn, lambda b: b.configure(bg=p["primary_bg"], fg="#FFFFFF", activebackground=p["primary_active"], activeforeground="#FFFFFF"))
+        apply_list(self._w_del_btn, lambda b: b.configure(bg=p["del_bg"], fg=p["del_fg"], activebackground=p["del_bg"], activeforeground=p["del_fg"]))
+        apply_list(self._w_entries, lambda e: e.configure(bg=p["surface"], fg=p["fg"], insertbackground=p["fg"], highlightbackground=p["in_border"], highlightcolor=p["accent_bright"]))
+        apply_list(self._w_scales, lambda s: s.configure(bg=p["bg"], troughcolor=p["surface"], activebackground=p["btn_active"]))
+        apply_list(self._w_chks_bg, lambda c: c.configure(bg=p["bg"], fg=p["fg"], activebackground=p["bg"], activeforeground=p["fg"], selectcolor=p["surface"]))
+        apply_list(self._w_chks_panel, lambda c: c.configure(bg=p["panel"], fg=p["fg"], activebackground=p["panel"], activeforeground=p["fg"], selectcolor=p["surface"]))
+
+        # Конкретные текстовые цвета
+        for lbl in (self.players_summary_lbl, self.md_title_lbl, self.act_stats_lbl, self.status_lbl):
+            lbl.configure(fg=p["fg"])
+        self.md_mapper_lbl.configure(bg=p["panel"], fg=p["accent_bright"])
+        self.cp_eta_lbl.configure(bg=p["surface"], fg=p["fg"])
+
+        # Обычные текстовые метки на фоне bg / panel
+        for lbl in (self.cp_num_lbl, self.cp_timer_lbl, self.search_lbl):
+            lbl.configure(fg=p["fg"])
+        for lbl, _k in self.range_labels:
+            lbl.configure(fg=p["fg"])
+        for lbl in (self.skill_bias_lbl, self.w_time_lbl, self.alpha_lbl, self.min_duo_lbl, self.max_duo_lbl):
+            lbl.configure(fg=p["fg"])
+        for lbl in self.mech_labels.values():
+            lbl.configure(bg=p["surface"], fg=p["fg"])
+
+        # Canvas рамки
+        self.graph_canvas.configure(bg=p["surface"], highlightbackground=p["in_border"])
+        self.act_canvas.configure(bg=p["surface"], highlightbackground=p["in_border"])
+        self.cp_seg_canvas.configure(bg=p["surface"], highlightbackground=p["in_border"])
+        self.md_team_canvas.configure(bg=p["panel"])
+
+        # Таблица, меню, подсказки поиска
+        self.tree.tag_configure("odd", background=p["odd"], foreground=p["fg"])
+        self.tree.tag_configure("even", background=p["even"], foreground=p["fg"])
+        self.tree.tag_configure("extra", background=p["extra"], foreground=p["extra_fg"])
+        self.ctx_menu.configure(bg=p["surface"], fg=p["fg"], activebackground=p["sel_bg"], activeforeground=p["sel_fg"])
+        self.mp_sug_box.configure(bg=p["surface"], fg=p["fg"], selectbackground=p["sel_bg"], selectforeground=p["sel_fg"])
+
+        # Точки игроков на вкладке графика
+        for i, rd in enumerate(self.graph_nick_rows):
+            rd["dot"].configure(bg=p["bg"], fg=p["graph_colors"][i % len(p["graph_colors"])])
+
+        # Перерисовка активных состояний
+        for k in self.mech_states:
+            self._paint_mech_row(k)
+        self._paint_graph_toolbar()
+        self._paint_act_toolbar()
+        if self.selected_map_name:
+            self._render_map_detail()
+        if self.graph_players_data:
+            self._prepare_activity_data(False)
+            self._rebuild_graph_series(False)
 
     # ------------------------------------------------------------------
     # Конфиг
@@ -732,6 +950,7 @@ class DDNetPlannerXPApp(tk.Tk):
     def _load_config(self) -> dict:
         default = {
             "lang": "ru",
+            "theme": "luna",
             "players": [{"nick": "", "target": "10000"}],
             "graph_nicks": [""],
             "github_url": DEFAULT_GITHUB_URL,
@@ -758,6 +977,7 @@ class DDNetPlannerXPApp(tk.Tk):
         ]
         self.config_data["graph_nicks"] = [r["var"].get().strip() for r in self.graph_nick_rows]
         self.config_data["lang"] = self.lang
+        self.config_data["theme"] = self.theme_name
         try:
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(self.config_data, f, ensure_ascii=False, indent=2)
@@ -768,45 +988,57 @@ class DDNetPlannerXPApp(tk.Tk):
     # Построение UI
     # ------------------------------------------------------------------
     def _build_ui(self):
+        p = self.pal
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        # === XP СИНИЙ ЗАГОЛОВОК ===
-        top_bar = tk.Frame(self, bg=XP_BLUE, height=38, bd=0)
-        top_bar.grid(row=0, column=0, sticky="ew")
-        top_bar.grid_propagate(False)
+        # === XP ЗАГОЛОВОК ===
+        self.top_bar = tk.Frame(self, bg=p["hdr_bg"], height=38, bd=0)
+        self.top_bar.grid(row=0, column=0, sticky="ew")
+        self.top_bar.grid_propagate(False)
 
-        tk.Frame(top_bar, bg="#3D95FF", height=2).pack(side="top", fill="x")
-        tk.Frame(top_bar, bg="#003699", height=2).pack(side="bottom", fill="x")
+        self.top_hi = tk.Frame(self.top_bar, bg=p["hdr_hi"], height=2)
+        self.top_hi.pack(side="top", fill="x")
+        self.top_lo = tk.Frame(self.top_bar, bg=p["hdr_lo"], height=2)
+        self.top_lo.pack(side="bottom", fill="x")
 
-        tk.Label(
-            top_bar, text="🗺 DDNet Route & Difficulty Planner",
-            bg=XP_BLUE, fg="#FFFFFF", font=FONT_TITLE, padx=12,
-        ).pack(side="left", pady=4)
+        self.top_title_lbl = tk.Label(
+            self.top_bar, text="🗺 DDNet Route & Difficulty Planner",
+            bg=p["hdr_bg"], fg=p["hdr_fg"], font=FONT_TITLE, padx=12,
+        )
+        self.top_title_lbl.pack(side="left", pady=4)
 
-        right_hdr = tk.Frame(top_bar, bg=XP_BLUE)
-        right_hdr.pack(side="right", padx=10, pady=4)
+        self.right_hdr = tk.Frame(self.top_bar, bg=p["hdr_bg"])
+        self.right_hdr.pack(side="right", padx=10, pady=4)
 
         self.db_badge_lbl = tk.Label(
-            right_hdr, text="...", bg="#1C68EE", fg="#FFFFFF",
+            self.right_hdr, text="...", bg=p["badge_bg"], fg=p["hdr_fg"],
             font=FONT_SMALL, relief="solid", bd=1, padx=8, pady=1,
         )
         self.db_badge_lbl.pack(side="left", padx=(0, 8))
 
-        self.lang_btn = xp_button(right_hdr, text="RU / EN", command=self._toggle_lang)
+        self.lang_btn = xp_button(self.right_hdr, text="RU / EN", command=self._toggle_lang)
         self.lang_btn.pack(side="left", padx=(0, 6))
+        self._w_btn.append(self.lang_btn)
 
-        self.cfg_hdr_btn = xp_button(right_hdr, text="⚙", width=3, command=self._open_settings_dialog)
+        self.theme_btn = xp_button(self.right_hdr, text="🌙 Noir", command=self._toggle_theme)
+        self.theme_btn.pack(side="left", padx=(0, 6))
+        self._w_btn.append(self.theme_btn)
+        self._add_tip("theme_tip", self.theme_btn, "theme_tip")
+
+        self.cfg_hdr_btn = xp_button(self.right_hdr, text="⚙", width=3, command=self._open_settings_dialog)
         self.cfg_hdr_btn.pack(side="left")
+        self._w_btn.append(self.cfg_hdr_btn)
 
         # === ГЛАВНЫЕ ВКЛАДКИ ===
         self.main_nb = ttk.Notebook(self)
         self.main_nb.grid(row=1, column=0, sticky="nsew", padx=6, pady=(4, 2))
         self.main_nb.bind("<<NotebookTabChanged>>", self._on_main_tab_changed)
 
-        self.tab_route = tk.Frame(self.main_nb, bg=XP_BG)
-        self.tab_maps = tk.Frame(self.main_nb, bg=XP_BG)
-        self.tab_graph = tk.Frame(self.main_nb, bg=XP_BG)
+        self.tab_route = tk.Frame(self.main_nb, bg=p["bg"])
+        self.tab_maps = tk.Frame(self.main_nb, bg=p["bg"])
+        self.tab_graph = tk.Frame(self.main_nb, bg=p["bg"])
+        self._w_bg.extend([self.tab_route, self.tab_maps, self.tab_graph])
 
         self.main_nb.add(self.tab_route, text="Route")
         self.main_nb.add(self.tab_maps, text="Maps & CPs")
@@ -817,12 +1049,16 @@ class DDNetPlannerXPApp(tk.Tk):
         self._build_graph_tab()
 
         # === НИЖНЯЯ XP СТРОКА СОСТОЯНИЯ ===
-        sb = tk.Frame(self, bg=XP_BG, relief="sunken", bd=1)
+        sb = tk.Frame(self, bg=p["bg"], relief="sunken", bd=1)
         sb.grid(row=2, column=0, sticky="ew", padx=4, pady=(0, 3))
-        self.status_lbl = tk.Label(sb, text="...", bg=XP_BG, fg="#000000", font=FONT_SMALL, anchor="w", padx=6)
+        self._w_bg.append(sb)
+        self.status_lbl = tk.Label(sb, text="...", bg=p["bg"], fg=p["fg"], font=FONT_SMALL, anchor="w", padx=6)
         self.status_lbl.pack(side="left", fill="x", expand=True)
-        self.cache_status_lbl = tk.Label(sb, text="...", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL, anchor="e", padx=8)
+        self._w_bg.append(self.status_lbl)
+        self.cache_status_lbl = tk.Label(sb, text="...", bg=p["bg"], fg=p["muted"], font=FONT_SMALL, anchor="e", padx=8)
         self.cache_status_lbl.pack(side="right")
+        self._w_bg.append(self.cache_status_lbl)
+        self._w_muted.append(self.cache_status_lbl)
 
         self.bind_all("<MouseWheel>", self._on_global_mousewheel)
         self.bind_all("<Button-4>", self._on_global_mousewheel)
@@ -848,44 +1084,56 @@ class DDNetPlannerXPApp(tk.Tk):
     # TAB 1: ПОДБОРЩИК МАРШРУТА
     # ------------------------------------------------------------------
     def _build_route_tab(self):
+        p = self.pal
         self.tab_route.grid_rowconfigure(0, weight=1)
         self.tab_route.grid_columnconfigure(1, weight=1)
 
         # Левая колонка
-        left_wrap = tk.Frame(self.tab_route, bg=XP_BG, width=395)
+        left_wrap = tk.Frame(self.tab_route, bg=p["bg"], width=395)
         left_wrap.grid(row=0, column=0, sticky="ns", padx=(4, 6), pady=6)
         left_wrap.grid_propagate(False)
         left_wrap.grid_rowconfigure(0, weight=1)
         left_wrap.grid_columnconfigure(0, weight=1)
+        self._w_bg.append(left_wrap)
 
-        self.sidebar_canvas = tk.Canvas(left_wrap, bg=XP_BG, highlightthickness=0, bd=0)
+        self.sidebar_canvas = tk.Canvas(left_wrap, bg=p["bg"], highlightthickness=0, bd=0)
         sb_scroll = ttk.Scrollbar(left_wrap, orient="vertical", command=self.sidebar_canvas.yview)
         self.sidebar_canvas.configure(yscrollcommand=sb_scroll.set)
         self.sidebar_canvas.grid(row=0, column=0, sticky="nsew")
         sb_scroll.grid(row=0, column=1, sticky="ns")
+        self._w_bg.append(self.sidebar_canvas)
 
-        sb_inner = tk.Frame(self.sidebar_canvas, bg=XP_BG)
+        sb_inner = tk.Frame(self.sidebar_canvas, bg=p["bg"])
         sb_win = self.sidebar_canvas.create_window((0, 0), window=sb_inner, anchor="nw")
         sb_inner.bind("<Configure>", lambda _e: self.sidebar_canvas.configure(scrollregion=self.sidebar_canvas.bbox("all")))
         self.sidebar_canvas.bind("<Configure>", lambda e: self.sidebar_canvas.itemconfigure(sb_win, width=e.width))
+        self._w_bg.append(sb_inner)
 
         # 1) Игроки
-        self.players_box = tk.LabelFrame(sb_inner, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.players_box = tk.LabelFrame(sb_inner, text="", bg=p["bg"], fg=p["accent"], font=FONT_BOLD, padx=8, pady=6)
         self.players_box.pack(fill="x", padx=2, pady=(0, 6))
+        self._w_bg.append(self.players_box)
+        self._w_accent.append(self.players_box)
         self._add_tip("players_hdr", self.players_box, "players_tip")
 
-        p_top = tk.Frame(self.players_box, bg=XP_BG)
+        p_top = tk.Frame(self.players_box, bg=p["bg"])
         p_top.pack(fill="x")
-        self.nick_col_lbl = tk.Label(p_top, text="", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL)
+        self._w_bg.append(p_top)
+        self.nick_col_lbl = tk.Label(p_top, text="", bg=p["bg"], fg=p["muted"], font=FONT_SMALL)
         self.nick_col_lbl.pack(side="left")
+        self._w_bg.append(self.nick_col_lbl)
+        self._w_muted.append(self.nick_col_lbl)
+
         self.add_player_btn = xp_button(p_top, text="", command=lambda: self._add_player_row("", ""))
         self.add_player_btn.pack(side="right")
+        self._w_btn.append(self.add_player_btn)
 
-        self.players_list_frame = tk.Frame(self.players_box, bg=XP_BG)
+        self.players_list_frame = tk.Frame(self.players_box, bg=p["bg"])
         self.players_list_frame.pack(fill="x", pady=(4, 2))
         self.players_list_frame.grid_columnconfigure(0, weight=3)
         self.players_list_frame.grid_columnconfigure(1, weight=2)
         self.players_list_frame.grid_columnconfigure(2, weight=0)
+        self._w_bg.append(self.players_list_frame)
 
         for p_item in self.config_data.get("players", [])[:MAX_PLAYERS]:
             self._add_player_row(p_item.get("nick", ""), p_item.get("target", ""))
@@ -893,14 +1141,18 @@ class DDNetPlannerXPApp(tk.Tk):
         self.inc_no_tgt_var = tk.BooleanVar(value=True)
         self.chk_no_tgt = tk.Checkbutton(
             self.players_box, text="", variable=self.inc_no_tgt_var,
-            bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply,
+            bg=p["bg"], fg=p["fg"], activebackground=p["bg"], activeforeground=p["fg"],
+            selectcolor=p["surface"], font=FONT_SMALL, command=self._schedule_reapply,
         )
         self.chk_no_tgt.pack(anchor="w", pady=(2, 0))
+        self._w_chks_bg.append(self.chk_no_tgt)
         self._add_tip("inc_no_tgt", self.chk_no_tgt, "inc_no_tgt_tip")
 
         # 2) Сортировка и веса
-        self.sort_box = tk.LabelFrame(sb_inner, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.sort_box = tk.LabelFrame(sb_inner, text="", bg=p["bg"], fg=p["accent"], font=FONT_BOLD, padx=8, pady=6)
         self.sort_box.pack(fill="x", padx=2, pady=(0, 6))
+        self._w_bg.append(self.sort_box)
+        self._w_accent.append(self.sort_box)
         self._add_tip("sort_hdr", self.sort_box, "sort_tip")
 
         self.sort_var = tk.StringVar()
@@ -936,8 +1188,9 @@ class DDNetPlannerXPApp(tk.Tk):
         )
 
         # Диапазоны
-        rng_frame = tk.Frame(self.sort_box, bg=XP_BG)
+        rng_frame = tk.Frame(self.sort_box, bg=p["bg"])
         rng_frame.pack(fill="x", pady=(4, 2))
+        self._w_bg.append(rng_frame)
         self.min_time_var, self.max_time_var = tk.StringVar(), tk.StringVar()
         self.min_skill_var, self.max_skill_var = tk.StringVar(), tk.StringVar()
         self.min_pts_var, self.max_pts_var = tk.StringVar(), tk.StringVar()
@@ -947,73 +1200,100 @@ class DDNetPlannerXPApp(tk.Tk):
         self.range_labels.append(self._make_range_row(rng_frame, 2, "range_pts", "range_pts_tip", self.min_pts_var, self.max_pts_var))
 
         self.hide_zero_var = tk.BooleanVar(value=True)
-        self.chk_zero = tk.Checkbutton(self.sort_box, text="", variable=self.hide_zero_var, bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply)
+        self.chk_zero = tk.Checkbutton(
+            self.sort_box, text="", variable=self.hide_zero_var,
+            bg=p["bg"], fg=p["fg"], activebackground=p["bg"], activeforeground=p["fg"],
+            selectcolor=p["surface"], font=FONT_SMALL, command=self._schedule_reapply,
+        )
         self.chk_zero.pack(anchor="w")
+        self._w_chks_bg.append(self.chk_zero)
+
         self.auto_solo_var = tk.BooleanVar(value=True)
-        self.chk_solo = tk.Checkbutton(self.sort_box, text="", variable=self.auto_solo_var, bg=XP_BG, activebackground=XP_BG, font=FONT_SMALL, command=self._schedule_reapply)
+        self.chk_solo = tk.Checkbutton(
+            self.sort_box, text="", variable=self.auto_solo_var,
+            bg=p["bg"], fg=p["fg"], activebackground=p["bg"], activeforeground=p["fg"],
+            selectcolor=p["surface"], font=FONT_SMALL, command=self._schedule_reapply,
+        )
         self.chk_solo.pack(anchor="w")
+        self._w_chks_bg.append(self.chk_solo)
 
         # 3) Категории / Механики
         self.sub_nb = ttk.Notebook(sb_inner)
         self.sub_nb.pack(fill="x", padx=2, pady=(0, 6))
 
-        self.cats_tab = tk.Frame(self.sub_nb, bg=XP_PANEL, padx=6, pady=6)
-        self.mechs_tab = tk.Frame(self.sub_nb, bg=XP_PANEL, padx=6, pady=6)
+        self.cats_tab = tk.Frame(self.sub_nb, bg=p["panel"], padx=6, pady=6)
+        self.mechs_tab = tk.Frame(self.sub_nb, bg=p["panel"], padx=6, pady=6)
+        self._w_panel.extend([self.cats_tab, self.mechs_tab])
         self.sub_nb.add(self.cats_tab, text="Categories")
         self.sub_nb.add(self.mechs_tab, text="Mechanics")
 
-        c_btns = tk.Frame(self.cats_tab, bg=XP_PANEL)
+        c_btns = tk.Frame(self.cats_tab, bg=p["panel"])
         c_btns.pack(fill="x", pady=(0, 4))
+        self._w_panel.append(c_btns)
         self.btn_cat_all = xp_button(c_btns, text="", command=self._select_all_cats)
         self.btn_cat_all.pack(side="left", padx=(0, 4))
         self.btn_cat_chill = xp_button(c_btns, text="", command=self._select_chill_cats)
         self.btn_cat_chill.pack(side="left", padx=(0, 4))
         self.btn_cat_clr = xp_button(c_btns, text="", command=self._clear_all_cats)
         self.btn_cat_clr.pack(side="right")
+        self._w_btn.extend([self.btn_cat_all, self.btn_cat_chill, self.btn_cat_clr])
 
-        c_grid = tk.Frame(self.cats_tab, bg=XP_PANEL)
+        c_grid = tk.Frame(self.cats_tab, bg=p["panel"])
         c_grid.pack(fill="x")
+        self._w_panel.append(c_grid)
         self.cat_vars: dict[str, tk.BooleanVar] = {}
         for i, cat in enumerate(ALL_CATEGORIES):
             v = tk.BooleanVar(value=(cat != "Fun"))
             self.cat_vars[cat] = v
-            tk.Checkbutton(
-                c_grid, text=cat, variable=v, bg=XP_PANEL, activebackground=XP_PANEL,
-                font=FONT_SMALL, command=self._schedule_reapply,
-            ).grid(row=i // 2, column=i % 2, sticky="w", padx=4, pady=1)
+            cb = tk.Checkbutton(
+                c_grid, text=cat, variable=v,
+                bg=p["panel"], fg=p["fg"], activebackground=p["panel"], activeforeground=p["fg"],
+                selectcolor=p["surface"], font=FONT_SMALL, command=self._schedule_reapply,
+            )
+            cb.grid(row=i // 2, column=i % 2, sticky="w", padx=4, pady=1)
+            self._w_chks_panel.append(cb)
 
-        m_top = tk.Frame(self.mechs_tab, bg=XP_PANEL)
+        m_top = tk.Frame(self.mechs_tab, bg=p["panel"])
         m_top.pack(fill="x", pady=(0, 4))
-        self.mech_hint_lbl = tk.Label(m_top, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL)
+        self._w_panel.append(m_top)
+        self.mech_hint_lbl = tk.Label(m_top, text="", bg=p["panel"], fg=p["muted"], font=FONT_SMALL)
         self.mech_hint_lbl.pack(side="left")
+        self._w_panel.append(self.mech_hint_lbl)
+        self._w_muted.append(self.mech_hint_lbl)
         self._add_tip("mech_hint", self.mech_hint_lbl, "mech_tip")
         self.btn_mech_rst = xp_button(m_top, text="", command=self._reset_mechs)
         self.btn_mech_rst.pack(side="right")
+        self._w_btn.append(self.btn_mech_rst)
 
-        m_box = tk.Frame(self.mechs_tab, bg=XP_WHITE, relief="solid", bd=1)
+        m_box = tk.Frame(self.mechs_tab, bg=p["surface"], relief="solid", bd=1)
         m_box.pack(fill="x")
-        self.mech_canvas = tk.Canvas(m_box, bg=XP_WHITE, height=170, highlightthickness=0)
+        self._w_surface.append(m_box)
+        self.mech_canvas = tk.Canvas(m_box, bg=p["surface"], height=170, highlightthickness=0)
         m_sc = ttk.Scrollbar(m_box, orient="vertical", command=self.mech_canvas.yview)
         self.mech_canvas.configure(yscrollcommand=m_sc.set)
         self.mech_canvas.pack(side="left", fill="both", expand=True)
         m_sc.pack(side="right", fill="y")
+        self._w_surface.append(self.mech_canvas)
 
-        m_inner = tk.Frame(self.mech_canvas, bg=XP_WHITE)
+        m_inner = tk.Frame(self.mech_canvas, bg=p["surface"])
         m_win = self.mech_canvas.create_window((0, 0), window=m_inner, anchor="nw")
         m_inner.bind("<Configure>", lambda _e: self.mech_canvas.configure(scrollregion=self.mech_canvas.bbox("all")))
         self.mech_canvas.bind("<Configure>", lambda e: self.mech_canvas.itemconfigure(m_win, width=e.width))
+        self._w_surface.append(m_inner)
 
         self.mech_states: dict[str, str] = {k: "." for k, _, _ in MECHANICS_LIST}
         self.mech_labels: dict[str, tk.Label] = {}
         self.mech_btns: dict[str, list[tk.Button]] = {}
-        for idx, (key, ru_l, _en_l) in enumerate(MECHANICS_LIST):
-            row = tk.Frame(m_inner, bg=XP_WHITE)
+        for key, ru_l, _en_l in MECHANICS_LIST:
+            row = tk.Frame(m_inner, bg=p["surface"])
             row.pack(fill="x", padx=4, pady=1)
-            lbl = tk.Label(row, text=ru_l, bg=XP_WHITE, font=FONT_SMALL, anchor="w")
+            self._w_surface.append(row)
+            lbl = tk.Label(row, text=ru_l, bg=p["surface"], fg=p["fg"], font=FONT_SMALL, anchor="w")
             lbl.pack(side="left")
             self.mech_labels[key] = lbl
-            seg = tk.Frame(row, bg=XP_WHITE)
+            seg = tk.Frame(row, bg=p["surface"])
             seg.pack(side="right")
+            self._w_surface.append(seg)
             btns = []
             for sym, st in [("•", "."), ("+", "+"), ("−", "-")]:
                 b = tk.Button(
@@ -1026,53 +1306,68 @@ class DDNetPlannerXPApp(tk.Tk):
             self._paint_mech_row(key)
 
         # Закреплённые кнопки снизу сайдбара
-        bot_act = tk.Frame(left_wrap, bg=XP_BG)
+        bot_act = tk.Frame(left_wrap, bg=p["bg"])
         bot_act.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self._w_bg.append(bot_act)
         self.search_btn = xp_button(bot_act, text="", primary=True, command=self.on_search_clicked)
         self.search_btn.pack(fill="x", pady=(0, 4))
+        self._w_primary_btn.append(self.search_btn)
 
-        row2 = tk.Frame(bot_act, bg=XP_BG)
+        row2 = tk.Frame(bot_act, bg=p["bg"])
         row2.pack(fill="x")
+        self._w_bg.append(row2)
         self.catalog_btn = xp_button(row2, text="", command=self.on_catalog_clicked)
         self.catalog_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self.refresh_btn = xp_button(row2, text="", command=self.on_manual_refresh_clicked)
         self.refresh_btn.pack(side="right")
+        self._w_btn.extend([self.catalog_btn, self.refresh_btn])
 
         # === ПРАВАЯ КОЛОНКА (РЕЗУЛЬТАТ И ТАБЛИЦА) ===
-        right_col = tk.Frame(self.tab_route, bg=XP_BG)
+        right_col = tk.Frame(self.tab_route, bg=p["bg"])
         right_col.grid(row=0, column=1, sticky="nsew", padx=(0, 6), pady=6)
         right_col.grid_rowconfigure(1, weight=1)
         right_col.grid_columnconfigure(0, weight=1)
+        self._w_bg.append(right_col)
 
-        sum_box = tk.LabelFrame(right_col, text="", bg=XP_PANEL, padx=8, pady=6)
+        sum_box = tk.LabelFrame(right_col, text="", bg=p["panel"], padx=8, pady=6)
         sum_box.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         sum_box.grid_columnconfigure(0, weight=1)
+        self._w_panel.append(sum_box)
 
-        self.players_summary_lbl = tk.Label(sum_box, text="", bg=XP_PANEL, font=FONT_BOLD, anchor="w", justify="left")
+        self.players_summary_lbl = tk.Label(sum_box, text="", bg=p["panel"], fg=p["fg"], font=FONT_BOLD, anchor="w", justify="left")
         self.players_summary_lbl.grid(row=0, column=0, sticky="ew")
-        self.route_summary_lbl = tk.Label(sum_box, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL, anchor="w")
+        self._w_panel.append(self.players_summary_lbl)
+        self.route_summary_lbl = tk.Label(sum_box, text="", bg=p["panel"], fg=p["muted"], font=FONT_SMALL, anchor="w")
         self.route_summary_lbl.grid(row=1, column=0, sticky="ew")
+        self._w_panel.append(self.route_summary_lbl)
+        self._w_muted.append(self.route_summary_lbl)
 
-        flt_right = tk.Frame(sum_box, bg=XP_PANEL)
+        flt_right = tk.Frame(sum_box, bg=p["panel"])
         flt_right.grid(row=0, column=1, rowspan=2, sticky="e", padx=(8, 0))
-        self.search_lbl = tk.Label(flt_right, text="", bg=XP_PANEL, font=FONT_SMALL)
+        self._w_panel.append(flt_right)
+        self.search_lbl = tk.Label(flt_right, text="", bg=p["panel"], fg=p["fg"], font=FONT_SMALL)
         self.search_lbl.pack(side="left", padx=(0, 4))
+        self._w_panel.append(self.search_lbl)
         self.search_map_var = tk.StringVar()
         e_search = xp_entry(flt_right, textvariable=self.search_map_var, width=20)
         e_search.pack(side="left", padx=(0, 8))
         e_search.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
+        self._w_entries.append(e_search)
 
         self.show_all_var = tk.BooleanVar(value=False)
         self.chk_all = tk.Checkbutton(
-            flt_right, text="", variable=self.show_all_var, bg=XP_PANEL,
-            activebackground=XP_PANEL, font=FONT_SMALL, command=self._schedule_reapply,
+            flt_right, text="", variable=self.show_all_var,
+            bg=p["panel"], fg=p["fg"], activebackground=p["panel"], activeforeground=p["fg"],
+            selectcolor=p["surface"], font=FONT_SMALL, command=self._schedule_reapply,
         )
         self.chk_all.pack(side="left")
+        self._w_chks_panel.append(self.chk_all)
 
-        tbl_box = tk.Frame(right_col, bg=XP_IN_BORDER, bd=1, relief="solid")
+        tbl_box = tk.Frame(right_col, bg=p["in_border"], bd=1, relief="solid")
         tbl_box.grid(row=1, column=0, sticky="nsew")
         tbl_box.grid_rowconfigure(0, weight=1)
         tbl_box.grid_columnconfigure(0, weight=1)
+        self._w_in_borders.append(tbl_box)
 
         self.tree = ttk.Treeview(tbl_box, columns=TABLE_COLUMNS, show="headings", style="XP.Treeview", selectmode="browse")
         col_specs = [
@@ -1085,9 +1380,9 @@ class DDNetPlannerXPApp(tk.Tk):
             self.tree.heading(c, text=c, command=lambda col=c: self._sort_table_by_column(col))
             self.tree.column(c, width=w, minwidth=34, anchor=anc, stretch=st)
 
-        self.tree.tag_configure("odd", background=XP_ODD, foreground="#000000")
-        self.tree.tag_configure("even", background=XP_EVEN, foreground="#000000")
-        self.tree.tag_configure("extra", background=XP_EXTRA, foreground=XP_MUTED)
+        self.tree.tag_configure("odd", background=p["odd"], foreground=p["fg"])
+        self.tree.tag_configure("even", background=p["even"], foreground=p["fg"])
+        self.tree.tag_configure("extra", background=p["extra"], foreground=p["extra_fg"])
         TreeToolTip(self, self.tree)
 
         vsb = ttk.Scrollbar(tbl_box, orient="vertical", command=self.tree.yview)
@@ -1100,14 +1395,18 @@ class DDNetPlannerXPApp(tk.Tk):
         self.tree.bind("<Double-1>", lambda _e: self._copy_selected_map())
         self.tree.bind("<Button-3>", self._on_tree_right_click)
 
-        self.ctx_menu = tk.Menu(self, tearoff=0, bg=XP_WHITE, fg="#000000", activebackground=XP_BLUE_SEL, activeforeground="#FFFFFF", font=FONT_MAIN)
+        self.ctx_menu = tk.Menu(
+            self, tearoff=0, bg=p["surface"], fg=p["fg"],
+            activebackground=p["sel_bg"], activeforeground=p["sel_fg"], font=FONT_MAIN,
+        )
         self.ctx_menu.add_command(label="", command=self._copy_selected_map)
         self.ctx_menu.add_command(label="", command=self._filter_by_selected_mapper)
         self.ctx_menu.add_command(label="", command=self._open_selected_in_details)
         self.ctx_menu.add_command(label="", command=self._open_selected_on_web)
 
-        bot_bar = tk.Frame(right_col, bg=XP_BG)
+        bot_bar = tk.Frame(right_col, bg=p["bg"])
         bot_bar.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        self._w_bg.append(bot_bar)
         self.btn_copy = xp_button(bot_bar, text="", command=self._copy_selected_map)
         self.btn_copy.pack(side="left", padx=(0, 6))
         self.btn_details = xp_button(bot_bar, text="", command=self._open_selected_in_details)
@@ -1116,35 +1415,49 @@ class DDNetPlannerXPApp(tk.Tk):
         self.btn_web.pack(side="left", padx=(0, 6))
         self.btn_export = xp_button(bot_bar, text="", command=self._export_route)
         self.btn_export.pack(side="left")
+        self._w_btn.extend([self.btn_copy, self.btn_details, self.btn_web, self.btn_export])
 
     def _make_xp_slider(self, parent, var, frm, to, res, cmd, tip_key, tip_id):
-        row = tk.Frame(parent, bg=XP_BG)
+        p = self.pal
+        row = tk.Frame(parent, bg=p["bg"])
         row.pack(fill="x", pady=1)
-        lbl = tk.Label(row, text="", bg=XP_BG, font=FONT_SMALL, width=22, anchor="w")
+        self._w_bg.append(row)
+        lbl = tk.Label(row, text="", bg=p["bg"], fg=p["fg"], font=FONT_SMALL, width=22, anchor="w")
         lbl.pack(side="left")
+        self._w_bg.append(lbl)
         self._add_tip(tip_id, lbl, tip_key)
         sc = tk.Scale(
             row, variable=var, from_=frm, to=to, resolution=res, orient="horizontal",
-            showvalue=False, bg=XP_BG, troughcolor=XP_WHITE, highlightthickness=0,
-            bd=1, sliderlength=14, width=12, command=cmd,
+            showvalue=False, bg=p["bg"], troughcolor=p["surface"], activebackground=p["btn_active"],
+            highlightthickness=0, bd=1, sliderlength=14, width=12, command=cmd,
         )
         sc.pack(side="right", fill="x", expand=True)
+        self._w_scales.append(sc)
         return lbl
 
     def _make_range_row(self, parent, r_idx, l_key, t_key, v_min, v_max):
-        row = tk.Frame(parent, bg=XP_BG)
+        p = self.pal
+        row = tk.Frame(parent, bg=p["bg"])
         row.grid(row=r_idx, column=0, sticky="ew", pady=2)
         parent.grid_columnconfigure(0, weight=1)
-        lbl = tk.Label(row, text="", bg=XP_BG, font=FONT_SMALL)
+        self._w_bg.append(row)
+
+        lbl = tk.Label(row, text="", bg=p["bg"], fg=p["fg"], font=FONT_SMALL)
         lbl.pack(side="left")
+        self._w_bg.append(lbl)
         self._add_tip(l_key, lbl, t_key)
+
         e2 = xp_entry(row, textvariable=v_max, width=7)
         e2.pack(side="right")
-        tk.Label(row, text="—", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL).pack(side="right", padx=2)
+        dash = tk.Label(row, text="—", bg=p["bg"], fg=p["muted"], font=FONT_SMALL)
+        dash.pack(side="right", padx=2)
         e1 = xp_entry(row, textvariable=v_min, width=7)
         e1.pack(side="right")
         e1.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
         e2.bind("<KeyRelease>", lambda _e: self._schedule_reapply())
+        self._w_entries.extend([e1, e2])
+        self._w_bg.append(dash)
+        self._w_muted.append(dash)
         return (lbl, l_key)
 
     def _set_mech_state(self, key: str, st: str):
@@ -1153,51 +1466,64 @@ class DDNetPlannerXPApp(tk.Tk):
         self._schedule_reapply()
 
     def _paint_mech_row(self, key: str):
+        p = self.pal
         st = self.mech_states[key]
         btns = self.mech_btns[key]
         colors = [
-            (".", XP_BLUE_SEL if st == "." else XP_BTN, "#FFFFFF" if st == "." else "#000000"),
-            ("+", XP_GREEN if st == "+" else XP_BTN, "#FFFFFF" if st == "+" else "#000000"),
-            ("-", "#B83B3B" if st == "-" else XP_BTN, "#FFFFFF" if st == "-" else "#000000"),
+            (".", p["sel_bg"] if st == "." else p["btn_bg"], p["sel_fg"] if st == "." else p["fg"]),
+            ("+", p["primary_bg"] if st == "+" else p["btn_bg"], "#FFFFFF" if st == "+" else p["fg"]),
+            ("-", p["mech_exc"] if st == "-" else p["btn_bg"], "#FFFFFF" if st == "-" else p["fg"]),
         ]
         for b, (_s, bg, fg) in zip(btns, colors):
-            b.configure(bg=bg, fg=fg)
+            b.configure(bg=bg, fg=fg, activebackground=bg, activeforeground=fg)
 
     # ------------------------------------------------------------------
     # TAB 2: КАРТЫ И ЧЕКПОИНТЫ
     # ------------------------------------------------------------------
     def _build_maps_tab(self):
-        wrap = tk.Frame(self.tab_maps, bg=XP_BG, padx=10, pady=8)
+        p = self.pal
+        wrap = tk.Frame(self.tab_maps, bg=p["bg"], padx=10, pady=8)
         wrap.pack(fill="both", expand=True)
+        self._w_bg.append(wrap)
 
-        self.mp_search_box = tk.LabelFrame(wrap, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.mp_search_box = tk.LabelFrame(wrap, text="", bg=p["bg"], fg=p["accent"], font=FONT_BOLD, padx=8, pady=6)
         self.mp_search_box.pack(fill="x", pady=(0, 8))
+        self._w_bg.append(self.mp_search_box)
+        self._w_accent.append(self.mp_search_box)
 
-        top_s = tk.Frame(self.mp_search_box, bg=XP_BG)
+        top_s = tk.Frame(self.mp_search_box, bg=p["bg"])
         top_s.pack(fill="x")
+        self._w_bg.append(top_s)
         self.mp_search_var = tk.StringVar()
         e_mp = xp_entry(top_s, textvariable=self.mp_search_var)
         e_mp.pack(side="left", fill="x", expand=True, padx=(0, 8))
         e_mp.bind("<KeyRelease>", self._on_map_search_key)
-        self.cp_db_lbl = tk.Label(top_s, text="—", bg=XP_BG, fg=XP_MUTED, font=FONT_SMALL)
+        self._w_entries.append(e_mp)
+        self.cp_db_lbl = tk.Label(top_s, text="—", bg=p["bg"], fg=p["muted"], font=FONT_SMALL)
         self.cp_db_lbl.pack(side="right")
+        self._w_bg.append(self.cp_db_lbl)
+        self._w_muted.append(self.cp_db_lbl)
 
         self.mp_sug_box = tk.Listbox(
-            self.mp_search_box, height=5, bg=XP_WHITE, fg="#000000",
-            selectbackground=XP_BLUE_SEL, selectforeground="#FFFFFF",
+            self.mp_search_box, height=5, bg=p["surface"], fg=p["fg"],
+            selectbackground=p["sel_bg"], selectforeground=p["sel_fg"],
             font=FONT_MAIN, relief="solid", bd=1,
         )
         self.mp_sug_box.bind("<<ListboxSelect>>", self._on_map_sug_select)
 
         # Карточка карты
-        self.mp_card_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=10, pady=8)
+        self.mp_card_box = tk.LabelFrame(wrap, text="", bg=p["panel"], fg=p["accent"], font=FONT_BOLD, padx=10, pady=8)
         self.mp_card_box.pack(fill="x", pady=(0, 8))
+        self._w_panel.append(self.mp_card_box)
+        self._w_accent.append(self.mp_card_box)
 
-        hdr_row = tk.Frame(self.mp_card_box, bg=XP_PANEL)
+        hdr_row = tk.Frame(self.mp_card_box, bg=p["panel"])
         hdr_row.pack(fill="x")
-        self.md_title_lbl = tk.Label(hdr_row, text="—", bg=XP_PANEL, fg="#000000", font=("Tahoma", 11, "bold"))
+        self._w_panel.append(hdr_row)
+        self.md_title_lbl = tk.Label(hdr_row, text="—", bg=p["panel"], fg=p["fg"], font=("Tahoma", 11, "bold"))
         self.md_title_lbl.pack(side="left")
-        self.md_mapper_lbl = tk.Label(hdr_row, text="", bg=XP_PANEL, fg=XP_BLUE, font=FONT_MAIN, cursor="hand2")
+        self._w_panel.append(self.md_title_lbl)
+        self.md_mapper_lbl = tk.Label(hdr_row, text="", bg=p["panel"], fg=p["accent_bright"], font=FONT_MAIN, cursor="hand2")
         self.md_mapper_lbl.pack(side="left", padx=(8, 0))
         self.md_mapper_lbl.bind("<Button-1>", self._open_mapper_web)
 
@@ -1205,75 +1531,100 @@ class DDNetPlannerXPApp(tk.Tk):
         self.md_page_btn.pack(side="right", padx=(4, 0))
         self.md_prev_btn = xp_button(hdr_row, text="", command=self._open_detail_preview)
         self.md_prev_btn.pack(side="right")
+        self._w_btn.extend([self.md_page_btn, self.md_prev_btn])
 
-        self.md_stats_frame = tk.Frame(self.mp_card_box, bg=XP_PANEL)
+        self.md_stats_frame = tk.Frame(self.mp_card_box, bg=p["panel"])
         self.md_stats_frame.pack(fill="x", pady=(8, 4))
-        self.md_team_canvas = tk.Canvas(self.mp_card_box, bg=XP_PANEL, height=34, highlightthickness=0)
+        self._w_panel.append(self.md_stats_frame)
+        self.md_team_canvas = tk.Canvas(self.mp_card_box, bg=p["panel"], height=34, highlightthickness=0)
         self.md_team_canvas.pack(fill="x")
 
         # Чекпоинты
-        self.mp_cp_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=10, pady=8)
+        self.mp_cp_box = tk.LabelFrame(wrap, text="", bg=p["panel"], fg=p["accent"], font=FONT_BOLD, padx=10, pady=8)
         self.mp_cp_box.pack(fill="both", expand=True)
+        self._w_panel.append(self.mp_cp_box)
+        self._w_accent.append(self.mp_cp_box)
 
-        cp_in_row = tk.Frame(self.mp_cp_box, bg=XP_PANEL)
+        cp_in_row = tk.Frame(self.mp_cp_box, bg=p["panel"])
         cp_in_row.pack(fill="x")
-        self.cp_num_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, font=FONT_MAIN)
+        self._w_panel.append(cp_in_row)
+        self.cp_num_lbl = tk.Label(cp_in_row, text="", bg=p["panel"], fg=p["fg"], font=FONT_MAIN)
         self.cp_num_lbl.pack(side="left")
+        self._w_panel.append(self.cp_num_lbl)
         self.cp_num_var = tk.StringVar(value="1")
         e_cpn = xp_entry(cp_in_row, textvariable=self.cp_num_var, width=6)
         e_cpn.pack(side="left", padx=(4, 14))
         e_cpn.bind("<KeyRelease>", lambda _e: self._render_cp_eta())
+        self._w_entries.append(e_cpn)
 
-        self.cp_timer_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, font=FONT_MAIN)
+        self.cp_timer_lbl = tk.Label(cp_in_row, text="", bg=p["panel"], fg=p["fg"], font=FONT_MAIN)
         self.cp_timer_lbl.pack(side="left")
+        self._w_panel.append(self.cp_timer_lbl)
         self.cp_timer_var = tk.StringVar(value="")
         e_cpt = xp_entry(cp_in_row, textvariable=self.cp_timer_var, width=8)
         e_cpt.pack(side="left", padx=(4, 12))
         e_cpt.bind("<KeyRelease>", lambda _e: self._render_cp_eta())
+        self._w_entries.append(e_cpt)
 
-        self.cp_meta_lbl = tk.Label(cp_in_row, text="", bg=XP_PANEL, fg=XP_MUTED, font=FONT_SMALL)
+        self.cp_meta_lbl = tk.Label(cp_in_row, text="", bg=p["panel"], fg=p["muted"], font=FONT_SMALL)
         self.cp_meta_lbl.pack(side="right")
+        self._w_panel.append(self.cp_meta_lbl)
+        self._w_muted.append(self.cp_meta_lbl)
 
-        self.cp_pills_frame = tk.Frame(self.mp_cp_box, bg=XP_PANEL)
+        self.cp_pills_frame = tk.Frame(self.mp_cp_box, bg=p["panel"])
         self.cp_pills_frame.pack(fill="x", pady=(6, 6))
+        self._w_panel.append(self.cp_pills_frame)
 
-        self.cp_eta_lbl = tk.Label(self.mp_cp_box, text="", bg=XP_WHITE, fg="#000000", font=FONT_MAIN, relief="solid", bd=1, anchor="w", justify="left", padx=8, pady=6)
+        self.cp_eta_lbl = tk.Label(
+            self.mp_cp_box, text="", bg=p["surface"], fg=p["fg"],
+            font=FONT_MAIN, relief="solid", bd=1, anchor="w", justify="left", padx=8, pady=6,
+        )
         self.cp_eta_lbl.pack(fill="x", pady=(0, 8))
 
-        self.cp_seg_canvas = tk.Canvas(self.mp_cp_box, bg=XP_WHITE, highlightthickness=1, highlightbackground=XP_IN_BORDER)
+        self.cp_seg_canvas = tk.Canvas(self.mp_cp_box, bg=p["surface"], highlightthickness=1, highlightbackground=p["in_border"])
         self.cp_seg_canvas.pack(fill="both", expand=True)
 
     # ------------------------------------------------------------------
     # TAB 3: ГРАФИК И АКТИВНОСТЬ (НА TK.CANVAS)
     # ------------------------------------------------------------------
     def _build_graph_tab(self):
-        wrap = tk.Frame(self.tab_graph, bg=XP_BG, padx=10, pady=6)
+        p = self.pal
+        wrap = tk.Frame(self.tab_graph, bg=p["bg"], padx=10, pady=6)
         wrap.pack(fill="both", expand=True)
+        self._w_bg.append(wrap)
 
         # Верхняя панель игроков (до 5)
-        self.g_top_box = tk.LabelFrame(wrap, text="", bg=XP_BG, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=8, pady=6)
+        self.g_top_box = tk.LabelFrame(wrap, text="", bg=p["bg"], fg=p["accent"], font=FONT_BOLD, padx=8, pady=6)
         self.g_top_box.pack(fill="x", pady=(0, 6))
+        self._w_bg.append(self.g_top_box)
+        self._w_accent.append(self.g_top_box)
 
-        g_ctrl = tk.Frame(self.g_top_box, bg=XP_BG)
+        g_ctrl = tk.Frame(self.g_top_box, bg=p["bg"])
         g_ctrl.pack(fill="x")
-        self.g_players_frame = tk.Frame(g_ctrl, bg=XP_BG)
+        self._w_bg.append(g_ctrl)
+        self.g_players_frame = tk.Frame(g_ctrl, bg=p["bg"])
         self.g_players_frame.pack(side="left", fill="x", expand=True)
+        self._w_bg.append(self.g_players_frame)
 
-        g_btns = tk.Frame(g_ctrl, bg=XP_BG)
+        g_btns = tk.Frame(g_ctrl, bg=p["bg"])
         g_btns.pack(side="right", padx=(10, 0))
+        self._w_bg.append(g_btns)
         self.g_from_btn = xp_button(g_btns, text="", command=self._graph_from_planner)
         self.g_from_btn.pack(side="left", padx=(0, 4))
         self.g_add_btn = xp_button(g_btns, text="", command=lambda: self._add_graph_nick(""))
         self.g_add_btn.pack(side="left", padx=(0, 6))
         self.g_build_btn = xp_button(g_btns, text="", primary=True, command=self.on_graph_build)
         self.g_build_btn.pack(side="left")
+        self._w_btn.extend([self.g_from_btn, self.g_add_btn])
+        self._w_primary_btn.append(self.g_build_btn)
 
         for gn in self.config_data.get("graph_nicks", [""])[:5]:
             self._add_graph_nick(gn)
 
         # Тулбар графика
-        g_tb = tk.Frame(wrap, bg=XP_PANEL, relief="groove", bd=1, padx=6, pady=4)
+        g_tb = tk.Frame(wrap, bg=p["panel"], relief="groove", bd=1, padx=6, pady=4)
         g_tb.pack(fill="x", pady=(0, 4))
+        self._w_panel.append(g_tb)
 
         self.g_metric_btns: dict[str, tk.Button] = {}
         for m_key in ("pts", "peak", "skill", "maps"):
@@ -1281,7 +1632,9 @@ class DDNetPlannerXPApp(tk.Tk):
             b.pack(side="left", padx=2)
             self.g_metric_btns[m_key] = b
 
-        tk.Frame(g_tb, bg=XP_BORDER, width=2).pack(side="left", fill="y", padx=6)
+        g_sep = tk.Frame(g_tb, bg=p["border"], width=2)
+        g_sep.pack(side="left", fill="y", padx=6)
+        self._w_borders.append(g_sep)
 
         self.g_axis_btns: dict[str, tk.Button] = {}
         for a_key in ("dates", "day0"):
@@ -1296,13 +1649,14 @@ class DDNetPlannerXPApp(tk.Tk):
             self.g_tf_btns[tf_key] = b
 
         # Карточки сводки по игрокам
-        self.g_summary_frame = tk.Frame(wrap, bg=XP_BG)
+        self.g_summary_frame = tk.Frame(wrap, bg=p["bg"])
         self.g_summary_frame.pack(fill="x", pady=(0, 4))
+        self._w_bg.append(self.g_summary_frame)
 
         # Главный Canvas графика
         self.graph_canvas = tk.Canvas(
-            wrap, bg=XP_WHITE, height=270,
-            highlightthickness=1, highlightbackground=XP_IN_BORDER, cursor="crosshair",
+            wrap, bg=p["surface"], height=270,
+            highlightthickness=1, highlightbackground=p["in_border"], cursor="crosshair",
         )
         self.graph_canvas.pack(fill="both", expand=True, pady=(0, 4))
         self.graph_canvas.bind("<Configure>", lambda _e: self._draw_main_graph())
@@ -1317,13 +1671,17 @@ class DDNetPlannerXPApp(tk.Tk):
         self.graph_canvas.bind("<Button-5>", self._on_g_wheel)
 
         # Блок Активности
-        self.act_box = tk.LabelFrame(wrap, text="", bg=XP_PANEL, fg=XP_BLUE_DARK, font=FONT_BOLD, padx=6, pady=4)
+        self.act_box = tk.LabelFrame(wrap, text="", bg=p["panel"], fg=p["accent"], font=FONT_BOLD, padx=6, pady=4)
         self.act_box.pack(fill="x")
+        self._w_panel.append(self.act_box)
+        self._w_accent.append(self.act_box)
 
-        act_top = tk.Frame(self.act_box, bg=XP_PANEL)
+        act_top = tk.Frame(self.act_box, bg=p["panel"])
         act_top.pack(fill="x", pady=(0, 2))
-        self.act_stats_lbl = tk.Label(act_top, text="—", bg=XP_PANEL, fg="#000000", font=FONT_SMALL)
+        self._w_panel.append(act_top)
+        self.act_stats_lbl = tk.Label(act_top, text="—", bg=p["panel"], fg=p["fg"], font=FONT_SMALL)
         self.act_stats_lbl.pack(side="left")
+        self._w_panel.append(self.act_stats_lbl)
 
         self.act_tf_btns: dict[str, tk.Button] = {}
         for tf_key in ("all", "1y", "3m", "1m"):
@@ -1331,12 +1689,13 @@ class DDNetPlannerXPApp(tk.Tk):
             b.pack(side="right", padx=1)
             self.act_tf_btns[tf_key] = b
 
-        self.act_player_frame = tk.Frame(self.act_box, bg=XP_PANEL)
+        self.act_player_frame = tk.Frame(self.act_box, bg=p["panel"])
         self.act_player_frame.pack(fill="x", pady=(0, 2))
+        self._w_panel.append(self.act_player_frame)
 
         self.act_canvas = tk.Canvas(
-            self.act_box, bg=XP_WHITE, height=165,
-            highlightthickness=1, highlightbackground=XP_IN_BORDER, cursor="crosshair",
+            self.act_box, bg=p["surface"], height=165,
+            highlightthickness=1, highlightbackground=p["in_border"], cursor="crosshair",
         )
         self.act_canvas.pack(fill="x")
         self.act_canvas.bind("<Configure>", lambda _e: self._draw_activity_canvas())
@@ -1350,6 +1709,7 @@ class DDNetPlannerXPApp(tk.Tk):
         self.act_canvas.bind("<Button-5>", self._on_act_wheel)
 
         self._paint_graph_toolbar()
+        self._paint_act_toolbar()
 
     # ------------------------------------------------------------------
     # ЯЗЫК
@@ -1452,6 +1812,7 @@ class DDNetPlannerXPApp(tk.Tk):
             ("alpha", "alpha_tip"), ("min_duo", "min_duo_tip"), ("max_duo", "max_duo_tip"),
             ("range_time", "range_time_tip"), ("range_skill", "range_skill_tip"),
             ("range_pts", "range_pts_tip"), ("mech_hint", "mech_tip"),
+            ("theme_tip", "theme_tip"),
         ]:
             if tid in self.tips:
                 self.tips[tid].text = self.tr(tkey)
@@ -1469,16 +1830,20 @@ class DDNetPlannerXPApp(tk.Tk):
     def _add_player_row(self, nick: str = "", target: str = ""):
         if len(self.player_rows) >= MAX_PLAYERS:
             return
+        p = self.pal
         nv, tv = tk.StringVar(value=nick), tk.StringVar(value=target)
         ne = xp_entry(self.players_list_frame, textvariable=nv)
         te = xp_entry(self.players_list_frame, textvariable=tv, width=9)
+        self._w_entries.extend([ne, te])
         rd = {"nick_var": nv, "target_var": tv, "nick_e": ne, "target_e": te, "rem": None}
         if len(self.player_rows) > 0:
             rb = tk.Button(
-                self.players_list_frame, text="✕", bg="#D9B6B6", fg="#660000",
+                self.players_list_frame, text="✕", bg=p["del_bg"], fg=p["del_fg"],
+                activebackground=p["del_bg"], activeforeground=p["del_fg"],
                 relief="raised", bd=1, font=FONT_SMALL, width=2,
                 command=lambda r=rd: self._remove_player_row(r),
             )
+            self._w_del_btn.append(rb)
             rd["rem"] = rb
         self.player_rows.append(rd)
         self._relayout_player_rows()
@@ -1486,10 +1851,13 @@ class DDNetPlannerXPApp(tk.Tk):
     def _remove_player_row(self, rd: dict):
         if len(self.player_rows) <= 1:
             return
-        rd["nick_e"].destroy()
-        rd["target_e"].destroy()
-        if rd["rem"]:
-            rd["rem"].destroy()
+        for w in (rd["nick_e"], rd["target_e"], rd["rem"]):
+            if w:
+                if w in self._w_entries:
+                    self._w_entries.remove(w)
+                if w in self._w_del_btn:
+                    self._w_del_btn.remove(w)
+                w.destroy()
         self.player_rows.remove(rd)
         self._relayout_player_rows()
         self._schedule_reapply()
@@ -1711,25 +2079,26 @@ class DDNetPlannerXPApp(tk.Tk):
             self._render_map_detail()
 
     def _open_settings_dialog(self):
+        p = self.pal
         win = tk.Toplevel(self)
         win.title(self.tr("settings_title"))
-        win.configure(bg=XP_BG)
+        win.configure(bg=p["bg"])
         win.geometry("540x230")
         win.transient(self)
         win.grab_set()
 
-        tk.Label(win, text=self.tr("settings_url"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
+        tk.Label(win, text=self.tr("settings_url"), bg=p["bg"], fg=p["fg"], font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
         u_var = tk.StringVar(value=self.config_data.get("github_url", DEFAULT_GITHUB_URL))
         xp_entry(win, textvariable=u_var).pack(fill="x", padx=14, pady=(0, 8))
 
-        tk.Label(win, text=self.tr("settings_cp_url"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
+        tk.Label(win, text=self.tr("settings_cp_url"), bg=p["bg"], fg=p["fg"], font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
         cp_var = tk.StringVar(value=self.config_data.get("cp_url", DEFAULT_CP_URL))
         xp_entry(win, textvariable=cp_var).pack(fill="x", padx=14, pady=(0, 8))
 
-        tk.Label(win, text=self.tr("settings_ttl"), bg=XP_BG, font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
+        tk.Label(win, text=self.tr("settings_ttl"), bg=p["bg"], fg=p["fg"], font=FONT_MAIN, anchor="w").pack(fill="x", padx=14, pady=(0, 2))
         ttl_h = int(self.config_data.get("ttl_hours", DEFAULT_TTL_HOURS))
         ttl_var = tk.StringVar(value=self.tr("ttl_168") if ttl_h >= 168 else self.tr("ttl_24"))
-        ttk.Combobox(win, textvariable=ttl_var, values=[self.tr("ttl_24"), self.tr("ttl_168")], state="readonly", width=20).pack(anchor="w", padx=14)
+        ttk.Combobox(win, textvariable=ttl_var, values=[self.tr("ttl_24"), self.tr("ttl_168")], state="readonly", width=20, style="XP.TCombobox").pack(anchor="w", padx=14)
 
         def save():
             self.config_data["github_url"] = u_var.get().strip() or DEFAULT_GITHUB_URL
@@ -1741,7 +2110,7 @@ class DDNetPlannerXPApp(tk.Tk):
         xp_button(win, text=self.tr("btn_save"), primary=True, command=save).pack(pady=12)
 
     # ------------------------------------------------------------------
-    # ПРОФИЛИ DDNET (ПРЯМОЙ ЗАПРОС БЕЗ ПРОКСИ!)
+    # ПРОФИЛИ DDNET (ПРЯМОЙ ЗАПРОС БЕЗ ПРОКСИ)
     # ------------------------------------------------------------------
     def _fetch_player_cached(self, nick: str) -> dict:
         now = time.time()
@@ -2200,6 +2569,7 @@ class DDNetPlannerXPApp(tk.Tk):
         m = self.map_by_name.get(self.selected_map_name)
         if not m:
             return
+        p = self.pal
         en = self.lang == "en"
         self.md_title_lbl.configure(text=f"{m['map']}  [{m['category']} {format_stars(int(m['stars']))} • +{m['points']} pts]")
         mp = m.get("mapper") or ""
@@ -2218,11 +2588,11 @@ class DDNetPlannerXPApp(tk.Tk):
         ]
         for col_i, (h, v, sub) in enumerate(cards):
             self.md_stats_frame.grid_columnconfigure(col_i, weight=1)
-            f = tk.Frame(self.md_stats_frame, bg=XP_WHITE, relief="solid", bd=1, padx=8, pady=5)
+            f = tk.Frame(self.md_stats_frame, bg=p["surface"], relief="solid", bd=1, padx=8, pady=5)
             f.grid(row=0, column=col_i, sticky="ew", padx=(0 if col_i == 0 else 4, 0))
-            tk.Label(f, text=h, bg=XP_WHITE, fg=XP_MUTED, font=FONT_SMALL, anchor="w").pack(fill="x")
-            tk.Label(f, text=v, bg=XP_WHITE, fg=XP_BLUE_DARK, font=("Tahoma", 10, "bold"), anchor="w").pack(fill="x")
-            tk.Label(f, text=sub, bg=XP_WHITE, fg=XP_MUTED, font=FONT_SMALL, anchor="w").pack(fill="x")
+            tk.Label(f, text=h, bg=p["surface"], fg=p["muted"], font=FONT_SMALL, anchor="w").pack(fill="x")
+            tk.Label(f, text=v, bg=p["surface"], fg=p["accent"], font=("Tahoma", 10, "bold"), anchor="w").pack(fill="x")
+            tk.Label(f, text=sub, bg=p["surface"], fg=p["muted"], font=FONT_SMALL, anchor="w").pack(fill="x")
 
         # Шкала размеров команд
         c = self.md_team_canvas
@@ -2233,17 +2603,17 @@ class DDNetPlannerXPApp(tk.Tk):
         share = m.get("team_share", 0)
         if sum(ts) > 0:
             txt = f"{'Team sizes' if en else 'Размеры команд'}: 2p={ts[0]}% • 3p={ts[1]}% • 4+p={ts[2]}%  ({'in /team' if en else 'доля /team'}: {share}%)"
-            c.create_text(2, 8, text=txt, anchor="w", font=FONT_SMALL, fill="#000000")
+            c.create_text(2, 8, text=txt, anchor="w", font=FONT_SMALL, fill=p["fg"])
             bw = W - 8
             x0 = 4
-            for pct, col in zip(ts, ["#0054E3", "#1E8E3E", "#D97706"]):
+            for pct, col in zip(ts, p["graph_colors"][:3]):
                 seg_w = int(bw * (pct / 100.0))
                 if seg_w > 0:
                     c.create_rectangle(x0, 18, x0 + seg_w, 30, fill=col, outline="")
                     x0 += seg_w
-            c.create_rectangle(4, 18, 4 + bw, 30, outline=XP_IN_BORDER)
+            c.create_rectangle(4, 18, 4 + bw, 30, outline=p["in_border"])
         else:
-            c.create_text(2, 16, text="No /team finishes (Solo or /team 0)" if en else "Нет записей в /team (Solo или /team 0)", anchor="w", font=FONT_SMALL, fill=XP_MUTED)
+            c.create_text(2, 16, text="No /team finishes (Solo or /team 0)" if en else "Нет записей в /team (Solo или /team 0)", anchor="w", font=FONT_SMALL, fill=p["muted"])
 
         # Чекпоинты
         for w in self.cp_pills_frame.winfo_children():
@@ -2319,6 +2689,7 @@ class DDNetPlannerXPApp(tk.Tk):
         )
 
     def _render_cp_segments(self, info: dict, cp_keys: list[int]):
+        p = self.pal
         c = self.cp_seg_canvas
         c.delete("all")
         c.update_idletasks()
@@ -2339,12 +2710,12 @@ class DDNetPlannerXPApp(tk.Tk):
         bar_x0, bar_x1 = 115, max(200, W - 135)
         for lbl, dur, cum in segs:
             ratio = dur / max_d
-            col = "#CC3333" if ratio > 0.75 else ("#D9822B" if ratio > 0.45 else XP_BLUE)
-            c.create_text(8, y + 7, text=lbl, anchor="w", font=FONT_SMALL, fill="#000000")
-            c.create_rectangle(bar_x0, y, bar_x1, y + 14, fill=XP_BG, outline=XP_BORDER)
+            col = p["cp_red"] if ratio > 0.75 else (p["cp_orange"] if ratio > 0.45 else p["cp_blue"])
+            c.create_text(8, y + 7, text=lbl, anchor="w", font=FONT_SMALL, fill=p["fg"])
+            c.create_rectangle(bar_x0, y, bar_x1, y + 14, fill=p["bg"], outline=p["border"])
             bw = max(6, int((bar_x1 - bar_x0) * ratio))
             c.create_rectangle(bar_x0, y, bar_x0 + bw, y + 14, fill=col, outline="")
-            c.create_text(W - 8, y + 7, text=f"+{self.format_duration(dur)} (∑ {self.format_duration(cum)})", anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+            c.create_text(W - 8, y + 7, text=f"+{self.format_duration(dur)} (∑ {self.format_duration(cum)})", anchor="e", font=FONT_SMALL, fill=p["muted"])
             y += 22
 
     # ------------------------------------------------------------------
@@ -2352,6 +2723,10 @@ class DDNetPlannerXPApp(tk.Tk):
     # ------------------------------------------------------------------
     def _set_graph_nicks(self, nicks: list[str]):
         for r in self.graph_nick_rows:
+            if r["entry"] in self._w_entries:
+                self._w_entries.remove(r["entry"])
+            if r["del"] and r["del"] in self._w_del_btn:
+                self._w_del_btn.remove(r["del"])
             r["frame"].destroy()
         self.graph_nick_rows.clear()
         for n in nicks[:5]:
@@ -2360,26 +2735,49 @@ class DDNetPlannerXPApp(tk.Tk):
     def _add_graph_nick(self, nick: str = ""):
         if len(self.graph_nick_rows) >= 5:
             return
+        p = self.pal
         idx = len(self.graph_nick_rows)
-        col = GRAPH_COLORS[idx % len(GRAPH_COLORS)]
-        f = tk.Frame(self.g_players_frame, bg=XP_BG)
+        col = p["graph_colors"][idx % len(p["graph_colors"])]
+        f = tk.Frame(self.g_players_frame, bg=p["bg"])
         f.pack(side="left", padx=(0, 6))
-        tk.Label(f, text="●", bg=XP_BG, fg=col, font=FONT_BOLD).pack(side="left")
+        self._w_bg.append(f)
+
+        dot = tk.Label(f, text="●", bg=p["bg"], fg=col, font=FONT_BOLD)
+        dot.pack(side="left")
         v = tk.StringVar(value=nick)
         e = xp_entry(f, textvariable=v, width=13)
         e.pack(side="left", padx=2)
         e.bind("<Return>", lambda _e: self.on_graph_build())
-        rd = {"frame": f, "var": v}
+        self._w_entries.append(e)
+
+        del_btn = None
+        rd = {"frame": f, "dot": dot, "entry": e, "del": None, "var": v}
         if idx > 0:
-            tk.Button(f, text="✕", bg="#D9B6B6", fg="#660000", bd=1, font=FONT_SMALL, command=lambda r=rd: self._remove_graph_nick(r)).pack(side="left")
+            del_btn = tk.Button(
+                f, text="✕", bg=p["del_bg"], fg=p["del_fg"],
+                activebackground=p["del_bg"], activeforeground=p["del_fg"],
+                bd=1, font=FONT_SMALL, command=lambda r=rd: self._remove_graph_nick(r),
+            )
+            del_btn.pack(side="left")
+            self._w_del_btn.append(del_btn)
+            rd["del"] = del_btn
+
         self.graph_nick_rows.append(rd)
         self.g_add_btn.configure(state="disabled" if len(self.graph_nick_rows) >= 5 else "normal")
 
     def _remove_graph_nick(self, rd: dict):
         if len(self.graph_nick_rows) <= 1:
             return
+        if rd["entry"] in self._w_entries:
+            self._w_entries.remove(rd["entry"])
+        if rd["del"] and rd["del"] in self._w_del_btn:
+            self._w_del_btn.remove(rd["del"])
+        if rd["frame"] in self._w_bg:
+            self._w_bg.remove(rd["frame"])
         rd["frame"].destroy()
         self.graph_nick_rows.remove(rd)
+        for i, r in enumerate(self.graph_nick_rows):
+            r["dot"].configure(fg=self.pal["graph_colors"][i % len(self.pal["graph_colors"])])
         self.g_add_btn.configure(state="normal")
 
     def _graph_from_planner(self):
@@ -2437,15 +2835,22 @@ class DDNetPlannerXPApp(tk.Tk):
         self._rebuild_graph_series(True)
 
     def _paint_graph_toolbar(self):
+        p = self.pal
         for k, b in self.g_metric_btns.items():
             act = k == self.graph_metric
-            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+            b.configure(bg=p["sel_bg"] if act else p["btn_bg"], fg=p["sel_fg"] if act else p["fg"], activebackground=p["sel_bg"] if act else p["btn_active"])
         for k, b in self.g_axis_btns.items():
             act = k == self.graph_axis
-            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+            b.configure(bg=p["sel_bg"] if act else p["btn_bg"], fg=p["sel_fg"] if act else p["fg"], activebackground=p["sel_bg"] if act else p["btn_active"])
         for k, b in self.g_tf_btns.items():
             act = k == self.graph_tf
-            b.configure(bg=XP_BLUE_SEL if act else XP_BTN, fg="#FFFFFF" if act else "#000000")
+            b.configure(bg=p["sel_bg"] if act else p["btn_bg"], fg=p["sel_fg"] if act else p["fg"], activebackground=p["sel_bg"] if act else p["btn_active"])
+
+    def _paint_act_toolbar(self):
+        p = self.pal
+        for k, b in self.act_tf_btns.items():
+            act = k == self.act_tf
+            b.configure(bg=p["sel_bg"] if act else p["btn_bg"], fg=p["sel_fg"] if act else p["fg"], activebackground=p["sel_bg"] if act else p["btn_active"])
 
     def _set_graph_metric(self, m: str):
         self.graph_metric = m
@@ -2501,11 +2906,12 @@ class DDNetPlannerXPApp(tk.Tk):
         return pts
 
     def _rebuild_graph_series(self, reset_bounds: bool):
+        g_cols = self.pal["graph_colors"]
         self.graph_series_cache = []
         for i, p in enumerate(self.graph_players_data):
             pts = self._build_series_for_player(p)
             if pts:
-                self.graph_series_cache.append({"nick": p["nick"], "color": GRAPH_COLORS[i % len(GRAPH_COLORS)], "pts": pts})
+                self.graph_series_cache.append({"nick": p["nick"], "color": g_cols[i % len(g_cols)], "pts": pts})
         if reset_bounds or not self.graph_full_bounds:
             xs = [pt["x"] for s in self.graph_series_cache for pt in s["pts"]]
             if xs:
@@ -2525,12 +2931,13 @@ class DDNetPlannerXPApp(tk.Tk):
             w.destroy()
         if not self.graph_players_data:
             return
+        pal = self.pal
         en = self.lang == "en"
         now_sec = time.time()
         today_mid = int(now_sec // 86400) * 86400
 
         for idx, p in enumerate(self.graph_players_data):
-            col = GRAPH_COLORS[idx % len(GRAPH_COLORS)]
+            col = pal["graph_colors"][idx % len(pal["graph_colors"])]
             p_act = {it["date"]: float(it.get("hours_played", 0) or 0) for it in p.get("activity", []) if it.get("date")}
             dated = sorted((x for x in p["maps"] if x[2] > 0), key=lambda x: x[2])
             first_dt = datetime.fromtimestamp(dated[0][2], tz=timezone.utc).strftime("%Y-%m-%d") if dated else "—"
@@ -2561,31 +2968,32 @@ class DDNetPlannerXPApp(tk.Tk):
 
             if h30 < 1 and days_since > 30:
                 form = f"💤 {'Inactive' if en else 'Не играет'} ({days_since}{'d' if en else 'д'})"
-                fc = XP_MUTED
+                fc = pal["muted"]
             elif h30 >= max(8.0, hp30 * 1.25) or nm30 >= 8:
                 form = "🔥 Progressing" if en else "🔥 Прогрессирует"
-                fc = "#1E8E3E"
+                fc = pal["form_prog"]
             elif h30 >= 4 or nm30 >= 2:
                 form = "⚡ Active" if en else "⚡ Активно играет"
-                fc = XP_BLUE
+                fc = pal["form_active"]
             else:
                 form = "📉 Slowing down" if en else "📉 Идёт на спад"
-                fc = "#C47200"
+                fc = pal["form_slow"]
 
             rep = (tot_runs / len(p["maps"])) if p["maps"] else 1.0
-            row = tk.Frame(self.g_summary_frame, bg=XP_PANEL, relief="solid", bd=1, padx=8, pady=3)
+            row = tk.Frame(self.g_summary_frame, bg=pal["panel"], relief="solid", bd=1, padx=8, pady=3)
             row.pack(fill="x", pady=1)
-            tk.Label(row, text=f"● {p['nick']}", bg=XP_PANEL, fg=col, font=FONT_BOLD, width=18, anchor="w").pack(side="left")
-            tk.Label(row, text=form, bg=XP_PANEL, fg=fc, font=FONT_BOLD, width=22, anchor="w").pack(side="left")
+            tk.Label(row, text=f"● {p['nick']}", bg=pal["panel"], fg=col, font=FONT_BOLD, width=18, anchor="w").pack(side="left")
+            tk.Label(row, text=form, bg=pal["panel"], fg=fc, font=FONT_BOLD, width=22, anchor="w").pack(side="left")
             tk.Label(
                 row,
                 text=f"{p['pts']:,} pts • 30{'d' if en else 'д'}: {round(h30)}{'h' if en else 'ч'} (+{nm30})  |  "
                      f"{'Hardest' if en else 'Топ карта'}: {hard_name} ({hard_val:,} {hard_ago})  |  "
                      f"{'Replay' if en else 'Реигр'}: {rep:.2f}×  |  {'Since' if en else 'С'} {first_dt}",
-                bg=XP_PANEL, fg="#000000", font=FONT_SMALL, anchor="w",
+                bg=pal["panel"], fg=pal["fg"], font=FONT_SMALL, anchor="w",
             ).pack(side="left", fill="x", expand=True)
 
     def _draw_main_graph(self):
+        p = self.pal
         c = self.graph_canvas
         c.delete("all")
         if not self.graph_series_cache or not self.graph_view_bounds:
@@ -2632,23 +3040,23 @@ class DDNetPlannerXPApp(tk.Tk):
         for i in range(6):
             val = round(min_y + ((max_y - min_y) / 5.0) * i)
             y = to_y(val)
-            c.create_line(pad_l, y, W - pad_r, y, fill="#E5E3D8")
+            c.create_line(pad_l, y, W - pad_r, y, fill=p["grid"])
             lbl = f"{val/1000:.1f}k" if val >= 1000 else str(val)
-            c.create_text(pad_l - 6, y, text=lbl, anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+            c.create_text(pad_l - 6, y, text=lbl, anchor="e", font=FONT_SMALL, fill=p["muted"])
 
         en = self.lang == "en"
         for i in range(6):
             xv = min_x + (span_x / 5.0) * i
             px = to_x(xv)
-            c.create_line(px, pad_t, px, H - pad_b, fill="#E5E3D8")
+            c.create_line(px, pad_t, px, H - pad_b, fill=p["grid"])
             if self.graph_axis == "day0":
                 xl = f"{round(xv/3600)}{'h' if en else 'ч'}" if span_x <= 3 * 86400 else f"{'D' if en else 'Д'}{round(xv/86400)}"
             else:
                 dt = datetime.fromtimestamp(xv, tz=timezone.utc)
                 xl = dt.strftime("%m-%d %H:%M") if span_x <= 3 * 86400 else (dt.strftime("%m-%d") if span_x <= 90 * 86400 else dt.strftime("%Y-%m"))
-            c.create_text(px, H - pad_b + 6, text=xl, anchor="n", font=FONT_SMALL, fill=XP_MUTED)
+            c.create_text(px, H - pad_b + 6, text=xl, anchor="n", font=FONT_SMALL, fill=p["muted"])
 
-        c.create_rectangle(pad_l, pad_t, W - pad_r, H - pad_b, outline=XP_BORDER)
+        c.create_rectangle(pad_l, pad_t, W - pad_r, H - pad_b, outline=p["border"])
 
         full_max_x = self.graph_full_bounds[1] if self.graph_full_bounds else max_x
         for s in self.graph_series_cache:
@@ -2752,8 +3160,9 @@ class DDNetPlannerXPApp(tk.Tk):
         if not (pad_l <= event.x <= W - pad_r and pad_t <= event.y <= H - pad_b):
             self._hide_canvas_tip()
             return
+        p = self.pal
         self.graph_canvas.delete("hover_ov")
-        self.graph_canvas.create_line(event.x, pad_t, event.x, H - pad_b, fill="#999999", dash=(3, 3), tags="hover_ov")
+        self.graph_canvas.create_line(event.x, pad_t, event.x, H - pad_b, fill=p["muted"], dash=(3, 3), tags="hover_ov")
 
         target_x = min_x + ((event.x - pad_l) / max(1, W - pad_l - pad_r)) * span_x
         en = self.lang == "en"
@@ -2767,7 +3176,7 @@ class DDNetPlannerXPApp(tk.Tk):
                 dot_x, on_tail = best["x"], False
             if min_x <= dot_x <= max_x:
                 cx, cy = to_x(dot_x), to_y(best["y"])
-                self.graph_canvas.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=s["color"], outline="#000000", tags="hover_ov")
+                self.graph_canvas.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill=s["color"], outline=p["fg"], tags="hover_ov")
 
             val = (f"{best['skill']:,} {'avg med' if en else 'ср. мед.'}" if self.graph_metric == "skill"
                    else f"{best['peak']:,} {'top-5 med' if en else 'топ-5 мед.'}" if self.graph_metric == "peak"
@@ -2794,6 +3203,7 @@ class DDNetPlannerXPApp(tk.Tk):
         if self.act_player_idx >= len(self.graph_players_data):
             self.act_player_idx = 0
 
+        pal = self.pal
         if len(self.graph_players_data) > 1:
             for idx, pl in enumerate(self.graph_players_data):
                 act_ok = bool(pl.get("activity"))
@@ -2802,7 +3212,7 @@ class DDNetPlannerXPApp(tk.Tk):
                     command=lambda i=idx: self._pick_act_player(i),
                 )
                 if idx == self.act_player_idx:
-                    b.configure(bg=XP_BLUE_SEL, fg="#FFFFFF")
+                    b.configure(bg=pal["sel_bg"], fg=pal["sel_fg"], activebackground=pal["sel_bg"])
                 if not act_ok:
                     b.configure(state="disabled")
                 b.pack(side="left", padx=(0, 4))
@@ -2887,8 +3297,8 @@ class DDNetPlannerXPApp(tk.Tk):
         self._draw_activity_canvas()
 
     def _set_act_tf(self, tf: str):
-        for k, b in self.act_tf_btns.items():
-            b.configure(bg=XP_BLUE_SEL if k == tf else XP_BTN, fg="#FFFFFF" if k == tf else "#000000")
+        self.act_tf = tf
+        self._paint_act_toolbar()
         if not self.act_full_bounds:
             return
         mn, mx = self.act_full_bounds
@@ -2899,7 +3309,7 @@ class DDNetPlannerXPApp(tk.Tk):
 
     def _day_color(self, hrs: float) -> str:
         if hrs <= 0:
-            return "#E5E2D6"
+            return self.pal["act_zero"]
         if hrs < 1.0:
             return "#E5B83B"
         if hrs < 4.0:
@@ -2907,6 +3317,7 @@ class DDNetPlannerXPApp(tk.Tk):
         return "#D64545"
 
     def _draw_activity_canvas(self):
+        p = self.pal
         c = self.act_canvas
         c.delete("all")
         self.act_hitboxes = []
@@ -2934,7 +3345,7 @@ class DDNetPlannerXPApp(tk.Tk):
 
             wd_n = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] if en else ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
             for r in (0, 2, 4, 6):
-                c.create_text(pad_l - 5, pad_t + r * step_y + ch / 2, text=wd_n[r], anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+                c.create_text(pad_l - 5, pad_t + r * step_y + ch / 2, text=wd_n[r], anchor="e", font=FONT_SMALL, fill=p["muted"])
 
             last_lbl_x, last_ym = -999, ""
             for col in range(cols):
@@ -2944,7 +3355,7 @@ class DDNetPlannerXPApp(tk.Tk):
                     if start_d <= ts <= end_d:
                         ym = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m")
                         if ym != last_ym and x - last_lbl_x >= 46:
-                            c.create_text(x, pad_t - 4, text=ym, anchor="sw", font=FONT_SMALL, fill=XP_BLUE_DARK)
+                            c.create_text(x, pad_t - 4, text=ym, anchor="sw", font=FONT_SMALL, fill=p["accent"])
                             last_lbl_x, last_ym = x, ym
                         break
                 for row in range(7):
@@ -2956,9 +3367,9 @@ class DDNetPlannerXPApp(tk.Tk):
                     hrs = self.act_daily_map.get(ds, 0.0)
                     col_f = self._day_color(hrs)
                     y = pad_t + row * step_y
-                    c.create_rectangle(x, y, x + cw, y + ch, fill=col_f, outline=XP_BORDER if hrs <= 0 else "")
+                    c.create_rectangle(x, y, x + cw, y + ch, fill=col_f, outline=p["border"] if hrs <= 0 else "")
                     if cw >= 46:
-                        txt_c = XP_MUTED if hrs <= 0 else ("#000000" if hrs < 4 else "#FFFFFF")
+                        txt_c = p["muted"] if hrs <= 0 else ("#000000" if hrs < 4 else "#FFFFFF")
                         lbl = f"{dt.day} · {hrs:.1f}{'h' if en else 'ч'}" if hrs > 0 else str(dt.day)
                         c.create_text(x + cw / 2, y + ch / 2, text=lbl, font=FONT_SMALL, fill=txt_c)
                     self.act_hitboxes.append({"x": x, "y": y, "w": cw, "h": ch, "kind": "day", "label": ds, "hrs": hrs})
@@ -2987,23 +3398,23 @@ class DDNetPlannerXPApp(tk.Tk):
         for i in range(4):
             v = round((max_h / 3.0) * i)
             y = pad_t + ph - (v / max_h) * ph
-            c.create_line(pad_l, y, W - pad_r, y, fill="#E5E3D8")
-            c.create_text(pad_l - 5, y, text=f"{v}{'h' if en else 'ч'}", anchor="e", font=FONT_SMALL, fill=XP_MUTED)
+            c.create_line(pad_l, y, W - pad_r, y, fill=p["grid"])
+            c.create_text(pad_l - 5, y, text=f"{v}{'h' if en else 'ч'}", anchor="e", font=FONT_SMALL, fill=p["muted"])
 
         step = pw / len(bars)
         bw = max(3, step * 0.72)
         every = max(1, (len(bars) + 11) // 12)
         for i, (ym, b) in enumerate(bars):
             avg = b["hrs"] / max(1, b["tot"])
-            col = "#E5E2D6" if b["hrs"] <= 0 else ("#E5B83B" if avg < 0.4 else ("#34B86E" if avg < 1.8 else "#D64545"))
+            col = p["act_zero"] if b["hrs"] <= 0 else ("#E5B83B" if avg < 0.4 else ("#34B86E" if avg < 1.8 else "#D64545"))
             x = pad_l + i * step + (step - bw) / 2
             bh = 8 if b["hrs"] <= 0 else max(8, (b["hrs"] / max_h) * ph)
             y = pad_t + ph - bh
-            c.create_rectangle(x, y, x + bw, pad_t + ph, fill=col, outline=XP_BORDER if b["hrs"] <= 0 else "")
+            c.create_rectangle(x, y, x + bw, pad_t + ph, fill=col, outline=p["border"] if b["hrs"] <= 0 else "")
             if b["hrs"] >= 1 and bw >= 20:
-                c.create_text(x + bw / 2, y - 2, text=f"{b['hrs']:.0f}", anchor="s", font=FONT_SMALL, fill="#000000")
+                c.create_text(x + bw / 2, y - 2, text=f"{b['hrs']:.0f}", anchor="s", font=FONT_SMALL, fill=p["fg"])
             if i % every == 0:
-                c.create_text(x + bw / 2, H - pad_b + 4, text=ym[2:], anchor="n", font=FONT_SMALL, fill=XP_MUTED)
+                c.create_text(x + bw / 2, H - pad_b + 4, text=ym[2:], anchor="n", font=FONT_SMALL, fill=p["muted"])
             self.act_hitboxes.append({"x": pad_l + i * step, "y": pad_t, "w": step, "h": ph, "kind": "month", "label": ym, **b})
 
     def _on_act_down(self, event):
@@ -3028,8 +3439,8 @@ class DDNetPlannerXPApp(tk.Tk):
             n1 = f1
             n0 = max(f0, f1 - span)
         self.act_view_bounds = (int(n0), int(n1))
-        for b in self.act_tf_btns.values():
-            b.configure(bg=XP_BTN, fg="#000000")
+        self.act_tf = ""
+        self._paint_act_toolbar()
         self._draw_activity_canvas()
         self._hide_canvas_tip()
 
@@ -3041,8 +3452,8 @@ class DDNetPlannerXPApp(tk.Tk):
                 if hb["x"] <= event.x <= hb["x"] + hb["w"] and hb["y"] <= event.y <= hb["y"] + hb["h"]:
                     if hb["kind"] == "month":
                         self.act_view_bounds = (hb["s"], max(hb["s"] + 27 * 86400, hb["e"]))
-                        for b in self.act_tf_btns.values():
-                            b.configure(bg=XP_BTN, fg="#000000")
+                        self.act_tf = ""
+                        self._paint_act_toolbar()
                         self._draw_activity_canvas()
                     break
 
@@ -3065,8 +3476,8 @@ class DDNetPlannerXPApp(tk.Tk):
             n1 = f1
             n0 = max(f0, f1 - new_span)
         self.act_view_bounds = (int(n0), int(n1))
-        for b in self.act_tf_btns.values():
-            b.configure(bg=XP_BTN, fg="#000000")
+        self.act_tf = ""
+        self._paint_act_toolbar()
         self._draw_activity_canvas()
 
     def _on_act_hover(self, event):
