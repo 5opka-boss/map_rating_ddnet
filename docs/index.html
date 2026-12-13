@@ -22,7 +22,12 @@
     --warn: #f0ad4e;
     --bad: #e05d5d;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2f4363 #0f141d; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0f141d; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: #2f4363; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #415e8a; }
+
   body {
     margin: 0;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -37,7 +42,7 @@
   header {
     background: #121a26;
     border-bottom: 1px solid var(--border);
-    padding: 10px 18px;
+    padding: 9px 18px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -47,11 +52,11 @@
     top: 0;
     z-index: 30;
   }
-  .brand { font-weight: 700; font-size: 16px; }
+  .brand { font-weight: 700; font-size: 15.5px; }
   .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab-btn {
     background: var(--card); color: var(--text); border: 1px solid var(--border);
-    padding: 7px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px;
+    padding: 6px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px;
   }
   .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -66,7 +71,7 @@
   .btn-sm:hover { border-color: #4f79b8; }
   .btn-primary {
     background: var(--accent); color: #fff; border: none; border-radius: 7px;
-    padding: 9px 14px; cursor: pointer; font-weight: 700; font-size: 14px;
+    padding: 9px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px;
   }
   .btn-primary:hover { background: var(--accent-hover); }
   .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -77,12 +82,38 @@
   .btn-secondary:hover { background: #2f405c; }
 
   .layout {
-    display: grid; grid-template-columns: 380px 1fr; gap: 14px;
-    padding: 14px 18px; max-width: 1700px; margin: 0 auto;
+    display: grid; grid-template-columns: 375px 1fr; gap: 14px;
+    padding: 12px 16px; max-width: 1700px; margin: 0 auto;
   }
-  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; padding: 10px; } }
-  .sidebar { display: flex; flex-direction: column; gap: 10px; }
-  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .sidebar { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .sidebar-scroll { display: flex; flex-direction: column; gap: 10px; }
+  .sidebar-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+  @media (min-width: 961px) {
+    .layout {
+      height: calc(100vh - 53px);
+      overflow: hidden;
+    }
+    .sidebar { height: 100%; }
+    .sidebar-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .sidebar-actions {
+      background: var(--bg);
+      padding-top: 4px;
+      border-top: 1px solid rgba(42, 58, 84, 0.55);
+    }
+    .main-col { height: 100%; min-height: 0; }
+    .table-wrap { flex: 1; max-height: none !important; min-height: 0; }
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 10px; }
+  }
+
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
   .box-title {
     font-weight: 700; font-size: 14px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
@@ -92,24 +123,24 @@
     border-radius: 6px; padding: 6px 8px; font-size: 13px; outline: none; width: 100%; font-family: inherit;
   }
   input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-  .player-row { display: grid; grid-template-columns: 1fr 95px 28px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .player-row { display: grid; grid-template-columns: 1fr 92px 28px; gap: 6px; margin-bottom: 6px; align-items: center; }
   .g-player-row { display: grid; grid-template-columns: 14px 1fr 28px; gap: 8px; margin-bottom: 6px; align-items: center; }
   .btn-del {
     background: #46262a; color: #ffbcbc; border: 1px solid #6b353b;
     border-radius: 6px; height: 29px; cursor: pointer; font-weight: 700;
   }
-  .slider-row { margin-bottom: 8px; }
-  .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cfd9e8; margin-bottom: 2px; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  .range-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-  .range-item { display: grid; grid-template-columns: 1fr 68px 14px 68px; gap: 4px; align-items: center; font-size: 12px; }
+  .slider-row { margin-bottom: 7px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cfd9e8; margin-bottom: 1px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 2px 0; }
+  .range-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .range-item { display: grid; grid-template-columns: 1fr 66px 14px 66px; gap: 4px; align-items: center; font-size: 12px; }
   .range-item span.dash { text-align: center; color: var(--muted); }
-  .chk-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-top: 6px; cursor: pointer; user-select: none; }
+  .chk-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-top: 5px; cursor: pointer; user-select: none; }
   .chk-row input { width: auto; accent-color: var(--accent); }
 
   .subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-  .cats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; font-size: 12.5px; }
-  .mechs-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
+  .cats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 12.5px; }
+  .mechs-list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
   .mech-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
   .seg3 { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
   .seg3 button {
@@ -123,7 +154,8 @@
   .main-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .summary-card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 11px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    flex-shrink: 0;
   }
   .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 68vh; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
@@ -147,12 +179,12 @@
   .cp-mini-btn:hover { background: #285796; }
 
   .wide-container {
-    max-width: 1180px; margin: 16px auto; padding: 0 14px;
+    max-width: 1220px; margin: 14px auto; padding: 0 14px;
     display: flex; flex-direction: column; gap: 14px;
   }
   .suggestions {
     background: #101620; border: 1px solid var(--border); border-radius: 6px;
-    max-height: 220px; overflow-y: auto; margin-top: 4px; display: none;
+    max-height: 240px; overflow-y: auto; margin-top: 4px; display: none;
   }
   .sug-item {
     padding: 7px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px;
@@ -176,26 +208,55 @@
     gap: 10px; margin-bottom: 10px;
   }
   .eta-cards {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 10px; margin-top: 10px;
   }
-  .eta-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .eta-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; }
   .eta-card h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--muted); }
-  .eta-card .val { font-size: 18px; font-weight: 700; }
+  .eta-card .val { font-size: 17.5px; font-weight: 700; }
   .seg-bar-row { display: grid; grid-template-columns: 95px 1fr 165px; gap: 10px; align-items: center; margin: 6px 0; font-size: 12.5px; }
   @media (max-width: 640px) { .seg-bar-row { grid-template-columns: 75px 1fr 125px; font-size: 11.5px; } }
   .bar-bg { background: #101620; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
   .bar-fill { height: 100%; border-radius: 7px; }
-  .team-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); background: #101620; margin-top: 6px; }
+  .team-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: #101620; margin-top: 6px; }
 
   .dna-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
   .dna-cat-row { display: grid; grid-template-columns: 82px 1fr 78px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
   .dna-bar-bg { background: #101620; height: 9px; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
   .map-chip {
     display: inline-block; background: #132033; border: 1px solid var(--border);
-    border-radius: 5px; padding: 2px 7px; font-size: 11.5px; margin: 2px 4px 2px 0; cursor: pointer;
+    border-radius: 5px; padding: 3px 8px; font-size: 12px; margin: 2px 4px 2px 0; cursor: pointer;
+    transition: border-color .15s, color .15s;
   }
   .map-chip:hover { border-color: #5d94e8; color: #9dc4ff; }
+  .mech-tag {
+    display: inline-block; background: #152236; border: 1px solid #2b4266;
+    color: #c7dbf7; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+  }
+  .player-status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #131d2c; border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+  }
+
+  .act-day-panel {
+    margin-top: 10px; background: var(--card); border: 1px solid #355280;
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .act-day-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .act-day-list {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px;
+    max-height: 220px; overflow-y: auto;
+  }
+  .act-day-item {
+    background: #121a27; border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .act-day-item:hover { border-color: #5d94e8; background: #172336; }
 
   .chart-wrap { position: relative; width: 100%; }
   canvas.chart {
@@ -234,7 +295,7 @@
     display: none; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
   }
   iframe.map-preview-frame {
-    width: 100%; height: 420px; border: 1px solid var(--border); border-radius: 8px;
+    width: 100%; height: 460px; border: 1px solid var(--border); border-radius: 8px;
     background: #0d121a; margin-top: 10px;
   }
   .hidden { display: none !important; }
@@ -261,87 +322,89 @@
 <!-- ===================== TAB 1: ROUTE PLANNER ===================== -->
 <div id="viewRoute" class="layout">
   <aside class="sidebar">
-    <div class="box">
-      <div class="box-title">
-        <span data-i18n="players_hdr" data-tip-key="players_tip">Игроки и цели <span class="tip-icon">(?)</span></span>
-        <button class="btn-sm" id="addPlayerBtn">+ Друг</button>
+    <div class="sidebar-scroll">
+      <div class="box">
+        <div class="box-title">
+          <span data-i18n="players_hdr" data-tip-key="players_tip">Игроки и цели <span class="tip-icon">(?)</span></span>
+          <button class="btn-sm" id="addPlayerBtn">+ Друг</button>
+        </div>
+        <div id="playersList"></div>
+        <label class="chk-row" data-tip-key="inc_no_tgt_tip">
+          <input type="checkbox" id="incNoTgtChk" checked>
+          <span data-i18n="inc_no_tgt">Учитывать пройденное у друзей без цели</span>
+        </label>
       </div>
-      <div id="playersList"></div>
-      <label class="chk-row" data-tip-key="inc_no_tgt_tip">
-        <input type="checkbox" id="incNoTgtChk" checked>
-        <span data-i18n="inc_no_tgt">Учитывать пройденное у друзей без цели</span>
-      </label>
+
+      <div class="box">
+        <div class="box-title">
+          <span data-i18n="sort_hdr" data-tip-key="sort_tip">Сортировка и веса <span class="tip-icon">(?)</span></span>
+        </div>
+        <select id="sortSelect"></select>
+
+        <div class="slider-row" style="margin-top:8px;">
+          <div class="slider-head" data-tip-key="bias_tip"><span id="biasLabel">Упор на лёгкость: +1.0 (?)</span></div>
+          <input type="range" id="biasSlider" min="-1" max="2" step="0.1" value="1.0">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head" data-tip-key="speed_tip"><span id="speedLabel">Важность скорости: 1.0 (?)</span></div>
+          <input type="range" id="speedSlider" min="0" max="2" step="0.1" value="1.0">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head" data-tip-key="alpha_tip"><span id="alphaLabel">Ориентир скилла: 60% (?)</span></div>
+          <input type="range" id="alphaSlider" min="0" max="1" step="0.1" value="0.6">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head" data-tip-key="min_duo_tip"><span id="minDuoLabel">Дуо % от: 0% (?)</span></div>
+          <input type="range" id="minDuoSlider" min="0" max="100" step="5" value="0">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head" data-tip-key="max_duo_tip"><span id="maxDuoLabel">Дуо % до: 100% (?)</span></div>
+          <input type="range" id="maxDuoSlider" min="0" max="100" step="5" value="100">
+        </div>
+
+        <div class="range-grid">
+          <div class="range-item">
+            <span data-i18n="range_time" data-tip-key="range_time_tip">Время (мин) (?):</span>
+            <input type="text" id="minTimeIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxTimeIn" placeholder="до">
+          </div>
+          <div class="range-item">
+            <span data-i18n="range_skill" data-tip-key="range_skill_tip">Скилл медиана (?):</span>
+            <input type="text" id="minSkillIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxSkillIn" placeholder="до">
+          </div>
+          <div class="range-item">
+            <span data-i18n="range_pts" data-tip-key="range_pts_tip">Очки карты (?):</span>
+            <input type="text" id="minPtsIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxPtsIn" placeholder="до">
+          </div>
+        </div>
+
+        <label class="chk-row"><input type="checkbox" id="hideZeroChk" checked><span data-i18n="hide_zero">Скрыть карты на 0 pts (Fun)</span></label>
+        <label class="chk-row"><input type="checkbox" id="autoSoloChk" checked><span data-i18n="auto_solo">Авто-исключать Solo, если игроков &gt;= 2</span></label>
+      </div>
+
+      <div class="box">
+        <div class="subtabs">
+          <button class="tab-btn active" id="subCatsBtn" data-i18n="tab_cats">Категории</button>
+          <button class="tab-btn" id="subMechsBtn" data-i18n="tab_mechs">Механики</button>
+        </div>
+        <div id="catsPanel">
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button class="btn-sm" id="catAllBtn" data-i18n="btn_all">Все</button>
+            <button class="btn-sm" id="catChillBtn" data-i18n="btn_chill">Без тяжёлых</button>
+            <button class="btn-sm" id="catNoneBtn" data-i18n="btn_clear">Сброс</button>
+          </div>
+          <div class="cats-grid" id="catsGrid"></div>
+        </div>
+        <div id="mechsPanel" class="hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
+            <span data-i18n="mech_hint">• не важно | + нужна | − без неё</span>
+            <button class="btn-sm" id="mechResetBtn" data-i18n="btn_clear">Сброс</button>
+          </div>
+          <div class="mechs-list" id="mechsList"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="box">
-      <div class="box-title">
-        <span data-i18n="sort_hdr" data-tip-key="sort_tip">Сортировка и веса <span class="tip-icon">(?)</span></span>
-      </div>
-      <select id="sortSelect"></select>
-
-      <div class="slider-row" style="margin-top:8px;">
-        <div class="slider-head" data-tip-key="bias_tip"><span id="biasLabel">Упор на лёгкость: +1.0 (?)</span></div>
-        <input type="range" id="biasSlider" min="-1" max="2" step="0.1" value="1.0">
-      </div>
-      <div class="slider-row">
-        <div class="slider-head" data-tip-key="speed_tip"><span id="speedLabel">Важность скорости: 1.0 (?)</span></div>
-        <input type="range" id="speedSlider" min="0" max="2" step="0.1" value="1.0">
-      </div>
-      <div class="slider-row">
-        <div class="slider-head" data-tip-key="alpha_tip"><span id="alphaLabel">Ориентир скилла: 60% (?)</span></div>
-        <input type="range" id="alphaSlider" min="0" max="1" step="0.1" value="0.6">
-      </div>
-      <div class="slider-row">
-        <div class="slider-head" data-tip-key="min_duo_tip"><span id="minDuoLabel">Дуо % от: 0% (?)</span></div>
-        <input type="range" id="minDuoSlider" min="0" max="100" step="5" value="0">
-      </div>
-      <div class="slider-row">
-        <div class="slider-head" data-tip-key="max_duo_tip"><span id="maxDuoLabel">Дуо % до: 100% (?)</span></div>
-        <input type="range" id="maxDuoSlider" min="0" max="100" step="5" value="100">
-      </div>
-
-      <div class="range-grid">
-        <div class="range-item">
-          <span data-i18n="range_time" data-tip-key="range_time_tip">Время (мин) (?):</span>
-          <input type="text" id="minTimeIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxTimeIn" placeholder="до">
-        </div>
-        <div class="range-item">
-          <span data-i18n="range_skill" data-tip-key="range_skill_tip">Скилл медиана (?):</span>
-          <input type="text" id="minSkillIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxSkillIn" placeholder="до">
-        </div>
-        <div class="range-item">
-          <span data-i18n="range_pts" data-tip-key="range_pts_tip">Очки карты (?):</span>
-          <input type="text" id="minPtsIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxPtsIn" placeholder="до">
-        </div>
-      </div>
-
-      <label class="chk-row"><input type="checkbox" id="hideZeroChk" checked><span data-i18n="hide_zero">Скрыть карты на 0 pts (Fun)</span></label>
-      <label class="chk-row"><input type="checkbox" id="autoSoloChk" checked><span data-i18n="auto_solo">Авто-исключать Solo, если игроков &gt;= 2</span></label>
-    </div>
-
-    <div class="box">
-      <div class="subtabs">
-        <button class="tab-btn active" id="subCatsBtn" data-i18n="tab_cats">Категории</button>
-        <button class="tab-btn" id="subMechsBtn" data-i18n="tab_mechs">Механики</button>
-      </div>
-      <div id="catsPanel">
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-          <button class="btn-sm" id="catAllBtn" data-i18n="btn_all">Все</button>
-          <button class="btn-sm" id="catChillBtn" data-i18n="btn_chill">Без тяжёлых</button>
-          <button class="btn-sm" id="catNoneBtn" data-i18n="btn_clear">Сброс</button>
-        </div>
-        <div class="cats-grid" id="catsGrid"></div>
-      </div>
-      <div id="mechsPanel" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
-          <span data-i18n="mech_hint">• не важно | + нужна | − без неё</span>
-          <button class="btn-sm" id="mechResetBtn" data-i18n="btn_clear">Сброс</button>
-        </div>
-        <div class="mechs-list" id="mechsList"></div>
-      </div>
-    </div>
-
-    <div style="display:flex; flex-direction:column; gap:6px;">
+    <div class="sidebar-actions">
       <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">🔍 Подобрать маршрут (с профилями)</button>
       <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
         <button class="btn-secondary" id="catalogOnlyBtn" data-i18n="btn_catalog">📋 Каталог без профилей</button>
@@ -357,7 +420,7 @@
           Добавь игроков слева или нажми «Каталог без профилей».
         </div>
         <div id="summaryRoute" style="font-size:12.5px; color:var(--muted);" data-i18n="summary_hint">
-          Клик по названию карты копирует её • Наведение на шапку таблицы показывает пояснения.
+          Клик по карте копирует её • Клик по 🗺 открывает карточку, превью и чеки.
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -387,9 +450,10 @@
     </div>
     <input type="text" id="mapSearchIn" placeholder="Введи название карты или маппера...">
     <div class="suggestions" id="mapSuggestions"></div>
+    <div id="mapEmptyHints" style="margin-top:10px; font-size:12.5px; color:var(--muted);"></div>
   </div>
 
-  <div id="mapDetailContent" class="hidden">
+  <div id="mapDetailContent" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
     <div class="box">
       <div class="box-title">
         <div>
@@ -397,8 +461,8 @@
           <span id="mdMapperWrap" style="margin-left:8px; font-size:13px; color:var(--muted);"></span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <a class="btn-sm" id="mdPreviewLink" href="#" target="_blank" data-i18n="md_open_preview">👁 Превью (ddnet.org)</a>
-          <button class="btn-sm" id="mdToggleIframeBtn" data-i18n="md_embed_preview">🖼 Встроить превью</button>
+          <button class="btn-sm" id="mdToggleIframeBtn">👁 Скрыть превью</button>
+          <a class="btn-sm" id="mdPreviewLink" href="#" target="_blank" data-i18n="md_open_preview">↗ Открыть отдельно</a>
           <a class="btn-sm" id="mdPageLink" href="#" target="_blank" data-i18n="md_open_page">📄 Страница карты</a>
         </div>
       </div>
@@ -407,10 +471,14 @@
 
       <div id="mdTeamBreakdown" style="margin-top:12px;"></div>
 
-      <div id="mdIframeBox" class="hidden">
+      <div id="mdMechanicsWrap" style="margin-top:10px;"></div>
+
+      <div id="mdExtraGrid" class="dna-grid" style="margin-top:12px;"></div>
+
+      <div id="mdIframeBox">
         <iframe id="mdIframe" class="map-preview-frame" loading="lazy"></iframe>
         <div style="font-size:11.5px; color:var(--muted); margin-top:4px;" data-i18n="md_iframe_note">
-          Если браузер не отображает встроенный фрейм — нажми «👁 Превью (ddnet.org)» выше.
+          Если браузер блокирует встроенный фрейм — нажми «↗ Открыть отдельно» выше.
         </div>
       </div>
     </div>
@@ -433,7 +501,7 @@
       <div class="cp-pills" id="cpButtonsRow"></div>
       <div id="cpCalcResult"></div>
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
-      <div style="font-weight:700; margin-bottom:8px;" data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам</div>
+      <div style="font-weight:700; margin-bottom:8px;" data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам (где основной пот)</div>
       <div id="cpBreakdown"></div>
     </div>
   </div>
@@ -509,12 +577,14 @@
         <span><span class="act-sq" style="background:#e0b43a"></span><span data-i18n="al_low">&lt;1ч (мало)</span></span>
         <span><span class="act-sq" style="background:#34c77b"></span><span data-i18n="al_norm">1–4ч (норм)</span></span>
         <span><span class="act-sq" style="background:#e05d5d"></span><span data-i18n="al_high">4ч+ (много)</span></span>
+        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffd166;margin-right:4px;vertical-align:middle;"></span><span data-i18n="al_fin">есть новые финиши</span></span>
       </div>
-      <span style="font-size:11.5px; color:var(--muted);" data-i18n="act_hint">Колёсико / клик по месяцу — зум в дни</span>
+      <span style="font-size:11.5px; color:var(--muted);" data-i18n="act_hint">Колёсико / клик по месяцу — зум • клик по дню — список карт</span>
     </div>
     <div id="actStatsLine" style="font-size:12px; color:#b7cae6; margin-bottom:8px;"></div>
     <div id="actPlayerPills" class="pill-group hidden" style="margin-bottom:8px;"></div>
     <canvas id="activityCanvas" class="chart" height="220"></canvas>
+    <div id="actDayPanel" class="act-day-panel hidden"></div>
   </div>
 
   <!-- Player DNA & Comparison -->
@@ -660,8 +730,8 @@ const I18N = {
     summary_hint: "Клик по карте копирует её • Клик по 🗺 открывает карточку, превью и чеки.",
     show_all: "Показать сверх цели",
     mp_title: "🗺 Подробная инфа по карте, превью, маппер и чекпоинты",
-    md_open_preview: "👁 Превью (ddnet.org)", md_embed_preview: "🖼 Встроить превью", md_open_page: "📄 Страница карты",
-    md_iframe_note: "Если браузер блокирует встроенный фрейм — нажми «👁 Превью (ddnet.org)» выше.",
+    md_open_preview: "↗ Открыть отдельно", md_hide_preview: "👁 Скрыть превью", md_show_preview: "🖼 Показать превью", md_open_page: "📄 Страница карты",
+    md_iframe_note: "Если браузер блокирует встроенный фрейм — нажми «↗ Открыть отдельно» выше.",
     cp_title_sub: "⏱ Калькулятор чекпоинтов",
     cp_lbl_num: "Текущий чекпоинт №:", cp_lbl_timer: "Текущее время на таймере (мин):",
     cp_breakdown_hdr: "Разрез карты по чекпоинтам (где основной пот)",
@@ -672,8 +742,8 @@ const I18N = {
     ga_dates: "По датам", ga_day0: "С 1-го дня игры",
     tf_1d: "1Д", tf_1w: "1Н", tf_1m: "1М", tf_1y: "1Г", tf_3y: "3Г", tf_all: "Всё",
     atf_1m: "30д", atf_3m: "3М", atf_1y: "1Г",
-    al_0: "0ч (не играл)", al_low: "<1ч (мало)", al_norm: "1–4ч (норм)", al_high: "4ч+ (много)",
-    act_hint: "Колёсико / клик по месяцу — зум в дни",
+    al_0: "0ч (не играл)", al_low: "<1ч (мало)", al_norm: "1–4ч (норм)", al_high: "4ч+ (много)", al_fin: "есть новые финиши",
+    act_hint: "Колёсико / клик по месяцу — зум • клик по дню — список карт",
     dna_title: "🧬 ДНК игроков (категории, мапперы и сравнение)",
     cfg_title: "Настройки источника данных",
     cfg_worker_lbl: "URL прокси-воркера (опционально, для обхода CORS):",
@@ -721,8 +791,8 @@ const I18N = {
     summary_hint: "Click map name to copy • Click 🗺 to view card, preview & checkpoints.",
     show_all: "Show beyond target",
     mp_title: "🗺 Map Details, Preview, Mapper & Checkpoints",
-    md_open_preview: "👁 Preview (ddnet.org)", md_embed_preview: "🖼 Embed Preview", md_open_page: "📄 Map Page",
-    md_iframe_note: "If embedded frame is blocked by browser, click «👁 Preview (ddnet.org)» above.",
+    md_open_preview: "↗ Open Separate", md_hide_preview: "👁 Hide Preview", md_show_preview: "🖼 Show Preview", md_open_page: "📄 Map Page",
+    md_iframe_note: "If embedded frame is blocked by browser, click «↗ Open Separate» above.",
     cp_title_sub: "⏱ Checkpoint ETA Calculator",
     cp_lbl_num: "Current checkpoint #:", cp_lbl_timer: "Current timer (minutes):",
     cp_breakdown_hdr: "Map breakdown by checkpoints",
@@ -733,8 +803,8 @@ const I18N = {
     ga_dates: "By date", ga_day0: "From Day 0",
     tf_1d: "1D", tf_1w: "1W", tf_1m: "1M", tf_1y: "1Y", tf_3y: "3Y", tf_all: "All",
     atf_1m: "30d", atf_3m: "3M", atf_1y: "1Y",
-    al_0: "0h (none)", al_low: "<1h (low)", al_norm: "1–4h (normal)", al_high: "4h+ (heavy)",
-    act_hint: "Wheel / click month to zoom into days",
+    al_0: "0h (none)", al_low: "<1h (low)", al_norm: "1–4h (normal)", al_high: "4h+ (heavy)", al_fin: "new finishes",
+    act_hint: "Wheel / click month to zoom • click a day for map list",
     dna_title: "🧬 Player DNA (categories, mappers & comparison)",
     cfg_title: "Data Source Settings",
     cfg_worker_lbl: "Proxy Worker URL (optional, to bypass CORS):",
@@ -780,6 +850,7 @@ let routeNamesSet = new Set();
 let displayedRows = [];
 let colSortState = {};
 let selectedMapName = null;
+let mdPreviewVisible = true;
 
 let graphPlayersData = [];
 let graphSeriesCache = [];
@@ -789,7 +860,7 @@ let graphTf = "all";
 let graphFullBounds = null;
 let graphViewBounds = null;
 
-// Activity Zoom State
+// Activity Zoom & Day Drilldown State
 let actPlayerIdx = 0;
 let actDailyMap = new Map();
 let actFinishesByDay = new Map();
@@ -797,6 +868,7 @@ let actFinishesByMonth = new Map();
 let actFullBounds = null;
 let actViewBounds = null;
 let actBarHitboxes = [];
+let actSelectedDay = null;
 let cmpIdxA = 0, cmpIdxB = 1;
 
 function loadState() {
@@ -863,10 +935,12 @@ function init() {
     saveState();
     applyLanguage();
     recalcCurrentView();
+    renderMapEmptyHints();
     if (selectedMapName) renderMapDetail();
     if (graphPlayersData.length) {
       prepareActivityData(false);
       renderAllCharts(false);
+      renderActDayPanel();
     }
   };
 
@@ -979,15 +1053,12 @@ function init() {
 
   // Maps & Checkpoints tab
   $("mapSearchIn").oninput = onMapSearchInput;
+  $("mapSearchIn").onkeydown = (e) => { if (e.key === "Escape") $("mapSuggestions").style.display = "none"; };
   $("cpNumInput").oninput = renderCpEta;
   $("cpTimerInput").oninput = renderCpEta;
   $("mdToggleIframeBtn").onclick = () => {
-    const box = $("mdIframeBox");
-    const isHidden = box.classList.contains("hidden");
-    box.classList.toggle("hidden", !isHidden);
-    if (isHidden && selectedMapName) {
-      $("mdIframe").src = `https://ddnet.org/mappreview/?map=${encodeURIComponent(selectedMapName)}`;
-    }
+    mdPreviewVisible = !mdPreviewVisible;
+    syncPreviewFrame();
   };
 
   // Progress Graph controls
@@ -1062,7 +1133,10 @@ function switchMainTab(tab) {
   $("tabBtnRoute").classList.toggle("active", tab === "route");
   $("tabBtnMaps").classList.toggle("active", tab === "maps");
   $("tabBtnGraph").classList.toggle("active", tab === "graph");
-  if (tab === "maps") ensureCheckpointsLoaded();
+  if (tab === "maps") {
+    ensureCheckpointsLoaded();
+    renderMapEmptyHints();
+  }
   if (tab === "graph") {
     if (!state.graphNicks.some(n => n.trim())) {
       const nicks = state.players.map(p => p.nick.trim()).filter(Boolean).slice(0, 5);
@@ -1098,6 +1172,7 @@ function applyLanguage() {
   $("searchMapIn").placeholder = tr("search_ph");
   $("mapSearchIn").placeholder = tr("mp_ph");
   $("addPlayerBtn").textContent = tr("add_friend");
+  updatePreviewToggleBtn();
 
   const sel = $("sortSelect");
   sel.innerHTML = SORT_MODES.map(m =>
@@ -1115,6 +1190,10 @@ function applyLanguage() {
 
   updateSliderLabels(); updateDuoLabels();
   renderMechs(); renderPlayers(); renderGraphPlayers(); updateDbBadge();
+}
+
+function updatePreviewToggleBtn() {
+  $("mdToggleIframeBtn").textContent = tr(mdPreviewVisible ? "md_hide_preview" : "md_show_preview");
 }
 
 function updateSliderLabels() {
@@ -1248,6 +1327,8 @@ async function loadRatingData(bust = false) {
     for (const m of allMaps) mapRatingByName[m.map] = m;
     updateDbBadge();
     recalcCurrentView(true);
+    renderMapEmptyHints();
+    if (selectedMapName) renderMapDetail();
     if (graphPlayersData.length) renderDnaAndCompare();
   } catch (e) {
     $("dbBadge").textContent = "DB error";
@@ -1568,12 +1649,31 @@ function exportTxt() {
 }
 
 // ============================================================================
-// TAB 2: MAPS, PREVIEW, TEAM SIZES & CHECKPOINTS
+// TAB 2: MAPS, PREVIEW, TEAM SIZES, SIMILAR MAPS & CHECKPOINTS
 // ============================================================================
 async function openMapDetails(mapName) {
   switchMainTab("maps");
   await ensureCheckpointsLoaded();
   selectMapDetail(mapName);
+}
+
+function renderMapEmptyHints() {
+  const box = $("mapEmptyHints");
+  if (!allMaps.length || selectedMapName) {
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+  const en = state.lang === "en";
+  const topPop = [...allMaps]
+    .filter(m => m.points > 0)
+    .sort((a, b) => (b.unique_finishers || 0) - (a.unique_finishers || 0))
+    .slice(0, 10);
+  box.innerHTML = `<span style="margin-right:6px;">${en ? "Popular maps:" : "Популярные карты:"}</span>` +
+    topPop.map(m => `<span class="map-chip" data-pick-map="${esc(m.map)}">${esc(m.map)} <small style="color:var(--muted)">(${esc(m.category)})</small></span>`).join("");
+  box.querySelectorAll("[data-pick-map]").forEach(el => {
+    el.onclick = () => selectMapDetail(el.getAttribute("data-pick-map"));
+  });
 }
 
 function onMapSearchInput() {
@@ -1593,13 +1693,26 @@ function onMapSearchInput() {
   });
 }
 
+function syncPreviewFrame() {
+  updatePreviewToggleBtn();
+  const box = $("mdIframeBox");
+  if (mdPreviewVisible && selectedMapName) {
+    box.classList.remove("hidden");
+    const targetSrc = `https://ddnet.org/mappreview/?map=${encodeURIComponent(selectedMapName)}`;
+    if ($("mdIframe").src !== targetSrc) $("mdIframe").src = targetSrc;
+  } else {
+    box.classList.add("hidden");
+    $("mdIframe").src = "about:blank";
+  }
+}
+
 function selectMapDetail(mapName) {
   if (!mapRatingByName[mapName]) return;
   selectedMapName = mapName;
   $("mapSearchIn").value = mapName;
+  $("mapEmptyHints").classList.add("hidden");
   $("mapDetailContent").classList.remove("hidden");
-  $("mdIframeBox").classList.add("hidden");
-  $("mdIframe").src = "about:blank";
+  syncPreviewFrame();
   renderMapDetail();
 }
 
@@ -1623,10 +1736,25 @@ function renderMapDetail() {
     ? `${m.replay_ratio}× (${(m.total_finishes || 0).toLocaleString()} / ${m.unique_finishers.toLocaleString()})`
     : `${m.unique_finishers.toLocaleString()} ${en ? "finishers" : "игроков"}`;
 
+  // Процентиль сложности внутри категории + pts/час
+  const catMaps = allMaps.filter(x => x.category === m.category && x.points > 0);
+  let catRankStr = "—";
+  if (catMaps.length > 1 && m.points > 0) {
+    const easierCnt = catMaps.filter(x => x.median_skill_pts < m.median_skill_pts).length;
+    const pct = Math.round((easierCnt / (catMaps.length - 1)) * 100);
+    catRankStr = en ? `Harder than ${pct}%` : `Сложнее ${pct}%`;
+  } else if (m.points <= 0) {
+    catRankStr = "0 pts (Fun)";
+  }
+  const ptsPerHour = (m.points > 0 && m.median_time_sec > 0)
+    ? `${(m.points / Math.max(m.median_time_sec / 3600, 0.02)).toFixed(1)} pts/${en ? "h" : "ч"}`
+    : "—";
+
   $("mdStatsGrid").innerHTML = `
     <div class="eta-card"><h4>${en ? "Entry / Median Skill" : "Порог / Медиана скилла"}</h4><div class="val">${m.entry_skill_pts.toLocaleString()} / ${m.median_skill_pts.toLocaleString()}</div><div style="font-size:12px;color:var(--muted)">${en ? "Released:" : "Релиз:"} ${esc(m.released || "—")}</div></div>
     <div class="eta-card"><h4>${en ? "First Finish Time (p25–p75)" : "Время 1-го финиша (p25–p75)"}</h4><div class="val">${fmtDur(m.median_time_sec)}</div><div style="font-size:12px;color:var(--muted)">${trange}</div></div>
-    <div class="eta-card"><h4>${en ? "Replayability" : "Реиграбельность"}</h4><div class="val" style="font-size:17px;">${repStr}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total / Unique runs" : "Всего / Уник. финишей"}</div></div>
+    <div class="eta-card"><h4>${en ? "Replayability" : "Реиграбельность"}</h4><div class="val" style="font-size:16.5px;">${repStr}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total / Unique runs" : "Всего / Уник. финишей"}</div></div>
+    <div class="eta-card"><h4>${en ? `In ${esc(m.category)} • Profit` : `В ${esc(m.category)} • Профит`}</h4><div class="val" style="font-size:16.5px; color:#7cb3ff">${catRankStr}</div><div style="font-size:12px;color:var(--muted)">${ptsPerHour}</div></div>
   `;
 
   const ts = m.team_sizes || [m.duo_percent, 0, 0];
@@ -1649,6 +1777,67 @@ function renderMapDetail() {
   ` : `<div style="font-size:12.5px; color:var(--muted);">${
     en ? `No /team finishes recorded (Solo or /team 0).` : `Нет записей в /team (Solo-карта или проходят в /team 0).`
   }</div>`;
+
+  // Механики + статус у уже загруженных игроков
+  const mechMap = Object.fromEntries(MECHANICS.map(([k, r, e]) => [k, en ? e : r]));
+  const mechTags = (m.mechanics || []).map(t => `<span class="mech-tag">${esc(mechMap[t] || t)}</span>`).join(" ");
+  const cachedProfiles = [];
+  const seenProf = new Set();
+  for (const prof of Object.values(playerCache)) {
+    if (!prof || !prof.nick || seenProf.has(prof.nick)) continue;
+    seenProf.add(prof.nick);
+    cachedProfiles.push(prof);
+  }
+  const playerPills = cachedProfiles.map(prof => {
+    const done = prof.done && prof.done.has(m.map);
+    const finObj = (prof.maps || []).find(x => x[0] === m.map);
+    const extra = finObj && finObj[2] > 0 ? ` (${new Date(finObj[2] * 1000).toISOString().slice(0, 10)})` : "";
+    return `<span class="player-status-pill" style="border-color:${done ? "#246e4b" : "var(--border)"}; color:${done ? "var(--ok)" : "var(--muted)"};">
+      ${done ? "✅" : "⬜"} ${esc(prof.nick)}${extra}
+    </span>`;
+  }).join(" ");
+
+  $("mdMechanicsWrap").innerHTML = `
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+      ${mechTags ? `<span style="font-size:12px; color:var(--muted);">${en ? "Mechanics:" : "Механики:"}</span> ${mechTags}` : `<span style="font-size:12px; color:var(--muted);">${en ? "No special mechanics tagged" : "Особые механики не отмечены"}</span>`}
+      ${playerPills ? `<span style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px;">${playerPills}</span>` : ""}
+    </div>
+  `;
+
+  // Другие карты маппера и похожие карты
+  const byMapper = m.mapper
+    ? allMaps.filter(x => x.mapper === m.mapper && x.map !== m.map).sort((a, b) => (b.released || "").localeCompare(a.released || ""))
+    : [];
+  const mSet = new Set(m.mechanics || []);
+  const similar = allMaps
+    .filter(x => x.map !== m.map && x.category === m.category && (m.points <= 0 || x.points > 0))
+    .map(x => {
+      const xm = x.mechanics || [];
+      let overlap = 0;
+      for (const t of xm) if (mSet.has(t)) overlap++;
+      const dist = Math.abs(x.median_skill_pts - m.median_skill_pts) + Math.abs(x.median_time_sec - m.median_time_sec) / 60 - overlap * 250;
+      return { map: x, dist };
+    })
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 10)
+    .map(x => x.map);
+
+  const chipHtml = (x) =>
+    `<span class="map-chip" data-open-map="${esc(x.map)}">${esc(x.map)} <small style="color:var(--muted)">${esc(x.category)}</small> <small style="color:var(--ok)">+${x.points}</small></span>`;
+
+  $("mdExtraGrid").innerHTML = `
+    <div class="eta-card">
+      <h4>${m.mapper ? (en ? `More by ${esc(m.mapper)} (${byMapper.length})` : `Другие карты от ${esc(m.mapper)} (${byMapper.length})`) : (en ? "Mapper" : "Автор карты")}</h4>
+      <div style="margin-top:4px;">${byMapper.length ? byMapper.slice(0, 14).map(chipHtml).join("") : `<span style="font-size:12px; color:var(--muted);">${en ? "No other maps in DB" : "Других карт автора в базе нет"}</span>`}</div>
+    </div>
+    <div class="eta-card">
+      <h4>${en ? `Similar in ${esc(m.category)}` : `Похожие в ${esc(m.category)}`}</h4>
+      <div style="margin-top:4px;">${similar.length ? similar.map(chipHtml).join("") : "—"}</div>
+    </div>
+  `;
+  $("mdExtraGrid").querySelectorAll("[data-open-map]").forEach(el => {
+    el.onclick = () => selectMapDetail(el.getAttribute("data-open-map"));
+  });
 
   const cpSec = $("cpSectionBox");
   if (!checkpointsData || !checkpointsData[selectedMapName]) {
@@ -1770,6 +1959,7 @@ async function buildProgressGraph() {
     }
     graphPlayersData = loaded;
     actPlayerIdx = 0;
+    actSelectedDay = null;
     cmpIdxA = 0;
     cmpIdxB = loaded.length > 1 ? 1 : 0;
     $("graphControlsBox").classList.remove("hidden");
@@ -2048,7 +2238,6 @@ function renderMainCanvasChart() {
     drawPts.push(...vis);
     if (firstAfter) drawPts.push(firstAfter);
 
-    // Продолжаем ровную линию до конца общего диапазона, если последний финиш игрока был раньше
     const lastReal = s.pts[s.pts.length - 1];
     const tailX = Math.min(maxX, fullMaxX);
     if (lastReal && lastReal.x < tailX && tailX >= minX) {
@@ -2187,7 +2376,7 @@ function setupGraphInteractions() {
 }
 
 // ============================================================================
-// ZOOMABLE ACTIVITY CHART (MONTH BARS -> FULL-WIDTH 7-ROW DAILY GRID)
+// ZOOMABLE ACTIVITY CHART (MONTH BARS -> FULL-WIDTH 7-ROW DAILY GRID + DAY CLICK)
 // ============================================================================
 function prepareActivityData(resetTf = true) {
   if (actPlayerIdx >= graphPlayersData.length) actPlayerIdx = 0;
@@ -2205,8 +2394,10 @@ function prepareActivityData(resetTf = true) {
     pillsWrap.querySelectorAll("button[data-apidx]").forEach(btn => {
       btn.onclick = () => {
         actPlayerIdx = parseInt(btn.getAttribute("data-apidx"), 10);
+        actSelectedDay = null;
         prepareActivityData(true);
         renderActivityCanvas();
+        renderActDayPanel();
       };
     });
   } else {
@@ -2219,23 +2410,28 @@ function prepareActivityData(resetTf = true) {
   actFinishesByMonth = new Map();
 
   if (p && Array.isArray(p.maps)) {
-    for (const [_name, pts, ts] of p.maps) {
+    for (const [mName, pts, ts, runs] of p.maps) {
       if (!ts || ts <= 0) continue;
       const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
       const ym = dStr.slice(0, 7);
-      const fd = actFinishesByDay.get(dStr) || { count: 0, pts: 0 };
+      const fd = actFinishesByDay.get(dStr) || { count: 0, pts: 0, items: [] };
       fd.count += 1; fd.pts += pts;
+      fd.items.push({ name: mName, pts, ts, runs: Number(runs || 1) });
       actFinishesByDay.set(dStr, fd);
 
       const fm = actFinishesByMonth.get(ym) || { count: 0, pts: 0 };
       fm.count += 1; fm.pts += pts;
       actFinishesByMonth.set(ym, fm);
     }
+    for (const fd of actFinishesByDay.values()) {
+      fd.items.sort((a, b) => a.ts - b.ts);
+    }
   }
 
   if (!p || !actDailyMap.size) {
     $("activityBox").classList.add("hidden");
     actFullBounds = null; actViewBounds = null;
+    renderActDayPanel();
     return;
   }
 
@@ -2259,7 +2455,6 @@ function prepareActivityData(resetTf = true) {
   if (todayTs > maxTs) maxTs = todayTs;
   if (!Number.isFinite(minTs)) { $("activityBox").classList.add("hidden"); return; }
 
-  // Считаем максимальный и текущий стрик по дням
   let maxStreak = 0, run = 0;
   for (let ts = minTs; ts <= todayTs; ts += 86400) {
     const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
@@ -2296,6 +2491,7 @@ function prepareActivityData(resetTf = true) {
     applyActTimeframe("1y");
     $("actRangePills").querySelectorAll(".tf-pill[data-atf]").forEach(b => b.classList.toggle("active", b.getAttribute("data-atf") === "1y"));
   }
+  renderActDayPanel();
 }
 
 function applyActTimeframe(tf) {
@@ -2327,6 +2523,22 @@ function drawRoundedSquare(ctx, x, y, w, h, r) {
   ctx.quadraticCurveTo(x, y, x + rad, y);
   ctx.closePath();
   ctx.fill();
+}
+
+function strokeRoundedSquare(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+  ctx.stroke();
 }
 
 function renderActivityCanvas() {
@@ -2410,11 +2622,19 @@ function renderActivityCanvas() {
         const dObj = new Date(ts * 1000);
         const dStr = dObj.toISOString().slice(0, 10);
         const hrs = actDailyMap.get(dStr) || 0;
+        const fin = actFinishesByDay.get(dStr);
         const colFill = dayColor(hrs);
         const y = gridTop + row * stepY;
+        const radius = Math.min(5, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.22)));
 
         ctx.fillStyle = colFill;
-        drawRoundedSquare(ctx, x, y, cellW, cellH, Math.min(5, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.22))));
+        drawRoundedSquare(ctx, x, y, cellW, cellH, radius);
+
+        if (dStr === actSelectedDay) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          strokeRoundedSquare(ctx, x + 0.5, y + 0.5, cellW - 1, cellH - 1, radius);
+        }
 
         if (cellW >= 46) {
           const dayNum = dObj.getUTCDate();
@@ -2424,10 +2644,20 @@ function renderActivityCanvas() {
           ctx.font = "600 11px Segoe UI, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          const label = cellW >= 100
-            ? (hrs > 0 ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}` : `${dayNum} ${monTxt}`)
-            : (hrs > 0 ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}` : `${dayNum}`);
+          const finTag = fin && fin.count > 0 && cellW >= 78 ? ` · 🏁${fin.count}` : "";
+          const label = cellW >= 105
+            ? (hrs > 0 ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}${finTag}` : `${dayNum} ${monTxt}${finTag}`)
+            : (hrs > 0 ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}${finTag}` : `${dayNum}${finTag}`);
           ctx.fillText(label, x + cellW / 2, y + cellH / 2 + 0.5);
+        } else if (fin && fin.count > 0 && cellW >= 7 && cellH >= 7) {
+          const dotR = Math.max(1.8, Math.min(3.2, cellW * 0.16));
+          ctx.beginPath();
+          ctx.arc(x + cellW - dotR - 1.5, y + dotR + 1.5, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffd166";
+          ctx.fill();
+          ctx.strokeStyle = "#0f141d";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
         }
 
         actBarHitboxes.push({
@@ -2492,6 +2722,66 @@ function renderActivityCanvas() {
   });
 }
 
+function renderActDayPanel() {
+  const panel = $("actDayPanel");
+  const p = graphPlayersData[actPlayerIdx];
+  if (!actSelectedDay || !p) {
+    panel.classList.add("hidden");
+    return;
+  }
+  panel.classList.remove("hidden");
+  const en = state.lang === "en";
+  const hrs = actDailyMap.get(actSelectedDay) || 0;
+  const fin = actFinishesByDay.get(actSelectedDay);
+  const hrsStr = `${hrs.toFixed(1)} ${en ? "h played" : "ч сыграно"}`;
+  const finBadge = fin && fin.count
+    ? `<span class="pill-badge" style="color:#ffd166; border-color:#7d6629;">🏁 +${fin.count} ${en ? "new maps" : "новых карт"} (+${fin.pts} pts)</span>`
+    : `<span class="pill-badge">${en ? "0 new finishes" : "0 новых финишей"}</span>`;
+
+  let bodyHtml = "";
+  if (fin && fin.items.length) {
+    bodyHtml = `<div class="act-day-list">` + fin.items.map(item => {
+      const meta = mapRatingByName[item.name];
+      const timeStr = new Date(item.ts * 1000).toISOString().slice(11, 16);
+      const catStr = meta ? `${esc(meta.category)} ${fmtStars(meta.stars)}` : "—";
+      const medStr = meta ? `${en ? "med." : "мед."} ${meta.median_skill_pts.toLocaleString()} • ~${fmtDur(meta.median_time_sec)}` : "";
+      return `<div class="act-day-item" data-open-map="${esc(item.name)}">
+        <div style="min-width:0;">
+          <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.name)}</div>
+          <div style="font-size:11.5px; color:var(--muted);">${timeStr} UTC • ${catStr}${medStr ? ` • ${medStr}` : ""}</div>
+        </div>
+        <div style="font-weight:700; color:var(--ok); flex-shrink:0;">+${item.pts}</div>
+      </div>`;
+    }).join("") + `</div>`;
+  } else {
+    bodyHtml = `<div style="font-size:12.5px; color:var(--muted);">${
+      en ? "No new first-time finishes on this day (replays, unfinished runs, or practice)."
+         : "В этот день не было новых первых финишей (реплеи, тренировки или незавершённые раны)."
+    }</div>`;
+  }
+
+  panel.innerHTML = `
+    <div class="act-day-head">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <b>📅 ${esc(actSelectedDay)}</b>
+        <span style="color:var(--muted);">• ${esc(p.nick)} • ${hrsStr}</span>
+        ${finBadge}
+      </div>
+      <button class="btn-sm" id="actDayCloseBtn">✕</button>
+    </div>
+    ${bodyHtml}
+  `;
+
+  $("actDayCloseBtn").onclick = () => {
+    actSelectedDay = null;
+    renderActDayPanel();
+    renderActivityCanvas();
+  };
+  panel.querySelectorAll("[data-open-map]").forEach(el => {
+    el.onclick = () => openMapDetails(el.getAttribute("data-open-map"));
+  });
+}
+
 function setupActivityInteractions() {
   const canvas = $("activityCanvas"), tip = $("graphHoverTip");
   let isDragging = false, dragStartPx = 0, dragStartBounds = null, moved = false;
@@ -2526,10 +2816,15 @@ function setupActivityInteractions() {
     if (moved || !actBarHitboxes.length) return;
     const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const hit = actBarHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
-    if (hit && hit.kind === "month") {
+    if (!hit) return;
+    if (hit.kind === "month") {
       actViewBounds = { minTs: hit.startTs, maxTs: Math.max(hit.startTs + 27 * 86400, hit.endTs) };
       $("actRangePills").querySelectorAll(".tf-pill[data-atf]").forEach(b => b.classList.remove("active"));
       renderActivityCanvas();
+    } else if (hit.kind === "day") {
+      actSelectedDay = (actSelectedDay === hit.label) ? null : hit.label;
+      renderActivityCanvas();
+      renderActDayPanel();
     }
   });
 
@@ -2552,6 +2847,7 @@ function setupActivityInteractions() {
 
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const hit = actBarHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    canvas.style.cursor = hit ? "pointer" : "crosshair";
     if (!hit) { tip.style.display = "none"; return; }
 
     const en = state.lang === "en";
@@ -2559,7 +2855,8 @@ function setupActivityInteractions() {
       const hTxt = hit.hrs > 0 ? `${hit.hrs.toFixed(1)} ${en ? "h played" : "ч сыграно"}` : (en ? "0h (did not play)" : "0ч (не играл)");
       const f = actFinishesByDay.get(hit.label);
       const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
-      tip.innerHTML = `<b>${hit.label}</b><br><span style="color:${hit.color === '#263142' ? '#93a3ba' : hit.color}">●</span> ${hTxt}${fTxt}`;
+      const clickHint = `<br><small style="color:#8ea0ba">${en ? "Click to show maps for this day" : "Клик — показать карты за этот день"}</small>`;
+      tip.innerHTML = `<b>${hit.label}</b><br><span style="color:${hit.color === '#263142' ? '#93a3ba' : hit.color}">●</span> ${hTxt}${fTxt}${clickHint}`;
     } else {
       const f = actFinishesByMonth.get(hit.label);
       const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
