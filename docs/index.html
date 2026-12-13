@@ -296,7 +296,8 @@
   }
   iframe.map-preview-frame {
     width: 100%; height: 460px; border: 1px solid var(--border); border-radius: 8px;
-    background: #0d121a; margin-top: 10px;
+    background: #0d121a; margin-top: 10px; display: block;
+    overscroll-behavior: contain;
   }
   .hidden { display: none !important; }
 </style>
@@ -478,7 +479,7 @@
       <div id="mdIframeBox">
         <iframe id="mdIframe" class="map-preview-frame" loading="lazy"></iframe>
         <div style="font-size:11.5px; color:var(--muted); margin-top:4px;" data-i18n="md_iframe_note">
-          Если браузер блокирует встроенный фрейм — нажми «↗ Открыть отдельно» выше.
+          Колёсико над превью зумит карту (скролл страницы блокируется, пока курсор внутри рамки).
         </div>
       </div>
     </div>
@@ -731,7 +732,7 @@ const I18N = {
     show_all: "Показать сверх цели",
     mp_title: "🗺 Подробная инфа по карте, превью, маппер и чекпоинты",
     md_open_preview: "↗ Открыть отдельно", md_hide_preview: "👁 Скрыть превью", md_show_preview: "🖼 Показать превью", md_open_page: "📄 Страница карты",
-    md_iframe_note: "Если браузер блокирует встроенный фрейм — нажми «↗ Открыть отдельно» выше.",
+    md_iframe_note: "Колёсико над превью зумит карту (скролл страницы блокируется, пока курсор внутри рамки). Уведи курсор за рамку, чтобы листать дальше.",
     cp_title_sub: "⏱ Калькулятор чекпоинтов",
     cp_lbl_num: "Текущий чекпоинт №:", cp_lbl_timer: "Текущее время на таймере (мин):",
     cp_breakdown_hdr: "Разрез карты по чекпоинтам (где основной пот)",
@@ -792,13 +793,13 @@ const I18N = {
     show_all: "Show beyond target",
     mp_title: "🗺 Map Details, Preview, Mapper & Checkpoints",
     md_open_preview: "↗ Open Separate", md_hide_preview: "👁 Hide Preview", md_show_preview: "🖼 Show Preview", md_open_page: "📄 Map Page",
-    md_iframe_note: "If embedded frame is blocked by browser, click «↗ Open Separate» above.",
+    md_iframe_note: "Mouse wheel over the preview zooms the map (page scroll locks while cursor is inside the preview frame).",
     cp_title_sub: "⏱ Checkpoint ETA Calculator",
     cp_lbl_num: "Current checkpoint #:", cp_lbl_timer: "Current timer (minutes):",
     cp_breakdown_hdr: "Map breakdown by checkpoints",
     g_title: "📈 Points & Activity Chart (up to 5 players)",
     g_from_planner: "From Planner", g_add_player: "+ Player", g_build: "Build Chart",
-    g_zoom_hint: "💡 Wheel to zoom, drag to pan, double-click to reset.",
+    g_zoom_hint: "💡 Wheel: zoom, drag: pan, double-click: reset.",
     gm_pts: "Points growth", gm_peak: "Peak skill (Top-5)", gm_skill: "Map difficulty", gm_maps: "Maps beaten",
     ga_dates: "By date", ga_day0: "From Day 0",
     tf_1d: "1D", tf_1w: "1W", tf_1m: "1M", tf_1y: "1Y", tf_3y: "3Y", tf_all: "All",
@@ -842,6 +843,8 @@ const I18N = {
 let state = loadState();
 let allMaps = [];
 let mapRatingByName = {};
+let popRankByName = {};
+let catMedSkillByName = {};
 let checkpointsData = null;
 let playerCache = {};
 let lastFetchedPlayers = null;
@@ -851,6 +854,7 @@ let displayedRows = [];
 let colSortState = {};
 let selectedMapName = null;
 let mdPreviewVisible = true;
+let pageScrollLocked = false;
 
 let graphPlayersData = [];
 let graphSeriesCache = [];
@@ -922,6 +926,20 @@ function toast(msg) {
   el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
 }
 const $ = (id) => document.getElementById(id);
+
+function lockPageScroll() {
+  if (pageScrollLocked) return;
+  const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+  document.documentElement.style.overflow = "hidden";
+  if (sbw > 0) document.documentElement.style.paddingRight = sbw + "px";
+  pageScrollLocked = true;
+}
+function unlockPageScroll() {
+  if (!pageScrollLocked) return;
+  document.documentElement.style.overflow = "";
+  document.documentElement.style.paddingRight = "";
+  pageScrollLocked = false;
+}
 
 function init() {
   $("tabBtnRoute").onclick = () => switchMainTab("route");
@@ -1061,6 +1079,12 @@ function init() {
     syncPreviewFrame();
   };
 
+  // Блокируем скролл внешней страницы, пока курсор внутри окна превью карты
+  const iframeEl = $("mdIframe");
+  iframeEl.addEventListener("mouseenter", lockPageScroll);
+  iframeEl.addEventListener("mouseleave", unlockPageScroll);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) unlockPageScroll(); });
+
   // Progress Graph controls
   $("graphAddPlayerBtn").onclick = () => {
     if (state.graphNicks.length < 5) { state.graphNicks.push(""); saveState(); renderGraphPlayers(); }
@@ -1127,6 +1151,7 @@ function init() {
 }
 
 function switchMainTab(tab) {
+  if (tab !== "maps") unlockPageScroll();
   $("viewRoute").classList.toggle("hidden", tab !== "route");
   $("viewMaps").classList.toggle("hidden", tab !== "maps");
   $("viewGraph").classList.toggle("hidden", tab !== "graph");
@@ -1317,14 +1342,35 @@ function updateDbBadge() {
   else $("dbBadge").textContent = state.lang === "en" ? `${allMaps.length} maps` : `${allMaps.length} карт`;
 }
 
+function buildRatingIndexes() {
+  mapRatingByName = {};
+  for (const m of allMaps) mapRatingByName[m.map] = m;
+
+  // Место по популярности (уникальным игрокам)
+  popRankByName = {};
+  const byPop = [...allMaps].sort((a, b) => (b.unique_finishers || 0) - (a.unique_finishers || 0));
+  byPop.forEach((m, i) => { popRankByName[m.map] = i + 1; });
+
+  // Медиана скилла внутри каждой категории
+  catMedSkillByName = {};
+  const byCat = {};
+  for (const m of allMaps) {
+    if (m.points <= 0) continue;
+    (byCat[m.category] = byCat[m.category] || []).push(m.median_skill_pts);
+  }
+  for (const [cat, arr] of Object.entries(byCat)) {
+    arr.sort((a, b) => a - b);
+    catMedSkillByName[cat] = arr[Math.floor(arr.length / 2)] || 0;
+  }
+}
+
 async function loadRatingData(bust = false) {
   try {
     const url = bust ? `${state.ratingUrl}?t=${Date.now()}` : state.ratingUrl;
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     allMaps = await resp.json();
-    mapRatingByName = {};
-    for (const m of allMaps) mapRatingByName[m.map] = m;
+    buildRatingIndexes();
     updateDbBadge();
     recalcCurrentView(true);
     renderMapEmptyHints();
@@ -1701,6 +1747,7 @@ function syncPreviewFrame() {
     const targetSrc = `https://ddnet.org/mappreview/?map=${encodeURIComponent(selectedMapName)}`;
     if ($("mdIframe").src !== targetSrc) $("mdIframe").src = targetSrc;
   } else {
+    unlockPageScroll();
     box.classList.add("hidden");
     $("mdIframe").src = "about:blank";
   }
@@ -1736,25 +1783,19 @@ function renderMapDetail() {
     ? `${m.replay_ratio}× (${(m.total_finishes || 0).toLocaleString()} / ${m.unique_finishers.toLocaleString()})`
     : `${m.unique_finishers.toLocaleString()} ${en ? "finishers" : "игроков"}`;
 
-  // Процентиль сложности внутри категории + pts/час
-  const catMaps = allMaps.filter(x => x.category === m.category && x.points > 0);
-  let catRankStr = "—";
-  if (catMaps.length > 1 && m.points > 0) {
-    const easierCnt = catMaps.filter(x => x.median_skill_pts < m.median_skill_pts).length;
-    const pct = Math.round((easierCnt / (catMaps.length - 1)) * 100);
-    catRankStr = en ? `Harder than ${pct}%` : `Сложнее ${pct}%`;
-  } else if (m.points <= 0) {
-    catRankStr = "0 pts (Fun)";
-  }
-  const ptsPerHour = (m.points > 0 && m.median_time_sec > 0)
-    ? `${(m.points / Math.max(m.median_time_sec / 3600, 0.02)).toFixed(1)} pts/${en ? "h" : "ч"}`
-    : "—";
+  const popRank = popRankByName[m.map] || 0;
+  const totalMaps = Math.max(1, allMaps.length);
+  const popPct = Math.max(1, Math.round((popRank / totalMaps) * 100));
+  const catMed = catMedSkillByName[m.category] || 0;
+  const catMedStr = catMed > 0
+    ? (en ? `${m.category} med: ${catMed.toLocaleString()} pts` : `Мед. ${m.category}: ${catMed.toLocaleString()} pts`)
+    : esc(m.category);
 
   $("mdStatsGrid").innerHTML = `
     <div class="eta-card"><h4>${en ? "Entry / Median Skill" : "Порог / Медиана скилла"}</h4><div class="val">${m.entry_skill_pts.toLocaleString()} / ${m.median_skill_pts.toLocaleString()}</div><div style="font-size:12px;color:var(--muted)">${en ? "Released:" : "Релиз:"} ${esc(m.released || "—")}</div></div>
     <div class="eta-card"><h4>${en ? "First Finish Time (p25–p75)" : "Время 1-го финиша (p25–p75)"}</h4><div class="val">${fmtDur(m.median_time_sec)}</div><div style="font-size:12px;color:var(--muted)">${trange}</div></div>
     <div class="eta-card"><h4>${en ? "Replayability" : "Реиграбельность"}</h4><div class="val" style="font-size:16.5px;">${repStr}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total / Unique runs" : "Всего / Уник. финишей"}</div></div>
-    <div class="eta-card"><h4>${en ? `In ${esc(m.category)} • Profit` : `В ${esc(m.category)} • Профит`}</h4><div class="val" style="font-size:16.5px; color:#7cb3ff">${catRankStr}</div><div style="font-size:12px;color:var(--muted)">${ptsPerHour}</div></div>
+    <div class="eta-card"><h4>${en ? "Popularity" : "Популярность"}</h4><div class="val" style="font-size:16.5px; color:#7cb3ff">#${popRank.toLocaleString()} / ${totalMaps.toLocaleString()} <small style="font-size:12px;color:var(--muted)">(${en ? "Top" : "Топ"} ${popPct}%)</small></div><div style="font-size:12px;color:var(--muted)">${catMedStr}</div></div>
   `;
 
   const ts = m.team_sizes || [m.duo_percent, 0, 0];
