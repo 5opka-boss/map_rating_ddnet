@@ -188,6 +188,15 @@
   .bar-fill { height: 100%; border-radius: 7px; }
   .team-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); background: #101620; margin-top: 6px; }
 
+  .dna-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .dna-cat-row { display: grid; grid-template-columns: 82px 1fr 78px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
+  .dna-bar-bg { background: #101620; height: 9px; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .map-chip {
+    display: inline-block; background: #132033; border: 1px solid var(--border);
+    border-radius: 5px; padding: 2px 7px; font-size: 11.5px; margin: 2px 4px 2px 0; cursor: pointer;
+  }
+  .map-chip:hover { border-color: #5d94e8; color: #9dc4ff; }
+
   .chart-wrap { position: relative; width: 100%; }
   canvas.chart {
     width: 100%; display: block; background: #101621; border: 1px solid var(--border);
@@ -202,7 +211,7 @@
   #graphHoverTip {
     position: fixed; z-index: 80; background: rgba(16, 22, 34, 0.96); border: 1px solid #4a84c7;
     border-radius: 8px; padding: 8px 11px; font-size: 12px; pointer-events: none; display: none;
-    max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    max-width: 340px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
   }
   .tip-icon { display: inline-block; color: #82b4ff; font-size: 11px; margin-left: 3px; cursor: help; }
   #floatingTip {
@@ -453,8 +462,10 @@
     <div class="graph-toolbar">
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <div class="pill-group" id="graphMetricPills">
-          <button class="mode-pill active" data-metric="pts" data-i18n="gm_pts">Поинты</button>
+          <button class="mode-pill active" data-metric="pts" data-i18n="gm_pts">Рост поинтов</button>
+          <button class="mode-pill" data-metric="peak" data-i18n="gm_peak">Пик скилла (Top-5)</button>
           <button class="mode-pill" data-metric="skill" data-i18n="gm_skill">Сложность карт</button>
+          <button class="mode-pill" data-metric="maps" data-i18n="gm_maps">Кол-во карт</button>
         </div>
         <div class="pill-group" id="graphAxisPills">
           <button class="mode-pill active" data-axis="dates" data-i18n="ga_dates">По датам</button>
@@ -481,7 +492,7 @@
     <div class="legend-row" id="graphLegend"></div>
   </div>
 
-  <!-- Zoomable Activity Chart (Months bars -> 7-row Cube Grid) -->
+  <!-- Zoomable Activity Chart (Months bars -> 7-row Grid across full width) -->
   <div class="box hidden" id="activityBox">
     <div class="box-title">
       <span id="activityTitle">🗓 Активность игры</span>
@@ -492,7 +503,7 @@
         <button class="tf-pill" data-atf="all" data-i18n="tf_all">Всё</button>
       </div>
     </div>
-    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
       <div class="act-legend" id="actLegend">
         <span><span class="act-sq" style="background:#263142"></span><span data-i18n="al_0">0ч (не играл)</span></span>
         <span><span class="act-sq" style="background:#e0b43a"></span><span data-i18n="al_low">&lt;1ч (мало)</span></span>
@@ -501,8 +512,18 @@
       </div>
       <span style="font-size:11.5px; color:var(--muted);" data-i18n="act_hint">Колёсико / клик по месяцу — зум в дни</span>
     </div>
+    <div id="actStatsLine" style="font-size:12px; color:#b7cae6; margin-bottom:8px;"></div>
     <div id="actPlayerPills" class="pill-group hidden" style="margin-bottom:8px;"></div>
     <canvas id="activityCanvas" class="chart" height="220"></canvas>
+  </div>
+
+  <!-- Player DNA & Comparison -->
+  <div class="box hidden" id="dnaBox">
+    <div class="box-title">
+      <span data-i18n="dna_title">🧬 ДНК игроков (категории, мапперы и сравнение)</span>
+    </div>
+    <div id="dnaPlayersWrap" class="dna-grid"></div>
+    <div id="dnaCompareWrap" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;"></div>
   </div>
 </div>
 
@@ -558,7 +579,7 @@
 <div id="toast"></div>
 
 <script>
-const DEFAULT_WORKER_URL = "https://holy-lake-0f30.boonietoozers.workers.dev";
+const DEFAULT_WORKER_URL = "https://holy-lake-0f30.boonietoozers.workers.dev/";
 const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
 const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
 const PLAYER_TTL_MS = 10 * 60 * 1000;
@@ -569,6 +590,8 @@ const ALL_CATEGORIES = [
   "DDmaX.Easy", "DDmaX.Next", "DDmaX.Pro", "DDmaX.Nut",
   "Oldschool", "Solo", "Race", "Event", "Fun"
 ];
+
+const DNA_CATS = ["Novice", "Moderate", "Brutal", "Insane", "Dummy", "Oldschool", "Solo", "DDmaX"];
 
 const MECHANICS = [
   ["rifle", "Laser / Rifle", "Laser / Rifle"],
@@ -645,11 +668,13 @@ const I18N = {
     g_title: "📈 График прогресса поинтов и активности (до 5 игроков)",
     g_from_planner: "Взять из подборщика", g_add_player: "+ Игрок", g_build: "Построить график",
     g_zoom_hint: "💡 Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.",
-    gm_pts: "Рост поинтов", gm_skill: "Сложность карт", ga_dates: "По датам", ga_day0: "С 1-го дня игры",
+    gm_pts: "Рост поинтов", gm_peak: "Пик скилла (Top-5)", gm_skill: "Сложность карт", gm_maps: "Кол-во карт",
+    ga_dates: "По датам", ga_day0: "С 1-го дня игры",
     tf_1d: "1Д", tf_1w: "1Н", tf_1m: "1М", tf_1y: "1Г", tf_3y: "3Г", tf_all: "Всё",
     atf_1m: "30д", atf_3m: "3М", atf_1y: "1Г",
     al_0: "0ч (не играл)", al_low: "<1ч (мало)", al_norm: "1–4ч (норм)", al_high: "4ч+ (много)",
     act_hint: "Колёсико / клик по месяцу — зум в дни",
+    dna_title: "🧬 ДНК игроков (категории, мапперы и сравнение)",
     cfg_title: "Настройки источника данных",
     cfg_worker_lbl: "URL прокси-воркера (опционально, для обхода CORS):",
     cfg_rating_lbl: "URL базы maps_rating.json:", cfg_cp_lbl: "URL базы maps_checkpoints.json:",
@@ -704,11 +729,13 @@ const I18N = {
     g_title: "📈 Points & Activity Chart (up to 5 players)",
     g_from_planner: "From Planner", g_add_player: "+ Player", g_build: "Build Chart",
     g_zoom_hint: "💡 Wheel to zoom, drag to pan, double-click to reset.",
-    gm_pts: "Points growth", gm_skill: "Map difficulty", ga_dates: "By date", ga_day0: "From Day 0",
+    gm_pts: "Points growth", gm_peak: "Peak skill (Top-5)", gm_skill: "Map difficulty", gm_maps: "Maps beaten",
+    ga_dates: "By date", ga_day0: "From Day 0",
     tf_1d: "1D", tf_1w: "1W", tf_1m: "1M", tf_1y: "1Y", tf_3y: "3Y", tf_all: "All",
     atf_1m: "30d", atf_3m: "3M", atf_1y: "1Y",
     al_0: "0h (none)", al_low: "<1h (low)", al_norm: "1–4h (normal)", al_high: "4h+ (heavy)",
     act_hint: "Wheel / click month to zoom into days",
+    dna_title: "🧬 Player DNA (categories, mappers & comparison)",
     cfg_title: "Data Source Settings",
     cfg_worker_lbl: "Proxy Worker URL (optional, to bypass CORS):",
     cfg_rating_lbl: "maps_rating.json URL:", cfg_cp_lbl: "maps_checkpoints.json URL:",
@@ -756,7 +783,7 @@ let selectedMapName = null;
 
 let graphPlayersData = [];
 let graphSeriesCache = [];
-let graphMetric = "pts"; // pts | skill
+let graphMetric = "pts"; // pts | peak | skill | maps
 let graphAxis = "dates"; // dates | day0
 let graphTf = "all";
 let graphFullBounds = null;
@@ -765,9 +792,12 @@ let graphViewBounds = null;
 // Activity Zoom State
 let actPlayerIdx = 0;
 let actDailyMap = new Map();
-let actFullBounds = null; // { minTs, maxTs }
+let actFinishesByDay = new Map();
+let actFinishesByMonth = new Map();
+let actFullBounds = null;
 let actViewBounds = null;
-let actBarHitboxes = []; // { x, y, w, h, kind, label, hrs, startTs, endTs, activeDays, totalDays }
+let actBarHitboxes = [];
+let cmpIdxA = 0, cmpIdxB = 1;
 
 function loadState() {
   const def = {
@@ -788,10 +818,7 @@ function loadState() {
     const raw = localStorage.getItem("ddnet_web_state_v1");
     if (raw) {
       const parsed = { ...def, ...JSON.parse(raw) };
-      if (!parsed.workerUrl || parsed.workerVer !== 2) {
-        parsed.workerUrl = DEFAULT_WORKER_URL;
-        parsed.workerVer = 2;
-      }
+      if (!parsed.workerUrl) parsed.workerUrl = DEFAULT_WORKER_URL;
       return parsed;
     }
   } catch {}
@@ -837,7 +864,10 @@ function init() {
     applyLanguage();
     recalcCurrentView();
     if (selectedMapName) renderMapDetail();
-    if (graphPlayersData.length) renderAllCharts(false);
+    if (graphPlayersData.length) {
+      prepareActivityData(false);
+      renderAllCharts(false);
+    }
   };
 
   $("settingsBtn").onclick = () => {
@@ -1218,6 +1248,7 @@ async function loadRatingData(bust = false) {
     for (const m of allMaps) mapRatingByName[m.map] = m;
     updateDbBadge();
     recalcCurrentView(true);
+    if (graphPlayersData.length) renderDnaAndCompare();
   } catch (e) {
     $("dbBadge").textContent = "DB error";
     toast(`maps_rating.json error: ${e.message}`);
@@ -1248,7 +1279,7 @@ function normalizePlayerPayload(fallbackNick, data) {
       done: new Set(data.done || []),
       hours365: Number(data.hours365 || 0),
       activity: Array.isArray(data.activity) ? data.activity : [],
-      maps: data.maps, // [name, pts, first_finish, finishes?]
+      maps: data.maps,
     };
   }
   if (data.points && data.types) {
@@ -1619,7 +1650,6 @@ function renderMapDetail() {
     en ? `No /team finishes recorded (Solo or /team 0).` : `Нет записей в /team (Solo-карта или проходят в /team 0).`
   }</div>`;
 
-  // Checkpoints section
   const cpSec = $("cpSectionBox");
   if (!checkpointsData || !checkpointsData[selectedMapName]) {
     cpSec.classList.add("hidden");
@@ -1716,7 +1746,7 @@ function renderCpBreakdown(info, cpKeys) {
 }
 
 // ============================================================================
-// TAB 3: PROGRESS GRAPH (2 INDEPENDENT AXES + ZOOMABLE ACTIVITY)
+// TAB 3: PROGRESS GRAPH, ACTIVITY & PLAYER DNA
 // ============================================================================
 async function buildProgressGraph() {
   const nicks = [], seen = new Set();
@@ -1740,8 +1770,10 @@ async function buildProgressGraph() {
     }
     graphPlayersData = loaded;
     actPlayerIdx = 0;
+    cmpIdxA = 0;
+    cmpIdxB = loaded.length > 1 ? 1 : 0;
     $("graphControlsBox").classList.remove("hidden");
-    prepareActivityData();
+    prepareActivityData(true);
     renderAllCharts(true);
   } catch (e) { toast(e.message); }
   finally { btn.disabled = false; }
@@ -1752,29 +1784,46 @@ function buildPlayerSeries(prof) {
   if (!valid.length) return [];
 
   const firstTs = valid[0][2];
-  let cumPts = 0;
+  let cumPts = 0, mapCount = 0;
   const recentSkills = [];
+  const top5Skills = [];
   const pts = [];
 
   for (const [mName, mPts, ts] of valid) {
     cumPts += mPts;
+    mapCount += 1;
     const meta = mapRatingByName[mName];
     if (meta && meta.points > 0) {
       recentSkills.push(meta.median_skill_pts);
       if (recentSkills.length > 12) recentSkills.shift();
+
+      top5Skills.push(meta.median_skill_pts);
+      top5Skills.sort((a, b) => b - a);
+      if (top5Skills.length > 5) top5Skills.length = 5;
     }
     const rollSkill = recentSkills.length
       ? Math.round(recentSkills.reduce((a, b) => a + b, 0) / recentSkills.length)
       : 0;
+    const peakSkill = top5Skills.length
+      ? Math.round(top5Skills.reduce((a, b) => a + b, 0) / top5Skills.length)
+      : 0;
 
     const xVal = graphAxis === "day0" ? (ts - firstTs) : ts;
-    const yVal = graphMetric === "skill" ? rollSkill : cumPts;
+    const yVal = graphMetric === "skill" ? rollSkill
+      : graphMetric === "peak" ? peakSkill
+      : graphMetric === "maps" ? mapCount
+      : cumPts;
 
     if (pts.length && pts[pts.length - 1].x === xVal) {
       const last = pts[pts.length - 1];
-      last.y = yVal; last.pts = cumPts; last.skill = rollSkill; last.maps.push([mName, mPts]);
+      last.y = yVal; last.pts = cumPts; last.skill = rollSkill; last.peak = peakSkill; last.mapCount = mapCount;
+      last.maps.push([mName, mPts]);
     } else {
-      pts.push({ x: xVal, y: yVal, ts, daySec: ts - firstTs, pts: cumPts, skill: rollSkill, maps: [[mName, mPts]] });
+      pts.push({
+        x: xVal, y: yVal, ts, daySec: ts - firstTs,
+        pts: cumPts, skill: rollSkill, peak: peakSkill, mapCount,
+        maps: [[mName, mPts]]
+      });
     }
   }
   return pts;
@@ -1816,6 +1865,7 @@ function renderAllCharts(resetBounds = true) {
   renderGraphSummary();
   renderMainCanvasChart();
   renderActivityCanvas();
+  renderDnaAndCompare();
 }
 
 function buildPlayerActivityMap(prof) {
@@ -1985,6 +2035,7 @@ function renderMainCanvasChart() {
   }
 
   ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+  const fullMaxX = graphFullBounds ? graphFullBounds.maxX : maxX;
   for (const s of seriesList) {
     const vis = []; let lastBefore = null, firstAfter = null;
     for (const pt of s.pts) {
@@ -1996,6 +2047,13 @@ function renderMainCanvasChart() {
     if (lastBefore) drawPts.push(lastBefore);
     drawPts.push(...vis);
     if (firstAfter) drawPts.push(firstAfter);
+
+    // Продолжаем ровную линию до конца общего диапазона, если последний финиш игрока был раньше
+    const lastReal = s.pts[s.pts.length - 1];
+    const tailX = Math.min(maxX, fullMaxX);
+    if (lastReal && lastReal.x < tailX && tailX >= minX) {
+      if (drawPts.length) drawPts.push({ ...lastReal, x: tailX, isTail: true });
+    }
     if (!drawPts.length) continue;
 
     const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
@@ -2020,7 +2078,7 @@ function renderMainCanvasChart() {
     }
   }
   ctx.restore();
-  canvas._meta = { pad, minX, maxX, spanX, minY, maxY, toX, toY, W, H };
+  canvas._meta = { pad, minX, maxX, spanX, minY, maxY, toX, toY, W, H, fullMaxX };
 }
 
 function setupGraphInteractions() {
@@ -2055,7 +2113,7 @@ function setupGraphInteractions() {
   canvas.addEventListener("mousemove", (e) => {
     if (!canvas._meta || !graphSeriesCache.length) return;
     const rect = canvas.getBoundingClientRect();
-    const { pad, minX, maxX, spanX, toX, toY, W, H } = canvas._meta, pw = W - pad.l - pad.r;
+    const { pad, minX, maxX, spanX, toX, toY, W, H, fullMaxX } = canvas._meta, pw = W - pad.l - pad.r;
 
     if (isDragging && dragStartBounds && graphFullBounds) {
       const dxVal = -((e.clientX - dragStartPx) / pw) * (dragStartBounds.maxX - dragStartBounds.minX);
@@ -2077,28 +2135,51 @@ function setupGraphInteractions() {
     ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, H - pad.b); ctx.stroke(); ctx.restore();
 
+    const en = state.lang === "en";
     const rowsHtml = [];
     for (const s of graphSeriesCache) {
-      let best = s.pts[0], bestDist = Infinity;
-      for (const pt of s.pts) { const d = Math.abs(pt.x - targetX); if (d < bestDist) { bestDist = d; best = pt; } }
-      if (best.x >= minX && best.x <= maxX) {
-        ctx.beginPath(); ctx.arc(toX(best.x), toY(best.y), 5, 0, Math.PI * 2);
+      const lastReal = s.pts[s.pts.length - 1];
+      let best = s.pts[0], dotX = best.x, isOnTail = false;
+      if (lastReal && targetX > lastReal.x && targetX <= fullMaxX) {
+        best = lastReal;
+        dotX = targetX;
+        isOnTail = true;
+      } else {
+        let bestDist = Infinity;
+        for (const pt of s.pts) {
+          const d = Math.abs(pt.x - targetX);
+          if (d < bestDist) { bestDist = d; best = pt; }
+        }
+        dotX = best.x;
+      }
+
+      if (dotX >= minX && dotX <= maxX) {
+        ctx.beginPath(); ctx.arc(toX(dotX), toY(best.y), 5, 0, Math.PI * 2);
         ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
       }
-      const valTxt = graphMetric === "skill" ? `${best.skill.toLocaleString()} avg med` : `${best.pts.toLocaleString()} pts`;
+
+      const valTxt = graphMetric === "skill" ? `${best.skill.toLocaleString()} avg med`
+        : graphMetric === "peak" ? `${best.peak.toLocaleString()} top-5 med`
+        : graphMetric === "maps" ? `${best.mapCount.toLocaleString()} ${en ? "maps" : "карт"}`
+        : `${best.pts.toLocaleString()} pts`;
+
       const dtStr = new Date(best.ts * 1000).toISOString().slice(0, 16).replace("T", " ");
-      const dayLabel = graphAxis === "day0" ? `${state.lang === "en" ? "Day" : "День"} ${Math.floor(best.daySec / 86400)} (${dtStr})` : dtStr;
+      const dayLabel = graphAxis === "day0"
+        ? `${en ? "Day" : "День"} ${Math.floor(best.daySec / 86400)} (${dtStr})`
+        : dtStr;
+      const tailNote = isOnTail ? ` • <i>${en ? "last finish" : "посл. финиш"}</i>` : "";
+
       let mapsInfo = "";
-      if (graphSeriesCache.length === 1 && best.maps.length) {
+      if (graphSeriesCache.length === 1 && !isOnTail && best.maps.length) {
         const top = [...best.maps].sort((a, b) => b[1] - a[1]).slice(0, 3);
         mapsInfo = `<div style="color:#9db4d4;font-size:11px;margin-top:2px;">` + top.map(x => `+${x[1]} ${esc(x[0])}`).join("<br>") + `</div>`;
       }
-      rowsHtml.push(`<div><span style="color:${s.color};font-weight:700;">● ${esc(s.nick)}</span>: <b>${valTxt}</b><br><small style="color:#8ea0ba">${dayLabel}</small>${mapsInfo}</div>`);
+      rowsHtml.push(`<div><span style="color:${s.color};font-weight:700;">● ${esc(s.nick)}</span>: <b>${valTxt}</b><br><small style="color:#8ea0ba">${dayLabel}${tailNote}</small>${mapsInfo}</div>`);
     }
     tip.innerHTML = rowsHtml.join("<hr style='border:none;border-top:1px solid #2a3a54;margin:4px 0'>");
     tip.style.display = "block";
     let tx = e.clientX + 16, ty = e.clientY + 14;
-    if (tx + 310 > window.innerWidth) tx = Math.max(8, e.clientX - 290);
+    if (tx + 330 > window.innerWidth) tx = Math.max(8, e.clientX - 300);
     if (ty + 180 > window.innerHeight) ty = Math.max(8, e.clientY - 140);
     tip.style.left = tx + "px"; tip.style.top = ty + "px";
   });
@@ -2106,9 +2187,9 @@ function setupGraphInteractions() {
 }
 
 // ============================================================================
-// ZOOMABLE ACTIVITY CHART (MONTH BARS -> 7-ROW DAILY CUBE GRID)
+// ZOOMABLE ACTIVITY CHART (MONTH BARS -> FULL-WIDTH 7-ROW DAILY GRID)
 // ============================================================================
-function prepareActivityData() {
+function prepareActivityData(resetTf = true) {
   if (actPlayerIdx >= graphPlayersData.length) actPlayerIdx = 0;
 
   const pillsWrap = $("actPlayerPills");
@@ -2124,7 +2205,7 @@ function prepareActivityData() {
     pillsWrap.querySelectorAll("button[data-apidx]").forEach(btn => {
       btn.onclick = () => {
         actPlayerIdx = parseInt(btn.getAttribute("data-apidx"), 10);
-        prepareActivityData();
+        prepareActivityData(true);
         renderActivityCanvas();
       };
     });
@@ -2134,6 +2215,24 @@ function prepareActivityData() {
 
   const p = graphPlayersData[actPlayerIdx];
   actDailyMap = buildPlayerActivityMap(p);
+  actFinishesByDay = new Map();
+  actFinishesByMonth = new Map();
+
+  if (p && Array.isArray(p.maps)) {
+    for (const [_name, pts, ts] of p.maps) {
+      if (!ts || ts <= 0) continue;
+      const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
+      const ym = dStr.slice(0, 7);
+      const fd = actFinishesByDay.get(dStr) || { count: 0, pts: 0 };
+      fd.count += 1; fd.pts += pts;
+      actFinishesByDay.set(dStr, fd);
+
+      const fm = actFinishesByMonth.get(ym) || { count: 0, pts: 0 };
+      fm.count += 1; fm.pts += pts;
+      actFinishesByMonth.set(ym, fm);
+    }
+  }
+
   if (!p || !actDailyMap.size) {
     $("activityBox").classList.add("hidden");
     actFullBounds = null; actViewBounds = null;
@@ -2141,20 +2240,62 @@ function prepareActivityData() {
   }
 
   let minTs = Infinity, maxTs = -Infinity;
-  for (const dStr of actDailyMap.keys()) {
+  let totalHrs = 0, activeDays = 0;
+  const wdHrs = [0, 0, 0, 0, 0, 0, 0];
+  for (const [dStr, hrs] of actDailyMap.entries()) {
     const ts = Math.floor(Date.parse(dStr + "T00:00:00Z") / 1000);
     if (!Number.isFinite(ts)) continue;
     if (ts < minTs) minTs = ts;
     if (ts > maxTs) maxTs = ts;
+    totalHrs += hrs;
+    if (hrs > 0) {
+      activeDays += 1;
+      const dow = (new Date(ts * 1000).getUTCDay() + 6) % 7;
+      wdHrs[dow] += hrs;
+    }
   }
+
   const todayTs = Math.floor(Date.now() / 86400000) * 86400;
   if (todayTs > maxTs) maxTs = todayTs;
   if (!Number.isFinite(minTs)) { $("activityBox").classList.add("hidden"); return; }
 
+  // Считаем максимальный и текущий стрик по дням
+  let maxStreak = 0, run = 0;
+  for (let ts = minTs; ts <= todayTs; ts += 86400) {
+    const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
+    if ((actDailyMap.get(dStr) || 0) > 0) {
+      run += 1;
+      if (run > maxStreak) maxStreak = run;
+    } else {
+      run = 0;
+    }
+  }
+  let curStreak = 0;
+  let chkTs = todayTs;
+  if ((actDailyMap.get(new Date(chkTs * 1000).toISOString().slice(0, 10)) || 0) <= 0) {
+    chkTs -= 86400;
+  }
+  while (chkTs >= minTs) {
+    const dStr = new Date(chkTs * 1000).toISOString().slice(0, 10);
+    if ((actDailyMap.get(dStr) || 0) > 0) { curStreak += 1; chkTs -= 86400; }
+    else break;
+  }
+
+  const en = state.lang === "en";
+  const wdNames = en ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  let bestWd = 0;
+  for (let i = 1; i < 7; i++) if (wdHrs[i] > wdHrs[bestWd]) bestWd = i;
+
+  $("actStatsLine").innerHTML = en
+    ? `Total logged: <b>${Math.round(totalHrs).toLocaleString()}h</b> (${activeDays} active days) • Max streak: <b>${maxStreak}d</b> • Current: <b>${curStreak}d</b> • Top day: <b>${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}h)`
+    : `Всего в игре: <b>${Math.round(totalHrs).toLocaleString()}ч</b> (${activeDays} актив. дн.) • Макс. стрик: <b>${maxStreak} дн.</b> • Текущий: <b>${curStreak} дн.</b> • Топ день: <b>${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}ч)`;
+
   $("activityBox").classList.remove("hidden");
   actFullBounds = { minTs, maxTs: Math.max(minTs + 29 * 86400, maxTs) };
-  applyActTimeframe("1y");
-  $("actRangePills").querySelectorAll(".tf-pill[data-atf]").forEach(b => b.classList.toggle("active", b.getAttribute("data-atf") === "1y"));
+  if (resetTf) {
+    applyActTimeframe("1y");
+    $("actRangePills").querySelectorAll(".tf-pill[data-atf]").forEach(b => b.classList.toggle("active", b.getAttribute("data-atf") === "1y"));
+  }
 }
 
 function applyActTimeframe(tf) {
@@ -2166,10 +2307,10 @@ function applyActTimeframe(tf) {
 }
 
 function dayColor(hrs) {
-  if (hrs <= 0) return "#263142";     // серый (не играл)
-  if (hrs < 1.0) return "#e0b43a";    // жёлтый (мало)
-  if (hrs < 4.0) return "#34c77b";    // зелёный (нормально)
-  return "#e05d5d";                   // красный (много)
+  if (hrs <= 0) return "#263142";
+  if (hrs < 1.0) return "#e0b43a";
+  if (hrs < 4.0) return "#34c77b";
+  return "#e05d5d";
 }
 
 function drawRoundedSquare(ctx, x, y, w, h, r) {
@@ -2196,8 +2337,6 @@ function renderActivityCanvas() {
   const startDay = Math.floor(actViewBounds.minTs / 86400) * 86400;
   const endDay = Math.floor(actViewBounds.maxTs / 86400) * 86400;
   const spanDays = Math.round((endDay - startDay) / 86400) + 1;
-
-  // <= 310 дней (~10 мес.) -> 7-рядная сетка на всю ширину; 1Г и Всё -> столбики по месяцам
   const isDaily = spanDays <= 310;
 
   $("activityTitle").textContent = en
@@ -2219,12 +2358,11 @@ function renderActivityCanvas() {
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
 
     const dStart = new Date(startDay * 1000);
-    const dowStart = (dStart.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+    const dowStart = (dStart.getUTCDay() + 6) % 7;
     const gridStartTs = startDay - dowStart * 86400;
     const totalGridDays = Math.round((endDay - gridStartTs) / 86400) + 1;
     const numCols = Math.max(1, Math.ceil(totalGridDays / 7));
 
-    // Растягиваем колонки ровно на всю ширину pw (7 строк по высоте ph)
     const stepX = pw / numCols;
     const stepY = ph / 7;
     const gapX = Math.max(2, Math.min(6, Math.round(stepX * 0.12)));
@@ -2232,9 +2370,7 @@ function renderActivityCanvas() {
     const cellW = Math.max(3, stepX - gapX);
     const cellH = Math.max(4, stepY - gapY);
 
-    const gridTop = pad.t;
-    const gridLeft = pad.l;
-
+    const gridTop = pad.t, gridLeft = pad.l;
     const wdNames = en ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
     const monthsShort = en
       ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
@@ -2248,8 +2384,7 @@ function renderActivityCanvas() {
       ctx.fillText(wdNames[r], gridLeft - 6, gridTop + r * stepY + cellH / 2);
     });
 
-    let lastLblX = -999;
-    let lastMonth = "";
+    let lastLblX = -999, lastMonth = "";
     for (let col = 0; col < numCols; col++) {
       const x = gridLeft + col * stepX;
 
@@ -2281,7 +2416,6 @@ function renderActivityCanvas() {
         ctx.fillStyle = colFill;
         drawRoundedSquare(ctx, x, y, cellW, cellH, Math.min(5, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.22))));
 
-        // Если ячейка достаточно широкая (приблизили к 3М / 30д) — пишем дату и часы прямо внутри
         if (cellW >= 46) {
           const dayNum = dObj.getUTCDate();
           const monTxt = monthsShort[dObj.getUTCMonth()];
@@ -2290,16 +2424,9 @@ function renderActivityCanvas() {
           ctx.font = "600 11px Segoe UI, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          let label = "";
-          if (cellW >= 100) {
-            label = hrs > 0
-              ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}`
-              : `${dayNum} ${monTxt}`;
-          } else {
-            label = hrs > 0
-              ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}`
-              : `${dayNum}`;
-          }
+          const label = cellW >= 100
+            ? (hrs > 0 ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}` : `${dayNum} ${monTxt}`)
+            : (hrs > 0 ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}` : `${dayNum}`);
           ctx.fillText(label, x + cellW / 2, y + cellH / 2 + 0.5);
         }
 
@@ -2312,7 +2439,7 @@ function renderActivityCanvas() {
     return;
   }
 
-  // Месячный режим (столбики)
+  // Monthly mode (bars)
   const pad = { l: 44, r: 16, t: 22, b: 32 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const byMonth = new Map();
@@ -2364,6 +2491,7 @@ function renderActivityCanvas() {
     actBarHitboxes.push({ x: pad.l + i * step, y: pad.t, w: step, h: ph, ...b });
   });
 }
+
 function setupActivityInteractions() {
   const canvas = $("activityCanvas"), tip = $("graphHoverTip");
   let isDragging = false, dragStartPx = 0, dragStartBounds = null, moved = false;
@@ -2379,7 +2507,7 @@ function setupActivityInteractions() {
     if (!actViewBounds || !actFullBounds) return;
     e.preventDefault();
     const rect = canvas.getBoundingClientRect();
-    const padL = 44, padR = 16, pw = Math.max(100, rect.width - padL - padR);
+    const padL = 40, padR = 15, pw = Math.max(100, rect.width - padL - padR);
     const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / pw));
     const curSpan = actViewBounds.maxTs - actViewBounds.minTs;
     const fullSpan = actFullBounds.maxTs - actFullBounds.minTs;
@@ -2410,7 +2538,7 @@ function setupActivityInteractions() {
     const rect = canvas.getBoundingClientRect();
     if (isDragging && dragStartBounds && actFullBounds) {
       if (Math.abs(e.clientX - dragStartPx) > 4) moved = true;
-      const pw = Math.max(100, rect.width - 60);
+      const pw = Math.max(100, rect.width - 55);
       const dxVal = -((e.clientX - dragStartPx) / pw) * (dragStartBounds.maxTs - dragStartBounds.minTs);
       const span = dragStartBounds.maxTs - dragStartBounds.minTs;
       let nMin = dragStartBounds.minTs + dxVal, nMax = dragStartBounds.maxTs + dxVal;
@@ -2429,18 +2557,165 @@ function setupActivityInteractions() {
     const en = state.lang === "en";
     if (hit.kind === "day") {
       const hTxt = hit.hrs > 0 ? `${hit.hrs.toFixed(1)} ${en ? "h played" : "ч сыграно"}` : (en ? "0h (did not play)" : "0ч (не играл)");
-      tip.innerHTML = `<b>${hit.label}</b><br><span style="color:${hit.color === '#263142' ? '#93a3ba' : hit.color}">●</span> ${hTxt}`;
+      const f = actFinishesByDay.get(hit.label);
+      const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
+      tip.innerHTML = `<b>${hit.label}</b><br><span style="color:${hit.color === '#263142' ? '#93a3ba' : hit.color}">●</span> ${hTxt}${fTxt}`;
     } else {
+      const f = actFinishesByMonth.get(hit.label);
+      const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
       const hint = en ? "Click to zoom into days" : "Клик — приблизить в дни";
-      tip.innerHTML = `<b>${hit.label}</b>: ${hit.hrs.toFixed(1)} ${en ? "h" : "ч"}<br><small style="color:#8ea0ba">${en ? "Active days" : "Активных дней"}: ${hit.activeDays}/${hit.totalDays}<br>${hint}</small>`;
+      tip.innerHTML = `<b>${hit.label}</b>: ${hit.hrs.toFixed(1)} ${en ? "h" : "ч"}${fTxt}<br><small style="color:#8ea0ba">${en ? "Active days" : "Активных дней"}: ${hit.activeDays}/${hit.totalDays} • ${hint}</small>`;
     }
     tip.style.display = "block";
     let tx = e.clientX + 14, ty = e.clientY + 14;
-    if (tx + 240 > window.innerWidth) tx = Math.max(8, e.clientX - 220);
+    if (tx + 250 > window.innerWidth) tx = Math.max(8, e.clientX - 230);
     tip.style.left = tx + "px"; tip.style.top = ty + "px";
   });
 
   canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+}
+
+// ============================================================================
+// PLAYER DNA & PAIR COMPARISON
+// ============================================================================
+function normDnaCat(cat) {
+  if (!cat) return null;
+  if (cat.startsWith("DDmaX")) return "DDmaX";
+  return DNA_CATS.includes(cat) ? cat : null;
+}
+
+function renderDnaAndCompare() {
+  const box = $("dnaBox");
+  if (!graphPlayersData.length || !allMaps.length) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const en = state.lang === "en";
+
+  const totals = {};
+  DNA_CATS.forEach(c => { totals[c] = 0; });
+  for (const m of allMaps) {
+    if (m.points <= 0) continue;
+    const dc = normDnaCat(m.category);
+    if (dc) totals[dc] += 1;
+  }
+
+  $("dnaPlayersWrap").innerHTML = graphPlayersData.map((p, idx) => {
+    const pColor = GRAPH_COLORS[idx % GRAPH_COLORS.length];
+    const doneCats = {};
+    DNA_CATS.forEach(c => { doneCats[c] = 0; });
+    const mapperCnt = new Map();
+
+    for (const mName of p.done) {
+      const m = mapRatingByName[mName];
+      if (!m) continue;
+      if (m.points > 0) {
+        const dc = normDnaCat(m.category);
+        if (dc) doneCats[dc] += 1;
+      }
+      if (m.mapper) mapperCnt.set(m.mapper, (mapperCnt.get(m.mapper) || 0) + 1);
+    }
+
+    const catBars = DNA_CATS.map(c => {
+      const tot = totals[c] || 1, cnt = doneCats[c] || 0;
+      const pct = Math.min(100, Math.round((cnt / tot) * 100));
+      return `<div class="dna-cat-row">
+        <span>${c}</span>
+        <div class="dna-bar-bg"><div style="width:${pct}%; height:100%; background:${pColor}; border-radius:5px;"></div></div>
+        <span style="text-align:right; color:var(--muted);">${pct}% <small>(${cnt}/${tot})</small></span>
+      </div>`;
+    }).join("");
+
+    const topMappers = Array.from(mapperCnt.entries())
+      .sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([mp, cnt]) => `${esc(mp)} (${cnt})`).join(", ");
+
+    return `<div class="eta-card" style="border-top:3px solid ${pColor};">
+      <div style="font-weight:700; margin-bottom:6px; color:${pColor};">● ${esc(p.nick)}</div>
+      ${catBars}
+      <div style="margin-top:8px; font-size:11.5px; color:var(--muted);">
+        ${en ? "Top mappers:" : "Топ мапперы:"} <span style="color:var(--text)">${topMappers || "—"}</span>
+      </div>
+    </div>`;
+  }).join("");
+
+  const cmpWrap = $("dnaCompareWrap");
+  if (graphPlayersData.length < 2) { cmpWrap.classList.add("hidden"); return; }
+  cmpWrap.classList.remove("hidden");
+
+  if (cmpIdxA >= graphPlayersData.length) cmpIdxA = 0;
+  if (cmpIdxB >= graphPlayersData.length || cmpIdxB === cmpIdxA) cmpIdxB = (cmpIdxA + 1) % graphPlayersData.length;
+
+  const pA = graphPlayersData[cmpIdxA], pB = graphPlayersData[cmpIdxB];
+  const tsMapA = new Map(pA.maps.map(x => [x[0], x[2]]));
+  const tsMapB = new Map(pB.maps.map(x => [x[0], x[2]]));
+
+  const common = [], coopFirst = [], onlyA = [], onlyB = [];
+  for (const mName of pA.done) {
+    const meta = mapRatingByName[mName];
+    if (pB.done.has(mName)) {
+      common.push(mName);
+      const tA = tsMapA.get(mName) || 0, tB = tsMapB.get(mName) || 0;
+      if (tA > 0 && tB > 0 && Math.abs(tA - tB) <= 5) {
+        coopFirst.push({ name: mName, med: meta ? meta.median_skill_pts : 0 });
+      }
+    } else if (meta && meta.points > 0) {
+      onlyA.push(meta);
+    }
+  }
+  for (const mName of pB.done) {
+    if (!pA.done.has(mName)) {
+      const meta = mapRatingByName[mName];
+      if (meta && meta.points > 0) onlyB.push(meta);
+    }
+  }
+
+  coopFirst.sort((a, b) => b.med - a.med);
+  onlyA.sort((a, b) => a.median_skill_pts - b.median_skill_pts || b.points - a.points);
+  onlyB.sort((a, b) => a.median_skill_pts - b.median_skill_pts || b.points - a.points);
+
+  const sumA = onlyA.reduce((s, m) => s + m.points, 0);
+  const sumB = onlyB.reduce((s, m) => s + m.points, 0);
+
+  const optsHtml = (selIdx) => graphPlayersData.map((pl, i) =>
+    `<option value="${i}" ${i === selIdx ? "selected" : ""}>${esc(pl.nick)}</option>`
+  ).join("");
+
+  const renderChips = (arr) => arr.slice(0, 8).map(m =>
+    `<span class="map-chip" data-open-map="${esc(m.map)}">${esc(m.map)} <small style="color:var(--ok)">+${m.points}</small></span>`
+  ).join("");
+
+  cmpWrap.innerHTML = `
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <b>${en ? "Compare:" : "Сравнение:"}</b>
+      <select id="cmpSelA" style="width:auto; min-width:140px;">${optsHtml(cmpIdxA)}</select>
+      <span>vs</span>
+      <select id="cmpSelB" style="width:auto; min-width:140px;">${optsHtml(cmpIdxB)}</select>
+      <span class="pill-badge">${en ? "Common:" : "Общих:"} <b>${common.length}</b> • ${en ? "Same-time 1st finish:" : "Совместных 1-х финишей:"} <b>${coopFirst.length}</b></span>
+    </div>
+    <div class="dna-grid">
+      <div class="eta-card">
+        <h4>${en ? `Only ${esc(pA.nick)} has (missing for ${esc(pB.nick)})` : `Есть у ${esc(pA.nick)}, нет у ${esc(pB.nick)}`}</h4>
+        <div style="font-size:13px; margin-bottom:6px;"><b>${onlyA.length}</b> ${en ? "maps" : "карт"} (<span style="color:var(--ok)">+${sumA.toLocaleString()} pts</span>)</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">${en ? "Easiest to catch up:" : "Самые лёгкие для добора:"}</div>
+        <div>${onlyA.length ? renderChips(onlyA) : "—"}</div>
+      </div>
+      <div class="eta-card">
+        <h4>${en ? `Only ${esc(pB.nick)} has (missing for ${esc(pA.nick)})` : `Есть у ${esc(pB.nick)}, нет у ${esc(pA.nick)}`}</h4>
+        <div style="font-size:13px; margin-bottom:6px;"><b>${onlyB.length}</b> ${en ? "maps" : "карт"} (<span style="color:var(--ok)">+${sumB.toLocaleString()} pts</span>)</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">${en ? "Easiest to catch up:" : "Самые лёгкие для добора:"}</div>
+        <div>${onlyB.length ? renderChips(onlyB) : "—"}</div>
+      </div>
+    </div>
+    ${coopFirst.length ? `<div style="margin-top:8px; font-size:12px; color:var(--muted);">
+      🤝 ${en ? "Top co-op first finishes (Δ≤5s):" : "Топ совместных первых финишей (Δ≤5с):"}
+      ${coopFirst.slice(0, 6).map(x => `<span class="map-chip" data-open-map="${esc(x.name)}">${esc(x.name)}</span>`).join("")}
+    </div>` : ""}
+  `;
+
+  $("cmpSelA").onchange = () => { cmpIdxA = parseInt($("cmpSelA").value, 10); renderDnaAndCompare(); };
+  $("cmpSelB").onchange = () => { cmpIdxB = parseInt($("cmpSelB").value, 10); renderDnaAndCompare(); };
+  cmpWrap.querySelectorAll("[data-open-map]").forEach(el => {
+    el.onclick = () => openMapDetails(el.getAttribute("data-open-map"));
+  });
 }
 
 init();
