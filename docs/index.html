@@ -6,84 +6,171 @@
 <title>DDNet Route & Difficulty Planner</title>
 <style>
   :root {
-    --bg: #0f141d;
-    --panel: #161d29;
-    --card: #1c2636;
-    --border: #2a3a54;
-    --accent: #2f6fd6;
-    --accent-hover: #3f82ed;
-    --text: #eef3fb;
-    --muted: #93a3ba;
-    --row-odd: #1b2c44;
-    --row-even: #243957;
-    --row-extra: #141c28;
-    --row-hover: #2f4e78;
-    --ok: #34c77b;
-    --warn: #f0ad4e;
-    --bad: #e05d5d;
+    --bg: #090b0f;
+    --panel: #11141b;
+    --card: #161a23;
+    --input: #0c0e13;
+    --border: #232936;
+    --border-hi: #343e52;
+    --accent: #3b82f6;
+    --accent-hover: #5394ff;
+    --gold: #e5a93b;
+    --text: #e8edf5;
+    --muted: #8490a3;
+    --row-odd: #11151d;
+    --row-even: #161b25;
+    --row-extra: #0c0f15;
+    --row-hover: #1f2838;
+    --ok: #2ec486;
+    --warn: #e5a93b;
+    --bad: #e05555;
+    --mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
   }
-  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2f4363 #0f141d; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: #0f141d; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb { background: #2f4363; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #415e8a; }
+
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2c3445 #090b0f; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: #090b0f; }
+  ::-webkit-scrollbar-thumb { background: #2c3445; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3e4a61; }
 
   body {
     margin: 0;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
     color: var(--text);
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.4;
   }
-  a { color: #7cb3ff; text-decoration: none; }
+  a { color: #79b0ff; text-decoration: none; }
   a:hover { text-decoration: underline; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
+  /* ===== HEADER ===== */
   header {
-    background: #121a26;
+    background: linear-gradient(180deg, #131720 0%, #0e1118 100%);
     border-bottom: 1px solid var(--border);
-    padding: 9px 18px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03), 0 4px 16px rgba(0,0,0,0.45);
+    padding: 8px 18px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     justify-content: space-between;
     position: sticky;
     top: 0;
     z-index: 30;
+    flex-shrink: 0;
   }
-  .brand { font-weight: 700; font-size: 15.5px; }
-  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tab-btn {
-    background: var(--card); color: var(--text); border: 1px solid var(--border);
-    padding: 6px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill-badge {
-    font-size: 12px; color: var(--muted); background: var(--card);
-    border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+  .brand-mark {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #273247 0%, #151a24 100%);
+    border: 1px solid #39465e;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--gold); font-size: 12px;
   }
-  .btn-sm {
-    background: var(--card); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; font-weight: 600;
-  }
-  .btn-sm:hover { border-color: #4f79b8; }
-  .btn-primary {
-    background: var(--accent); color: #fff; border: none; border-radius: 7px;
-    padding: 9px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px;
-  }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-secondary {
-    background: #253247; color: var(--text); border: 1px solid var(--border);
-    border-radius: 7px; padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: 13px;
-  }
-  .btn-secondary:hover { background: #2f405c; }
+  .brand-sub { color: var(--muted); font-weight: 500; font-family: var(--mono); font-size: 12px; }
 
+  .nav-tabs {
+    display: inline-flex;
+    gap: 3px;
+    background: #080a0e;
+    border: 1px solid var(--border);
+    padding: 3px;
+    border-radius: 7px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 5px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: all 0.14s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .tab-btn.active {
+    background: linear-gradient(180deg, #212836 0%, #171c26 100%);
+    border-color: #364156;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 1px 2px rgba(0,0,0,0.5);
+  }
+
+  .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill-badge {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #0c0e14;
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+
+  .btn-sm {
+    background: linear-gradient(180deg, #1b202b 0%, #141820 100%);
+    color: #d6deeb;
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    border-radius: 5px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: border-color 0.14s, color 0.14s, background 0.14s;
+  }
+  .btn-sm:hover { border-color: var(--border-hi); color: #fff; background: #202634; }
+  .btn-primary {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff;
+    border: 1px solid #4d91ff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 6px rgba(37,99,235,0.28);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #4b8ff8 0%, #2f70f0 100%); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: linear-gradient(180deg, #1d222d 0%, #151922 100%);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .btn-secondary:hover { border-color: var(--border-hi); background: #222836; }
+
+  /* ===== LAYOUT ===== */
   .layout {
-    display: grid; grid-template-columns: 375px 1fr; gap: 14px;
-    padding: 12px 16px; max-width: 1700px; margin: 0 auto;
+    display: grid; grid-template-columns: 368px 1fr; gap: 12px;
+    padding: 12px 16px; max-width: 1740px; width: 100%; margin: 0 auto;
+    flex: 1;
   }
   .sidebar { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .sidebar-scroll { display: flex; flex-direction: column; gap: 10px; }
@@ -91,7 +178,7 @@
 
   @media (min-width: 961px) {
     .layout {
-      height: calc(100vh - 53px);
+      height: calc(100vh - 80px);
       overflow: hidden;
     }
     .sidebar { height: 100%; }
@@ -102,9 +189,9 @@
       padding-right: 4px;
     }
     .sidebar-actions {
-      background: var(--bg);
-      padding-top: 4px;
-      border-top: 1px solid rgba(42, 58, 84, 0.55);
+      background: transparent;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
     }
     .main-col { height: 100%; min-height: 0; }
     .table-wrap { flex: 1; max-height: none !important; min-height: 0; }
@@ -113,96 +200,213 @@
     .layout { grid-template-columns: 1fr; padding: 10px; }
   }
 
-  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
-  .box-title {
-    font-weight: 700; font-size: 14px; margin-bottom: 8px;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  .box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 2px 8px rgba(0,0,0,0.28);
+    border-radius: 7px;
+    padding: 11px 12px;
   }
+  .box-title {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #cbd5e6;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .box-title .normal-title {
+    font-size: 16px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+  }
+
   input[type="text"], input[type="number"], select, textarea {
-    background: #101620; color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 6px 8px; font-size: 13px; outline: none; width: 100%; font-family: inherit;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    outline: none;
+    width: 100%;
+    font-family: inherit;
   }
   input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-  .player-row { display: grid; grid-template-columns: 1fr 92px 28px; gap: 6px; margin-bottom: 6px; align-items: center; }
-  .g-player-row { display: grid; grid-template-columns: 14px 1fr 28px; gap: 8px; margin-bottom: 6px; align-items: center; }
+
+  /* Custom checkboxes */
+  .chk-row {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: #c8d2e3; margin-top: 5px; cursor: pointer; user-select: none;
+  }
+  .chk-row input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 14px; height: 14px; flex-shrink: 0;
+    background: var(--input); border: 1px solid #353f52; border-radius: 3px;
+    display: inline-grid; place-content: center; cursor: pointer; margin: 0;
+  }
+  .chk-row input[type="checkbox"]:checked {
+    background: var(--accent); border-color: #60a5fa;
+  }
+  .chk-row input[type="checkbox"]:checked::after {
+    content: ""; width: 7px; height: 4px;
+    border-left: 1.8px solid #fff; border-bottom: 1.8px solid #fff;
+    transform: rotate(-45deg) translate(0.5px, -0.5px);
+  }
+
+  /* Custom precision range sliders */
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 16px; background: transparent; cursor: pointer; margin: 1px 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; background: #0a0c10; border: 1px solid #262d3b; border-radius: 2px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 11px; height: 14px; margin-top: -6px;
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+    border: 1px solid #0f172a; border-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px; background: #0a0c10; border: 1px solid #262d3b; border-radius: 2px;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 11px; height: 14px;
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+    border: 1px solid #0f172a; border-radius: 2px;
+  }
+
+  .player-row { display: grid; grid-template-columns: 1fr 88px 28px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .g-player-row { display: grid; grid-template-columns: 12px 1fr 28px; gap: 8px; margin-bottom: 6px; align-items: center; }
   .btn-del {
-    background: #46262a; color: #ffbcbc; border: 1px solid #6b353b;
-    border-radius: 6px; height: 29px; cursor: pointer; font-weight: 700;
+    background: #2b181c; color: #f59898; border: 1px solid #522930;
+    border-radius: 5px; height: 28px; cursor: pointer; font-weight: 700; font-size: 11px;
   }
-  .slider-row { margin-bottom: 7px; }
-  .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: #cfd9e8; margin-bottom: 1px; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 2px 0; }
+  .btn-del:hover:not(:disabled) { background: #3d2026; }
+  .slider-row { margin-bottom: 6px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; color: #b7c3d6; margin-bottom: 1px; }
   .range-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
-  .range-item { display: grid; grid-template-columns: 1fr 66px 14px 66px; gap: 4px; align-items: center; font-size: 12px; }
+  .range-item { display: grid; grid-template-columns: 1fr 64px 12px 64px; gap: 4px; align-items: center; font-size: 11.5px; color: #b7c3d6; }
   .range-item span.dash { text-align: center; color: var(--muted); }
-  .chk-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-top: 5px; cursor: pointer; user-select: none; }
-  .chk-row input { width: auto; accent-color: var(--accent); }
 
-  .subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-  .cats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 12.5px; }
-  .mechs-list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
-  .mech-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
-  .seg3 { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .seg3 button {
-    background: #111824; color: var(--muted); border: none; padding: 3px 9px;
-    cursor: pointer; font-weight: 700; font-size: 12px;
+  .subtabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    background: #090b0f; border: 1px solid var(--border); padding: 3px; border-radius: 6px; margin-bottom: 8px;
   }
-  .seg3 button.active-neu { background: #2d4466; color: #fff; }
-  .seg3 button.active-req { background: #1e6e48; color: #fff; }
-  .seg3 button.active-exc { background: #7a2e33; color: #fff; }
+  .cats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 12px; }
+  .mechs-list { max-height: 195px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
+  .mech-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .seg3 { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .seg3 button {
+    background: #0c0e13; color: var(--muted); border: none; padding: 2px 8px;
+    cursor: pointer; font-weight: 700; font-size: 11.5px; font-family: var(--mono);
+  }
+  .seg3 button.active-neu { background: #263145; color: #fff; }
+  .seg3 button.active-req { background: #1c5c40; color: #fff; }
+  .seg3 button.active-exc { background: #6b262c; color: #fff; }
 
+  /* ===== MAIN TABLE ===== */
   .main-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .summary-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    border-radius: 7px;
+    padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     flex-shrink: 0;
   }
-  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: 68vh; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
-  thead th {
-    background: #143661; color: #fff; padding: 9px 10px; text-align: left;
-    position: sticky; top: 0; z-index: 5; cursor: pointer; user-select: none; border-bottom: 1px solid #234f8a;
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: auto;
+    max-height: 68vh;
   }
-  thead th:hover { background: #1c4a85; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+  thead th {
+    background: #141923;
+    color: #9fb0c9;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 9px 10px;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #2b3446;
+  }
+  thead th:hover { background: #1a212e; color: #fff; }
   tbody tr.odd { background: var(--row-odd); }
   tbody tr.even { background: var(--row-even); }
-  tbody tr.extra { background: var(--row-extra); color: #8495ab; }
+  tbody tr.extra { background: var(--row-extra); color: #677387; }
   tbody tr:hover { background: var(--row-hover); }
-  td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  td { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.035); }
   .map-cell { font-weight: 600; cursor: pointer; }
-  .map-cell:hover { color: #8ec0ff; text-decoration: underline; }
-  .stars { color: #ffd166; letter-spacing: 1px; font-size: 12px; }
+  .map-cell:hover { color: #79b0ff; text-decoration: underline; }
+  .stars { color: var(--gold); letter-spacing: 0.5px; font-size: 11.5px; }
   .cp-mini-btn {
-    background: #1b3e6e; color: #d7e8ff; border: 1px solid #356cb5;
-    border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer;
+    background: #182130; color: #9fc2f5; border: 1px solid #2d3e59;
+    border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer;
   }
-  .cp-mini-btn:hover { background: #285796; }
+  .cp-mini-btn:hover { background: #233147; border-color: #4b6a99; color: #fff; }
 
+  /* Category badges */
+  .cat-pill {
+    display: inline-block; padding: 1px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; border: 1px solid transparent;
+  }
+  .cat-novice { background: rgba(46,196,134,0.12); border-color: rgba(46,196,134,0.3); color: #5ce0a8; }
+  .cat-moderate { background: rgba(59,130,246,0.13); border-color: rgba(59,130,246,0.34); color: #7bb4ff; }
+  .cat-brutal { background: rgba(229,169,59,0.13); border-color: rgba(229,169,59,0.35); color: #f5b951; }
+  .cat-insane { background: rgba(224,85,85,0.14); border-color: rgba(224,85,85,0.35); color: #ff7a7a; }
+  .cat-dummy { background: rgba(167,139,250,0.13); border-color: rgba(167,139,250,0.34); color: #c4b0ff; }
+  .cat-old { background: rgba(196,154,92,0.13); border-color: rgba(196,154,92,0.34); color: #deb87c; }
+  .cat-solo { background: rgba(45,212,191,0.12); border-color: rgba(45,212,191,0.32); color: #5eead4; }
+  .cat-ddmax { background: rgba(99,102,241,0.14); border-color: rgba(99,102,241,0.35); color: #9aa7ff; }
+  .cat-other { background: rgba(148,163,184,0.12); border-color: rgba(148,163,184,0.28); color: #b8c4d6; }
+
+  /* ===== TAB 2 & 3 CONTAINERS ===== */
   .wide-container {
-    max-width: 1220px; margin: 14px auto; padding: 0 14px;
-    display: flex; flex-direction: column; gap: 14px;
+    max-width: 1240px; width: 100%; margin: 14px auto; padding: 0 14px;
+    display: flex; flex-direction: column; gap: 12px; flex: 1;
   }
   .suggestions {
-    background: #101620; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input); border: 1px solid var(--border-hi); border-radius: 5px;
     max-height: 240px; overflow-y: auto; margin-top: 4px; display: none;
   }
   .sug-item {
     padding: 7px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px;
     border-bottom: 1px solid rgba(255,255,255,0.04);
   }
-  .sug-item:hover { background: #223654; }
-  .cp-pills, .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sug-item:hover { background: #1d2534; }
+  .cp-pills, .pill-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .cp-pills { margin: 10px 0; }
   .cp-pill, .mode-pill {
-    background: var(--card); border: 1px solid var(--border); color: var(--text);
-    border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+    background: var(--card); border: 1px solid var(--border); color: #b8c4d6;
+    border-radius: 5px; padding: 5px 11px; cursor: pointer; font-weight: 600; font-size: 12px;
   }
-  .cp-pill.active, .mode-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cp-pill.active, .mode-pill.active {
+    background: #1f2b3d; border-color: #4f8ff7; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  }
   .tf-pill {
-    background: #111824; border: 1px solid var(--border); color: var(--muted);
-    border-radius: 6px; padding: 4px 10px; cursor: pointer; font-weight: 700; font-size: 12px;
+    background: #0c0e13; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 4px; padding: 4px 9px; cursor: pointer; font-weight: 700; font-size: 11.5px; font-family: var(--mono);
   }
-  .tf-pill.active { background: #244b85; border-color: #4a84c7; color: #fff; }
+  .tf-pill.active { background: #1d2a40; border-color: #4a84c7; color: #fff; }
   .graph-toolbar {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
     gap: 10px; margin-bottom: 10px;
@@ -211,37 +415,44 @@
     display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 10px; margin-top: 10px;
   }
-  .eta-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; }
-  .eta-card h4 { margin: 0 0 4px 0; font-size: 12px; color: var(--muted); }
-  .eta-card .val { font-size: 17.5px; font-weight: 700; }
-  .seg-bar-row { display: grid; grid-template-columns: 95px 1fr 165px; gap: 10px; align-items: center; margin: 6px 0; font-size: 12.5px; }
-  @media (max-width: 640px) { .seg-bar-row { grid-template-columns: 75px 1fr 125px; font-size: 11.5px; } }
-  .bar-bg { background: #101620; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
-  .bar-fill { height: 100%; border-radius: 7px; }
-  .team-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: #101620; margin-top: 6px; }
+  .eta-card {
+    background: var(--card); border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    border-radius: 6px; padding: 10px 12px;
+  }
+  .eta-card h4 {
+    margin: 0 0 5px 0; font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted);
+  }
+  .eta-card .val { font-size: 17px; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .seg-bar-row { display: grid; grid-template-columns: 95px 1fr 165px; gap: 10px; align-items: center; margin: 6px 0; font-size: 12px; }
+  @media (max-width: 640px) { .seg-bar-row { grid-template-columns: 75px 1fr 125px; font-size: 11px; } }
+  .bar-bg { background: var(--input); height: 12px; border-radius: 3px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 2px; }
+  .team-bar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; border: 1px solid var(--border); background: var(--input); margin-top: 6px; }
 
   .dna-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
   .dna-cat-row { display: grid; grid-template-columns: 82px 1fr 78px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
-  .dna-bar-bg { background: #101620; height: 9px; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .dna-bar-bg { background: var(--input); height: 8px; border-radius: 3px; overflow: hidden; border: 1px solid var(--border); }
   .map-chip {
-    display: inline-block; background: #132033; border: 1px solid var(--border);
-    border-radius: 5px; padding: 3px 8px; font-size: 12px; margin: 2px 4px 2px 0; cursor: pointer;
-    transition: border-color .15s, color .15s;
+    display: inline-block; background: #10141c; border: 1px solid var(--border);
+    border-radius: 4px; padding: 3px 8px; font-size: 12px; margin: 2px 4px 2px 0; cursor: pointer;
+    transition: border-color .14s, color .14s;
   }
-  .map-chip:hover { border-color: #5d94e8; color: #9dc4ff; }
+  .map-chip:hover { border-color: #4f8ff7; color: #9cc4ff; }
   .mech-tag {
-    display: inline-block; background: #152236; border: 1px solid #2b4266;
-    color: #c7dbf7; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+    display: inline-block; background: #121822; border: 1px solid #2b3547;
+    color: #c2d1e8; border-radius: 4px; padding: 2px 8px; font-size: 11.5px; font-weight: 600;
   }
   .player-status-pill {
     display: inline-flex; align-items: center; gap: 5px;
-    background: #131d2c; border: 1px solid var(--border);
-    border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
+    background: #10141c; border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 8px; font-size: 11.5px; font-weight: 600; font-family: var(--mono);
   }
 
   .act-day-panel {
-    margin-top: 10px; background: var(--card); border: 1px solid #355280;
-    border-radius: 8px; padding: 10px 12px;
+    margin-top: 10px; background: var(--card); border: 1px solid #33435e;
+    border-radius: 6px; padding: 10px 12px;
   }
   .act-day-head {
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -252,51 +463,100 @@
     max-height: 220px; overflow-y: auto;
   }
   .act-day-item {
-    background: #121a27; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input); border: 1px solid var(--border); border-radius: 5px;
     padding: 7px 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    cursor: pointer; transition: border-color .15s, background .15s;
+    cursor: pointer; transition: border-color .14s, background .14s;
   }
-  .act-day-item:hover { border-color: #5d94e8; background: #172336; }
+  .act-day-item:hover { border-color: #4f8ff7; background: #151c29; }
 
   .chart-wrap { position: relative; width: 100%; }
   canvas.chart {
-    width: 100%; display: block; background: #101621; border: 1px solid var(--border);
-    border-radius: 8px; cursor: crosshair;
+    width: 100%; display: block; background: var(--input); border: 1px solid var(--border);
+    border-radius: 6px; cursor: crosshair;
   }
-  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 13px; align-items: center; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12.5px; align-items: center; }
   .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-  .legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-  .act-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
-  .act-sq { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .act-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); align-items: center; }
+  .act-sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+  /* ===== ENGRAVED FOOTER BAR ===== */
+  footer.engraved-bar {
+    margin-top: auto;
+    background: linear-gradient(180deg, #0d1016 0%, #080a0e 100%);
+    border-top: 1px solid var(--border);
+    padding: 4px 18px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .bar-meta {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: #535e73;
+    text-transform: uppercase;
+  }
+  .engraved-plaque {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 11px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #161a22 0%, #0d1015 100%);
+    border: 1px solid #262d3b;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.6);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7d889c;
+    text-shadow: 0 -1px 0 rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.05);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .engraved-plaque:hover { border-color: #4e4128; color: #b5bfd1; }
+  .engraved-plaque .sig-name {
+    color: #d4a145;
+    font-weight: 700;
+    text-shadow: 0 -1px 0 rgba(0,0,0,0.95), 0 0 8px rgba(212,161,69,0.18);
+  }
+  .engraved-plaque .sig-gem { color: #d4a145; font-size: 9px; }
+  @media (max-width: 640px) { .bar-meta { display: none; } footer.engraved-bar { justify-content: center; } }
 
   #graphHoverTip {
-    position: fixed; z-index: 80; background: rgba(16, 22, 34, 0.96); border: 1px solid #4a84c7;
-    border-radius: 8px; padding: 8px 11px; font-size: 12px; pointer-events: none; display: none;
-    max-width: 340px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    position: fixed; z-index: 80; background: rgba(12, 15, 22, 0.97); border: 1px solid #3f5882;
+    border-radius: 6px; padding: 8px 11px; font-size: 12px; pointer-events: none; display: none;
+    max-width: 340px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
   }
-  .tip-icon { display: inline-block; color: #82b4ff; font-size: 11px; margin-left: 3px; cursor: help; }
+  .tip-icon { display: inline-block; color: #79b0ff; font-size: 11px; margin-left: 3px; cursor: help; font-family: var(--mono); }
   #floatingTip {
-    position: fixed; z-index: 100; background: #141a24; color: #f0f4fa;
-    border: 1px solid #4a84c7; border-radius: 7px; padding: 8px 10px;
+    position: fixed; z-index: 100; background: #121620; color: #eef3fb;
+    border: 1px solid #3f5882; border-radius: 6px; padding: 8px 10px;
     font-size: 12px; max-width: 310px; pointer-events: none; display: none;
-    white-space: pre-line; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    white-space: pre-line; box-shadow: 0 8px 24px rgba(0,0,0,0.55);
   }
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
     display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px;
   }
   .modal {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border-hi); border-radius: 8px;
     max-width: 540px; width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.65);
   }
   #toast {
-    position: fixed; bottom: 18px; right: 18px; background: #1f538d; color: #fff;
-    padding: 9px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
-    display: none; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    position: fixed; bottom: 40px; right: 18px; background: #1d283b; color: #eef3fb;
+    border: 1px solid #415c87; padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 12.5px;
+    display: none; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
   }
   iframe.map-preview-frame {
-    width: 100%; height: 460px; border: 1px solid var(--border); border-radius: 8px;
-    background: #0d121a; margin-top: 10px; display: block;
+    width: 100%; height: 460px; border: 1px solid var(--border); border-radius: 6px;
+    background: #0a0c10; margin-top: 10px; display: block;
     overscroll-behavior: contain;
   }
   .hidden { display: none !important; }
@@ -305,18 +565,21 @@
 <body>
 
 <header>
-  <div class="brand"><span>🗺 DDNet Route &amp; Difficulty Planner</span></div>
+  <div class="brand">
+    <span class="brand-mark">◈</span>
+    <span>DDNet <span class="brand-sub">// Route &amp; Skill Planner</span></span>
+  </div>
   <div class="nav-tabs">
     <button class="tab-btn active" id="tabBtnRoute" data-i18n="nav_route">Подборщик маршрута</button>
-    <button class="tab-btn" id="tabBtnMaps" data-i18n="nav_maps">🗺 Карты &amp; Чеки</button>
-    <button class="tab-btn" id="tabBtnGraph" data-i18n="nav_graph">📈 График &amp; Активность</button>
+    <button class="tab-btn" id="tabBtnMaps" data-i18n="nav_maps">Карты &amp; Чеки</button>
+    <button class="tab-btn" id="tabBtnGraph" data-i18n="nav_graph">График &amp; Активность</button>
   </div>
   <div class="header-right">
-    <span class="pill-badge" id="dbBadge">Загрузка базы...</span>
-    <button class="btn-sm" id="manualJsonHeaderBtn" data-i18n="btn_manual">📋 Вставить JSON</button>
+    <span class="pill-badge" id="dbBadge">...</span>
+    <button class="btn-sm" id="manualJsonHeaderBtn" data-i18n="btn_manual">JSON профиль</button>
     <button class="btn-sm" id="langBtn">RU / EN</button>
     <button class="btn-sm" id="settingsBtn">⚙</button>
-    <a class="btn-sm" href="https://github.com/5opka-boss/map_rating_ddnet" target="_blank">GitHub</a>
+    <a class="btn-sm" href="https://github.com/5opka-boss/map_rating_ddnet" target="_blank">GitHub ↗</a>
   </div>
 </header>
 
@@ -366,15 +629,15 @@
         <div class="range-grid">
           <div class="range-item">
             <span data-i18n="range_time" data-tip-key="range_time_tip">Время (мин) (?):</span>
-            <input type="text" id="minTimeIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxTimeIn" placeholder="до">
+            <input type="text" id="minTimeIn" class="mono" placeholder="от"><span class="dash">—</span><input type="text" id="maxTimeIn" class="mono" placeholder="до">
           </div>
           <div class="range-item">
             <span data-i18n="range_skill" data-tip-key="range_skill_tip">Скилл медиана (?):</span>
-            <input type="text" id="minSkillIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxSkillIn" placeholder="до">
+            <input type="text" id="minSkillIn" class="mono" placeholder="от"><span class="dash">—</span><input type="text" id="maxSkillIn" class="mono" placeholder="до">
           </div>
           <div class="range-item">
             <span data-i18n="range_pts" data-tip-key="range_pts_tip">Очки карты (?):</span>
-            <input type="text" id="minPtsIn" placeholder="от"><span class="dash">—</span><input type="text" id="maxPtsIn" placeholder="до">
+            <input type="text" id="minPtsIn" class="mono" placeholder="от"><span class="dash">—</span><input type="text" id="maxPtsIn" class="mono" placeholder="до">
           </div>
         </div>
 
@@ -396,7 +659,7 @@
           <div class="cats-grid" id="catsGrid"></div>
         </div>
         <div id="mechsPanel" class="hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11.5px; color:var(--muted);">
             <span data-i18n="mech_hint">• не важно | + нужна | − без неё</span>
             <button class="btn-sm" id="mechResetBtn" data-i18n="btn_clear">Сброс</button>
           </div>
@@ -406,10 +669,10 @@
     </div>
 
     <div class="sidebar-actions">
-      <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">🔍 Подобрать маршрут (с профилями)</button>
+      <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">▸ Подобрать маршрут</button>
       <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-        <button class="btn-secondary" id="catalogOnlyBtn" data-i18n="btn_catalog">📋 Каталог без профилей</button>
-        <button class="btn-secondary" id="exportBtn" data-i18n="btn_export">💾 .txt</button>
+        <button class="btn-secondary" id="catalogOnlyBtn" data-i18n="btn_catalog">Каталог карт</button>
+        <button class="btn-secondary mono" id="exportBtn" data-i18n="btn_export">.TXT</button>
       </div>
     </div>
   </aside>
@@ -417,11 +680,11 @@
   <main class="main-col">
     <div class="summary-card">
       <div>
-        <div id="summaryPlayers" style="font-weight:700; margin-bottom:3px;" data-i18n="summary_empty">
-          Добавь игроков слева или нажми «Каталог без профилей».
+        <div id="summaryPlayers" style="font-weight:700; margin-bottom:2px;" data-i18n="summary_empty">
+          Добавь игроков слева или нажми «Каталог карт».
         </div>
-        <div id="summaryRoute" style="font-size:12.5px; color:var(--muted);" data-i18n="summary_hint">
-          Клик по карте копирует её • Клик по 🗺 открывает карточку, превью и чеки.
+        <div id="summaryRoute" style="font-size:12px; color:var(--muted);" data-i18n="summary_hint">
+          Клик по карте копирует её • Клик по карточке справа открывает превью и чеки.
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -446,63 +709,60 @@
 <div id="viewMaps" class="wide-container hidden">
   <div class="box">
     <div class="box-title">
-      <span data-i18n="mp_title">🗺 Подробная инфа по карте, превью, маппер и чекпоинты</span>
+      <span data-i18n="mp_title">Инспекция карты, превью, маппер и чекпоинты</span>
       <span class="pill-badge" id="cpDbCount">—</span>
     </div>
     <input type="text" id="mapSearchIn" placeholder="Введи название карты или маппера...">
     <div class="suggestions" id="mapSuggestions"></div>
-    <div id="mapEmptyHints" style="margin-top:10px; font-size:12.5px; color:var(--muted);"></div>
+    <div id="mapEmptyHints" style="margin-top:10px; font-size:12px; color:var(--muted);"></div>
   </div>
 
-  <div id="mapDetailContent" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+  <div id="mapDetailContent" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
     <div class="box">
-      <div class="box-title">
+      <div class="box-title" style="margin-bottom:4px;">
         <div>
-          <span id="mdTitle" style="font-size:18px;">—</span>
-          <span id="mdMapperWrap" style="margin-left:8px; font-size:13px; color:var(--muted);"></span>
+          <span id="mdTitle" class="normal-title">—</span>
+          <span id="mdMapperWrap" style="margin-left:8px; font-size:12.5px; color:var(--muted); text-transform:none; letter-spacing:0; font-weight:500;"></span>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-sm" id="mdToggleIframeBtn">👁 Скрыть превью</button>
-          <a class="btn-sm" id="mdPreviewLink" href="#" target="_blank" data-i18n="md_open_preview">↗ Открыть отдельно</a>
-          <a class="btn-sm" id="mdPageLink" href="#" target="_blank" data-i18n="md_open_page">📄 Страница карты</a>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; text-transform:none; letter-spacing:0;">
+          <button class="btn-sm" id="mdToggleIframeBtn">Скрыть превью</button>
+          <a class="btn-sm" id="mdPreviewLink" href="#" target="_blank" data-i18n="md_open_preview">Превью ↗</a>
+          <a class="btn-sm" id="mdPageLink" href="#" target="_blank" data-i18n="md_open_page">Страница карты ↗</a>
         </div>
       </div>
 
       <div class="eta-cards" id="mdStatsGrid"></div>
-
       <div id="mdTeamBreakdown" style="margin-top:12px;"></div>
-
       <div id="mdMechanicsWrap" style="margin-top:10px;"></div>
-
       <div id="mdExtraGrid" class="dna-grid" style="margin-top:12px;"></div>
 
       <div id="mdIframeBox">
         <iframe id="mdIframe" class="map-preview-frame" loading="lazy"></iframe>
         <div style="font-size:11.5px; color:var(--muted); margin-top:4px;" data-i18n="md_iframe_note">
-          Колёсико над превью зумит карту (скролл страницы блокируется, пока курсор внутри рамки).
+          Колёсико над превью зумит карту (скролл страницы блокируется, пока курсор внутри рамки). Уведи курсор за рамку, чтобы листать дальше.
         </div>
       </div>
     </div>
 
     <div id="cpSectionBox" class="box hidden">
       <div class="box-title">
-        <span data-i18n="cp_title_sub">⏱ Калькулятор чекпоинтов</span>
+        <span data-i18n="cp_title_sub">Калькулятор чекпоинтов (ETA)</span>
         <span class="pill-badge" id="cpSelectedMeta">—</span>
       </div>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; align-items:end;">
         <div>
-          <label style="font-size:12px; color:var(--muted);" data-i18n="cp_lbl_num">Текущий чекпоинт №:</label>
-          <input type="number" id="cpNumInput" min="1" max="25" value="1">
+          <label style="font-size:11.5px; color:var(--muted);" data-i18n="cp_lbl_num">Текущий чекпоинт №:</label>
+          <input type="number" id="cpNumInput" class="mono" min="1" max="25" value="1">
         </div>
         <div>
-          <label style="font-size:12px; color:var(--muted);" data-i18n="cp_lbl_timer">Текущее время на таймере (мин):</label>
-          <input type="number" id="cpTimerInput" min="0.1" step="0.5" placeholder="30">
+          <label style="font-size:11.5px; color:var(--muted);" data-i18n="cp_lbl_timer">Текущее время на таймере (мин):</label>
+          <input type="number" id="cpTimerInput" class="mono" min="0.1" step="0.5" placeholder="30">
         </div>
       </div>
       <div class="cp-pills" id="cpButtonsRow"></div>
       <div id="cpCalcResult"></div>
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
-      <div style="font-weight:700; margin-bottom:8px;" data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам (где основной пот)</div>
+      <div style="font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:8px;" data-i18n="cp_breakdown_hdr">Разрез карты по чекпоинтам</div>
       <div id="cpBreakdown"></div>
     </div>
   </div>
@@ -512,24 +772,24 @@
 <div id="viewGraph" class="wide-container hidden">
   <div class="box">
     <div class="box-title">
-      <span data-i18n="g_title">📈 График прогресса поинтов и активности (до 5 игроков)</span>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <span data-i18n="g_title">Телеметрия прогресса и активности (до 5 игроков)</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; text-transform:none; letter-spacing:0;">
         <button class="btn-sm" id="graphFromPlannerBtn" data-i18n="g_from_planner">Взять из подборщика</button>
         <button class="btn-sm" id="graphAddPlayerBtn" data-i18n="g_add_player">+ Игрок</button>
       </div>
     </div>
     <div id="graphPlayersList" style="max-width:480px;"></div>
-    <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <button class="btn-primary" id="graphLoadBtn" data-i18n="g_build">Построить график</button>
-      <span style="font-size:12px; color:var(--muted);" data-i18n="g_zoom_hint">
-        💡 Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.
+    <div style="margin-top:8px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button class="btn-primary" id="graphLoadBtn" data-i18n="g_build">▸ Построить график</button>
+      <span style="font-size:11.5px; color:var(--muted);" data-i18n="g_zoom_hint">
+        Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.
       </span>
     </div>
   </div>
 
   <div id="graphControlsBox" class="box hidden" style="padding:12px;">
     <div class="graph-toolbar">
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <div class="pill-group" id="graphMetricPills">
           <button class="mode-pill active" data-metric="pts" data-i18n="gm_pts">Рост поинтов</button>
           <button class="mode-pill" data-metric="peak" data-i18n="gm_peak">Пик скилла (Top-5)</button>
@@ -561,10 +821,10 @@
     <div class="legend-row" id="graphLegend"></div>
   </div>
 
-  <!-- Zoomable Activity Chart (Months bars -> 7-row Grid across full width) -->
+  <!-- Zoomable Activity Chart -->
   <div class="box hidden" id="activityBox">
     <div class="box-title">
-      <span id="activityTitle">🗓 Активность игры</span>
+      <span id="activityTitle">Активность игры</span>
       <div class="pill-group" id="actRangePills">
         <button class="tf-pill" data-atf="1m" data-i18n="atf_1m">30д</button>
         <button class="tf-pill" data-atf="3m" data-i18n="atf_3m">3М</button>
@@ -574,15 +834,15 @@
     </div>
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
       <div class="act-legend" id="actLegend">
-        <span><span class="act-sq" style="background:#263142"></span><span data-i18n="al_0">0ч (не играл)</span></span>
-        <span><span class="act-sq" style="background:#e0b43a"></span><span data-i18n="al_low">&lt;1ч (мало)</span></span>
-        <span><span class="act-sq" style="background:#34c77b"></span><span data-i18n="al_norm">1–4ч (норм)</span></span>
-        <span><span class="act-sq" style="background:#e05d5d"></span><span data-i18n="al_high">4ч+ (много)</span></span>
-        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffd166;margin-right:4px;vertical-align:middle;"></span><span data-i18n="al_fin">есть новые финиши</span></span>
+        <span><span class="act-sq" style="background:#1c222d"></span><span data-i18n="al_0">0ч (не играл)</span></span>
+        <span><span class="act-sq" style="background:#e5a93b"></span><span data-i18n="al_low">&lt;1ч (мало)</span></span>
+        <span><span class="act-sq" style="background:#2ec486"></span><span data-i18n="al_norm">1–4ч (норм)</span></span>
+        <span><span class="act-sq" style="background:#e05555"></span><span data-i18n="al_high">4ч+ (много)</span></span>
+        <span><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#e5a93b;margin-right:4px;vertical-align:middle;"></span><span data-i18n="al_fin">есть новые финиши</span></span>
       </div>
       <span style="font-size:11.5px; color:var(--muted);" data-i18n="act_hint">Колёсико / клик по месяцу — зум • клик по дню — список карт</span>
     </div>
-    <div id="actStatsLine" style="font-size:12px; color:#b7cae6; margin-bottom:8px;"></div>
+    <div id="actStatsLine" style="font-size:12px; color:#b7c3d6; margin-bottom:8px;"></div>
     <div id="actPlayerPills" class="pill-group hidden" style="margin-bottom:8px;"></div>
     <canvas id="activityCanvas" class="chart" height="220"></canvas>
     <div id="actDayPanel" class="act-day-panel hidden"></div>
@@ -591,12 +851,22 @@
   <!-- Player DNA & Comparison -->
   <div class="box hidden" id="dnaBox">
     <div class="box-title">
-      <span data-i18n="dna_title">🧬 ДНК игроков (категории, мапперы и сравнение)</span>
+      <span data-i18n="dna_title">ДНК игроков (категории, мапперы и сравнение)</span>
     </div>
     <div id="dnaPlayersWrap" class="dna-grid"></div>
     <div id="dnaCompareWrap" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;"></div>
   </div>
 </div>
+
+<!-- ===================== ENGRAVED FOOTER BAR ===================== -->
+<footer class="engraved-bar">
+  <span class="bar-meta">DDNET TELEMETRY ENGINE • ROUTE &amp; CHECKPOINT ANALYZER</span>
+  <div class="engraved-plaque" id="engravedPlaque" title="Inspect Realist1337 in Graph">
+    <span class="sig-gem">◆</span>
+    <span>SPONSORED AND PRODUCED BY <span class="sig-name">REALIST1337</span></span>
+    <span class="sig-gem">◆</span>
+  </div>
+</footer>
 
 <!-- ===================== SETTINGS MODAL ===================== -->
 <div class="modal-bg" id="settingsModal">
@@ -606,17 +876,17 @@
       <button class="btn-sm" id="closeSettingsBtn">✕</button>
     </div>
     <div>
-      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_worker_lbl">
+      <label style="font-size:11.5px; color:var(--muted);" data-i18n="cfg_worker_lbl">
         URL прокси-воркера (опционально, для обхода CORS):
       </label>
       <input type="text" id="workerUrlIn" placeholder="https://...">
     </div>
     <div>
-      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_rating_lbl">URL базы maps_rating.json:</label>
+      <label style="font-size:11.5px; color:var(--muted);" data-i18n="cfg_rating_lbl">URL базы maps_rating.json:</label>
       <input type="text" id="ratingUrlIn">
     </div>
     <div>
-      <label style="font-size:12px; color:var(--muted);" data-i18n="cfg_cp_lbl">URL базы maps_checkpoints.json:</label>
+      <label style="font-size:11.5px; color:var(--muted);" data-i18n="cfg_cp_lbl">URL базы maps_checkpoints.json:</label>
       <input type="text" id="cpUrlIn">
     </div>
     <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
@@ -630,17 +900,17 @@
 <div class="modal-bg" id="manualModal">
   <div class="modal">
     <div class="box-title">
-      <span data-i18n="man_title">📋 Загрузить профиль вручную (без прокси)</span>
+      <span data-i18n="man_title">Загрузить профиль вручную (без прокси)</span>
       <button class="btn-sm" id="manualCloseBtn">✕</button>
     </div>
-    <p style="margin:0; font-size:12.5px; color:var(--muted);" data-i18n="man_desc">
+    <p style="margin:0; font-size:12px; color:var(--muted);" data-i18n="man_desc">
       Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 10 мин.
     </p>
     <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
       <input type="text" id="manualNickIn" placeholder="Ник в DDNet">
-      <button class="btn-secondary" id="manualOpenBtn" data-i18n="man_open">🔗 Открыть JSON</button>
+      <button class="btn-secondary" id="manualOpenBtn" data-i18n="man_open">Открыть JSON ↗</button>
     </div>
-    <textarea id="manualJsonIn" rows="6" placeholder='{"player": "...", "points": ...}'></textarea>
+    <textarea id="manualJsonIn" rows="6" class="mono" placeholder='{"player": "...", "points": ...}'></textarea>
     <button class="btn-primary" id="manualApplyBtn" data-i18n="man_apply">Сохранить профиль в кэш</button>
   </div>
 </div>
@@ -654,7 +924,7 @@ const DEFAULT_WORKER_URL = "https://holy-lake-0f30.boonietoozers.workers.dev/";
 const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
 const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
 const PLAYER_TTL_MS = 10 * 60 * 1000;
-const GRAPH_COLORS = ["#4ea8ff", "#34d399", "#fbbf24", "#f472b6", "#a78bfa"];
+const GRAPH_COLORS = ["#4ea8ff", "#2ec486", "#e5a93b", "#f472b6", "#a78bfa"];
 
 const ALL_CATEGORIES = [
   "Novice", "Moderate", "Brutal", "Insane", "Dummy",
@@ -717,8 +987,8 @@ const COLUMNS = [
 
 const I18N = {
   ru: {
-    nav_route: "Подборщик маршрута", nav_maps: "🗺 Карты & Чеки", nav_graph: "📈 График & Активность",
-    btn_manual: "📋 Вставить JSON",
+    nav_route: "Подборщик маршрута", nav_maps: "Карты & Чеки", nav_graph: "График & Активность",
+    btn_manual: "JSON профиль",
     players_hdr: "Игроки и цели (?)", inc_no_tgt: "Учитывать пройденное у друзей без цели",
     sort_hdr: "Сортировка и веса (?)",
     range_time: "Время (мин) (?):", range_skill: "Скилл медиана (?):", range_pts: "Очки карты (?):",
@@ -726,33 +996,33 @@ const I18N = {
     tab_cats: "Категории", tab_mechs: "Механики",
     btn_all: "Все", btn_chill: "Без тяжёлых", btn_clear: "Сброс",
     mech_hint: "• не важно | + нужна | − без неё",
-    btn_find: "🔍 Подобрать маршрут (с профилями)", btn_catalog: "📋 Каталог без профилей", btn_export: "💾 .txt",
-    summary_empty: "Добавь игроков слева или нажми «Каталог без профилей».",
-    summary_hint: "Клик по карте копирует её • Клик по 🗺 открывает карточку, превью и чеки.",
+    btn_find: "▸ Подобрать маршрут", btn_catalog: "Каталог карт", btn_export: ".TXT",
+    summary_empty: "Добавь игроков слева или нажми «Каталог карт».",
+    summary_hint: "Клик по карте копирует её • Кнопка справа открывает карточку, превью и чеки.",
     show_all: "Показать сверх цели",
-    mp_title: "🗺 Подробная инфа по карте, превью, маппер и чекпоинты",
-    md_open_preview: "↗ Открыть отдельно", md_hide_preview: "👁 Скрыть превью", md_show_preview: "🖼 Показать превью", md_open_page: "📄 Страница карты",
+    mp_title: "Инспекция карты, превью, маппер и чекпоинты",
+    md_open_preview: "Превью ↗", md_hide_preview: "Скрыть превью", md_show_preview: "Показать превью", md_open_page: "Страница карты ↗",
     md_iframe_note: "Колёсико над превью зумит карту (скролл страницы блокируется, пока курсор внутри рамки). Уведи курсор за рамку, чтобы листать дальше.",
-    cp_title_sub: "⏱ Калькулятор чекпоинтов",
+    cp_title_sub: "Калькулятор чекпоинтов (ETA)",
     cp_lbl_num: "Текущий чекпоинт №:", cp_lbl_timer: "Текущее время на таймере (мин):",
-    cp_breakdown_hdr: "Разрез карты по чекпоинтам (где основной пот)",
-    g_title: "📈 График прогресса поинтов и активности (до 5 игроков)",
-    g_from_planner: "Взять из подборщика", g_add_player: "+ Игрок", g_build: "Построить график",
-    g_zoom_hint: "💡 Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.",
+    cp_breakdown_hdr: "Разрез карты по чекпоинтам",
+    g_title: "Телеметрия прогресса и активности (до 5 игроков)",
+    g_from_planner: "Взять из подборщика", g_add_player: "+ Игрок", g_build: "▸ Построить график",
+    g_zoom_hint: "Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.",
     gm_pts: "Рост поинтов", gm_peak: "Пик скилла (Top-5)", gm_skill: "Сложность карт", gm_maps: "Кол-во карт",
     ga_dates: "По датам", ga_day0: "С 1-го дня игры",
     tf_1d: "1Д", tf_1w: "1Н", tf_1m: "1М", tf_1y: "1Г", tf_3y: "3Г", tf_all: "Всё",
     atf_1m: "30д", atf_3m: "3М", atf_1y: "1Г",
     al_0: "0ч (не играл)", al_low: "<1ч (мало)", al_norm: "1–4ч (норм)", al_high: "4ч+ (много)", al_fin: "есть новые финиши",
     act_hint: "Колёсико / клик по месяцу — зум • клик по дню — список карт",
-    dna_title: "🧬 ДНК игроков (категории, мапперы и сравнение)",
+    dna_title: "ДНК игроков (категории, мапперы и сравнение)",
     cfg_title: "Настройки источника данных",
     cfg_worker_lbl: "URL прокси-воркера (опционально, для обхода CORS):",
     cfg_rating_lbl: "URL базы maps_rating.json:", cfg_cp_lbl: "URL базы maps_checkpoints.json:",
     cfg_refresh: "Обновить кэш JSON", cfg_save: "Сохранить",
-    man_title: "📋 Загрузить профиль вручную (без прокси)",
+    man_title: "Загрузить профиль вручную (без прокси)",
     man_desc: "Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 10 мин.",
-    man_open: "🔗 Открыть JSON", man_apply: "Сохранить профиль в кэш",
+    man_open: "Открыть JSON ↗", man_apply: "Сохранить профиль в кэш",
     add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты / маппера...", mp_ph: "Введи название карты или маппера...",
     bias_easy: "Упор на лёгкость: +{v} (?)", bias_hard: "Упор на сложность: {v} (?)", bias_zero: "Скилл не важен: 0.0 (?)",
     speed_lbl: "Важность скорости: {v} (?)", alpha_lbl: "Ориентир скилла: {v}% (?)",
@@ -778,8 +1048,8 @@ const I18N = {
     }
   },
   en: {
-    nav_route: "Route Planner", nav_maps: "🗺 Maps & CPs", nav_graph: "📈 Graph & Activity",
-    btn_manual: "📋 Paste JSON",
+    nav_route: "Route Planner", nav_maps: "Maps & CPs", nav_graph: "Graph & Activity",
+    btn_manual: "Paste JSON",
     players_hdr: "Players & Targets (?)", inc_no_tgt: "Exclude maps beaten by friends without target",
     sort_hdr: "Sorting & Weights (?)",
     range_time: "Time (min) (?):", range_skill: "Median skill (?):", range_pts: "Map points (?):",
@@ -787,33 +1057,33 @@ const I18N = {
     tab_cats: "Categories", tab_mechs: "Mechanics",
     btn_all: "All", btn_chill: "No Brutal+", btn_clear: "Clear",
     mech_hint: "• any | + require | − exclude",
-    btn_find: "🔍 Find Route (with profiles)", btn_catalog: "📋 Browse Catalog (no profiles)", btn_export: "💾 .txt",
+    btn_find: "▸ Find Route", btn_catalog: "Browse Catalog", btn_export: ".TXT",
     summary_empty: "Add players on the left or click «Browse Catalog».",
-    summary_hint: "Click map name to copy • Click 🗺 to view card, preview & checkpoints.",
+    summary_hint: "Click map name to copy • Button on the right opens card, preview & checkpoints.",
     show_all: "Show beyond target",
-    mp_title: "🗺 Map Details, Preview, Mapper & Checkpoints",
-    md_open_preview: "↗ Open Separate", md_hide_preview: "👁 Hide Preview", md_show_preview: "🖼 Show Preview", md_open_page: "📄 Map Page",
+    mp_title: "Map Details, Preview, Mapper & Checkpoints",
+    md_open_preview: "Preview ↗", md_hide_preview: "Hide Preview", md_show_preview: "Show Preview", md_open_page: "Map Page ↗",
     md_iframe_note: "Mouse wheel over the preview zooms the map (page scroll locks while cursor is inside the preview frame).",
-    cp_title_sub: "⏱ Checkpoint ETA Calculator",
+    cp_title_sub: "Checkpoint ETA Calculator",
     cp_lbl_num: "Current checkpoint #:", cp_lbl_timer: "Current timer (minutes):",
     cp_breakdown_hdr: "Map breakdown by checkpoints",
-    g_title: "📈 Points & Activity Chart (up to 5 players)",
-    g_from_planner: "From Planner", g_add_player: "+ Player", g_build: "Build Chart",
-    g_zoom_hint: "💡 Wheel: zoom, drag: pan, double-click: reset.",
+    g_title: "Progress & Activity Telemetry (up to 5 players)",
+    g_from_planner: "From Planner", g_add_player: "+ Player", g_build: "▸ Build Chart",
+    g_zoom_hint: "Wheel: zoom, drag: pan, double-click: reset.",
     gm_pts: "Points growth", gm_peak: "Peak skill (Top-5)", gm_skill: "Map difficulty", gm_maps: "Maps beaten",
     ga_dates: "By date", ga_day0: "From Day 0",
     tf_1d: "1D", tf_1w: "1W", tf_1m: "1M", tf_1y: "1Y", tf_3y: "3Y", tf_all: "All",
     atf_1m: "30d", atf_3m: "3M", atf_1y: "1Y",
     al_0: "0h (none)", al_low: "<1h (low)", al_norm: "1–4h (normal)", al_high: "4h+ (heavy)", al_fin: "new finishes",
     act_hint: "Wheel / click month to zoom • click a day for map list",
-    dna_title: "🧬 Player DNA (categories, mappers & comparison)",
+    dna_title: "Player DNA (categories, mappers & comparison)",
     cfg_title: "Data Source Settings",
     cfg_worker_lbl: "Proxy Worker URL (optional, to bypass CORS):",
     cfg_rating_lbl: "maps_rating.json URL:", cfg_cp_lbl: "maps_checkpoints.json URL:",
     cfg_refresh: "Refresh JSON cache", cfg_save: "Save",
-    man_title: "📋 Load Profile Manually (no proxy needed)",
+    man_title: "Load Profile Manually (no proxy needed)",
     man_desc: "Enter a nickname, click «Open JSON», copy all text (Ctrl+A → Ctrl+C) and paste it below. Cached for 10 min.",
-    man_open: "🔗 Open JSON", man_apply: "Save profile to cache",
+    man_open: "Open JSON ↗", man_apply: "Save profile to cache",
     add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map / mapper...", mp_ph: "Type map or mapper name...",
     bias_easy: "Prefer easier: +{v} (?)", bias_hard: "Prefer harder: {v} (?)", bias_zero: "Skill neutral: 0.0 (?)",
     speed_lbl: "Speed importance: {v} (?)", alpha_lbl: "Skill reference: {v}% (?)",
@@ -918,6 +1188,18 @@ function fmtStars(st) {
   const n = Number(st) || 0;
   return (n >= 0 && n <= 5) ? ("★".repeat(n) + "☆".repeat(5 - n)) : `${n}★`;
 }
+function catBadgeClass(cat) {
+  if (!cat) return "cat-other";
+  if (cat === "Novice") return "cat-novice";
+  if (cat === "Moderate") return "cat-moderate";
+  if (cat === "Brutal") return "cat-brutal";
+  if (cat === "Insane") return "cat-insane";
+  if (cat === "Dummy") return "cat-dummy";
+  if (cat === "Oldschool") return "cat-old";
+  if (cat === "Solo") return "cat-solo";
+  if (cat.startsWith("DDmaX")) return "cat-ddmax";
+  return "cat-other";
+}
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -947,6 +1229,14 @@ function init() {
   $("tabBtnGraph").onclick = () => switchMainTab("graph");
   $("subCatsBtn").onclick = () => switchSubTab("cats");
   $("subMechsBtn").onclick = () => switchSubTab("mechs");
+
+  $("engravedPlaque").onclick = () => {
+    switchMainTab("graph");
+    state.graphNicks = ["Realist1337"];
+    saveState();
+    renderGraphPlayers();
+    buildProgressGraph();
+  };
 
   $("langBtn").onclick = () => {
     state.lang = state.lang === "ru" ? "en" : "ru";
@@ -1079,7 +1369,6 @@ function init() {
     syncPreviewFrame();
   };
 
-  // Блокируем скролл внешней страницы, пока курсор внутри окна превью карты
   const iframeEl = $("mdIframe");
   iframeEl.addEventListener("mouseenter", lockPageScroll);
   iframeEl.addEventListener("mouseleave", unlockPageScroll);
@@ -1245,7 +1534,7 @@ function renderPlayers() {
     const nIn = document.createElement("input"); nIn.type = "text"; nIn.value = p.nick; nIn.placeholder = nPh;
     nIn.oninput = () => { state.players[idx].nick = nIn.value; saveState(); };
 
-    const tIn = document.createElement("input"); tIn.type = "text"; tIn.value = p.target; tIn.placeholder = tPh;
+    const tIn = document.createElement("input"); tIn.type = "text"; tIn.className = "mono"; tIn.value = p.target; tIn.placeholder = tPh;
     tIn.oninput = () => { state.players[idx].target = tIn.value; saveState(); };
 
     const delBtn = document.createElement("button"); delBtn.className = "btn-del"; delBtn.textContent = "✕";
@@ -1338,20 +1627,18 @@ function setupTooltips() {
 // DATA & SMART FETCH
 // ============================================================================
 function updateDbBadge() {
-  if (!allMaps.length) $("dbBadge").textContent = state.lang === "en" ? "Loading DB..." : "Загрузка базы...";
-  else $("dbBadge").textContent = state.lang === "en" ? `${allMaps.length} maps` : `${allMaps.length} карт`;
+  if (!allMaps.length) $("dbBadge").textContent = state.lang === "en" ? "LOADING..." : "ЗАГРУЗКА...";
+  else $("dbBadge").textContent = state.lang === "en" ? `${allMaps.length} MAPS` : `${allMaps.length} КАРТ`;
 }
 
 function buildRatingIndexes() {
   mapRatingByName = {};
   for (const m of allMaps) mapRatingByName[m.map] = m;
 
-  // Место по популярности (уникальным игрокам)
   popRankByName = {};
   const byPop = [...allMaps].sort((a, b) => (b.unique_finishers || 0) - (a.unique_finishers || 0));
   byPop.forEach((m, i) => { popRankByName[m.map] = i + 1; });
 
-  // Медиана скилла внутри каждой категории
   catMedSkillByName = {};
   const byCat = {};
   for (const m of allMaps) {
@@ -1377,7 +1664,7 @@ async function loadRatingData(bust = false) {
     if (selectedMapName) renderMapDetail();
     if (graphPlayersData.length) renderDnaAndCompare();
   } catch (e) {
-    $("dbBadge").textContent = "DB error";
+    $("dbBadge").textContent = "DB ERR";
     toast(`maps_rating.json error: ${e.message}`);
   }
 }
@@ -1390,7 +1677,7 @@ async function ensureCheckpointsLoaded() {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     checkpointsData = await resp.json();
     const cnt = Object.keys(checkpointsData).length;
-    $("cpDbCount").textContent = state.lang === "en" ? `${cnt} maps with CPs` : `${cnt} карт с чеками`;
+    $("cpDbCount").textContent = state.lang === "en" ? `${cnt} CPs` : `${cnt} с чеками`;
     return true;
   } catch {
     $("cpDbCount").textContent = state.lang === "en" ? "No CP file" : "Нет файла чеков";
@@ -1458,8 +1745,8 @@ async function fetchPlayerSmart(nick, needHistory = false) {
   } catch (err) {
     if (err.name === "TypeError") {
       throw new Error(state.lang === "en"
-        ? "CORS blocked direct ddnet.org request. Set proxy URL in ⚙ OR use «📋 Paste JSON»!"
-        : "Браузер заблокировал прямой запрос к ddnet.org (CORS). Укажи прокси в ⚙ или нажми «📋 Вставить JSON»!");
+        ? "CORS blocked direct ddnet.org request. Set proxy URL in ⚙ OR use «Paste JSON»!"
+        : "Браузер заблокировал прямой запрос к ddnet.org (CORS). Укажи прокси в ⚙ или нажми «JSON профиль»!");
     }
     throw err;
   }
@@ -1625,19 +1912,19 @@ function renderTable(rows) {
     const rep = m.replay_ratio ? `${m.replay_ratio}×` : "—";
     const mapperStr = m.mapper || "—";
     return `<tr class="${cls}">
-      <td>${idx + 1}</td>
+      <td class="mono" style="color:var(--muted)">${idx + 1}</td>
       <td class="map-cell" data-copy="${esc(m.map)}">${esc(m.map)} <a href="${ddUrl}" target="_blank" onclick="event.stopPropagation()">↗</a></td>
-      <td>${esc(m.category)}</td>
+      <td><span class="cat-pill ${catBadgeClass(m.category)}">${esc(m.category)}</span></td>
       <td class="stars">${fmtStars(m.stars)}</td>
-      <td><b>+${m.points}</b></td>
-      <td>${m.entry_skill_pts.toLocaleString()}</td>
-      <td>${m.median_skill_pts.toLocaleString()}</td>
-      <td>${fmtDur(m.median_time_sec)}</td>
-      <td>${m.duo_percent}%</td>
-      <td>${rep}</td>
-      <td class="mapper-cell" style="cursor:pointer;color:#b2ceff;" data-mapper="${esc(m.mapper || "")}">${esc(mapperStr)}</td>
-      <td style="max-width:210px; overflow:hidden; text-overflow:ellipsis;" title="${esc(mechs)}">${esc(mechs)}</td>
-      <td><button class="cp-mini-btn" data-cp-map="${esc(m.map)}">🗺</button></td>
+      <td class="mono" style="color:var(--ok)"><b>+${m.points}</b></td>
+      <td class="mono">${m.entry_skill_pts.toLocaleString()}</td>
+      <td class="mono">${m.median_skill_pts.toLocaleString()}</td>
+      <td class="mono">${fmtDur(m.median_time_sec)}</td>
+      <td class="mono">${m.duo_percent}%</td>
+      <td class="mono" style="color:var(--muted)">${rep}</td>
+      <td class="mapper-cell" style="cursor:pointer;color:#9fc2f5;" data-mapper="${esc(m.mapper || "")}">${esc(mapperStr)}</td>
+      <td style="max-width:210px; overflow:hidden; text-overflow:ellipsis; color:var(--muted);" title="${esc(mechs)}">${esc(mechs)}</td>
+      <td><button class="cp-mini-btn" data-cp-map="${esc(m.map)}">◈</button></td>
     </tr>`;
   }).join("");
 
@@ -1768,7 +2055,7 @@ function renderMapDetail() {
   if (!m) return;
   const en = state.lang === "en";
 
-  $("mdTitle").textContent = `${m.map} (${m.category} ${fmtStars(m.stars)} • +${m.points} pts)`;
+  $("mdTitle").innerHTML = `${esc(m.map)} <span class="cat-pill ${catBadgeClass(m.category)}" style="vertical-align:middle;margin-left:4px;">${esc(m.category)}</span> <span class="stars" style="margin-left:4px;">${fmtStars(m.stars)}</span> <span class="mono" style="color:var(--ok);font-size:14px;margin-left:4px;">+${m.points} pts</span>`;
   if (m.mapper) {
     const mUrl = `https://ddnet.org/mappers/${encodeURIComponent(m.mapper)}`;
     $("mdMapperWrap").innerHTML = `${en ? "by" : "автор:"} <a href="${mUrl}" target="_blank">${esc(m.mapper)}</a>`;
@@ -1792,34 +2079,33 @@ function renderMapDetail() {
     : esc(m.category);
 
   $("mdStatsGrid").innerHTML = `
-    <div class="eta-card"><h4>${en ? "Entry / Median Skill" : "Порог / Медиана скилла"}</h4><div class="val">${m.entry_skill_pts.toLocaleString()} / ${m.median_skill_pts.toLocaleString()}</div><div style="font-size:12px;color:var(--muted)">${en ? "Released:" : "Релиз:"} ${esc(m.released || "—")}</div></div>
-    <div class="eta-card"><h4>${en ? "First Finish Time (p25–p75)" : "Время 1-го финиша (p25–p75)"}</h4><div class="val">${fmtDur(m.median_time_sec)}</div><div style="font-size:12px;color:var(--muted)">${trange}</div></div>
-    <div class="eta-card"><h4>${en ? "Replayability" : "Реиграбельность"}</h4><div class="val" style="font-size:16.5px;">${repStr}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total / Unique runs" : "Всего / Уник. финишей"}</div></div>
-    <div class="eta-card"><h4>${en ? "Popularity" : "Популярность"}</h4><div class="val" style="font-size:16.5px; color:#7cb3ff">#${popRank.toLocaleString()} / ${totalMaps.toLocaleString()} <small style="font-size:12px;color:var(--muted)">(${en ? "Top" : "Топ"} ${popPct}%)</small></div><div style="font-size:12px;color:var(--muted)">${catMedStr}</div></div>
+    <div class="eta-card"><h4>${en ? "Entry / Median Skill" : "Порог / Медиана скилла"}</h4><div class="val">${m.entry_skill_pts.toLocaleString()} / ${m.median_skill_pts.toLocaleString()}</div><div style="font-size:11.5px;color:var(--muted)">${en ? "Released:" : "Релиз:"} ${esc(m.released || "—")}</div></div>
+    <div class="eta-card"><h4>${en ? "First Finish Time (p25–p75)" : "Время 1-го финиша (p25–p75)"}</h4><div class="val">${fmtDur(m.median_time_sec)}</div><div style="font-size:11.5px;color:var(--muted)">${trange}</div></div>
+    <div class="eta-card"><h4>${en ? "Replayability" : "Реиграбельность"}</h4><div class="val" style="font-size:16px;">${repStr}</div><div style="font-size:11.5px;color:var(--muted)">${en ? "Total / Unique runs" : "Всего / Уник. финишей"}</div></div>
+    <div class="eta-card"><h4>${en ? "Popularity" : "Популярность"}</h4><div class="val" style="font-size:16px; color:#79b0ff">#${popRank.toLocaleString()} / ${totalMaps.toLocaleString()} <small style="font-size:11.5px;color:var(--muted)">(${en ? "Top" : "Топ"} ${popPct}%)</small></div><div style="font-size:11.5px;color:var(--muted)">${catMedStr}</div></div>
   `;
 
   const ts = m.team_sizes || [m.duo_percent, 0, 0];
   const share = m.team_share !== undefined ? `${m.team_share}%` : "—";
   const sumT = ts[0] + ts[1] + ts[2];
   $("mdTeamBreakdown").innerHTML = sumT > 0 ? `
-    <div style="font-size:12.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+    <div style="font-size:12px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
       <span><b>${en ? "Team sizes (teamrace):" : "Размеры команд (teamrace):"}</b>
-        <span style="color:#4ea8ff">2${en ? "p" : "ч"}: ${ts[0]}%</span> •
-        <span style="color:#34d399">3${en ? "p" : "ч"}: ${ts[1]}%</span> •
-        <span style="color:#fbbf24">4+${en ? "p" : "ч"}: ${ts[2]}%</span>
+        <span class="mono" style="color:#4ea8ff">2${en ? "p" : "ч"}: ${ts[0]}%</span> •
+        <span class="mono" style="color:#2ec486">3${en ? "p" : "ч"}: ${ts[1]}%</span> •
+        <span class="mono" style="color:#e5a93b">4+${en ? "p" : "ч"}: ${ts[2]}%</span>
       </span>
-      <span style="color:var(--muted)">${en ? "Played in /team:" : "Доля игр в /team:"} <b>${share}</b></span>
+      <span style="color:var(--muted)">${en ? "Played in /team:" : "Доля игр в /team:"} <b class="mono">${share}</b></span>
     </div>
     <div class="team-bar">
       <div style="width:${ts[0]}%; background:#4ea8ff;"></div>
-      <div style="width:${ts[1]}%; background:#34d399;"></div>
-      <div style="width:${ts[2]}%; background:#fbbf24;"></div>
+      <div style="width:${ts[1]}%; background:#2ec486;"></div>
+      <div style="width:${ts[2]}%; background:#e5a93b;"></div>
     </div>
-  ` : `<div style="font-size:12.5px; color:var(--muted);">${
+  ` : `<div style="font-size:12px; color:var(--muted);">${
     en ? `No /team finishes recorded (Solo or /team 0).` : `Нет записей в /team (Solo-карта или проходят в /team 0).`
   }</div>`;
 
-  // Механики + статус у уже загруженных игроков
   const mechMap = Object.fromEntries(MECHANICS.map(([k, r, e]) => [k, en ? e : r]));
   const mechTags = (m.mechanics || []).map(t => `<span class="mech-tag">${esc(mechMap[t] || t)}</span>`).join(" ");
   const cachedProfiles = [];
@@ -1833,19 +2119,18 @@ function renderMapDetail() {
     const done = prof.done && prof.done.has(m.map);
     const finObj = (prof.maps || []).find(x => x[0] === m.map);
     const extra = finObj && finObj[2] > 0 ? ` (${new Date(finObj[2] * 1000).toISOString().slice(0, 10)})` : "";
-    return `<span class="player-status-pill" style="border-color:${done ? "#246e4b" : "var(--border)"}; color:${done ? "var(--ok)" : "var(--muted)"};">
-      ${done ? "✅" : "⬜"} ${esc(prof.nick)}${extra}
+    return `<span class="player-status-pill" style="border-color:${done ? "rgba(46,196,134,0.4)" : "var(--border)"}; color:${done ? "var(--ok)" : "var(--muted)"};">
+      ${done ? "✓" : "○"} ${esc(prof.nick)}${extra}
     </span>`;
   }).join(" ");
 
   $("mdMechanicsWrap").innerHTML = `
     <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-      ${mechTags ? `<span style="font-size:12px; color:var(--muted);">${en ? "Mechanics:" : "Механики:"}</span> ${mechTags}` : `<span style="font-size:12px; color:var(--muted);">${en ? "No special mechanics tagged" : "Особые механики не отмечены"}</span>`}
+      ${mechTags ? `<span style="font-size:11.5px; color:var(--muted);">${en ? "Mechanics:" : "Механики:"}</span> ${mechTags}` : `<span style="font-size:11.5px; color:var(--muted);">${en ? "No special mechanics tagged" : "Особые механики не отмечены"}</span>`}
       ${playerPills ? `<span style="margin-left:auto; display:flex; flex-wrap:wrap; gap:6px;">${playerPills}</span>` : ""}
     </div>
   `;
 
-  // Другие карты маппера и похожие карты
   const byMapper = m.mapper
     ? allMaps.filter(x => x.mapper === m.mapper && x.map !== m.map).sort((a, b) => (b.released || "").localeCompare(a.released || ""))
     : [];
@@ -1864,7 +2149,7 @@ function renderMapDetail() {
     .map(x => x.map);
 
   const chipHtml = (x) =>
-    `<span class="map-chip" data-open-map="${esc(x.map)}">${esc(x.map)} <small style="color:var(--muted)">${esc(x.category)}</small> <small style="color:var(--ok)">+${x.points}</small></span>`;
+    `<span class="map-chip" data-open-map="${esc(x.map)}">${esc(x.map)} <small style="color:var(--muted)">${esc(x.category)}</small> <small class="mono" style="color:var(--ok)">+${x.points}</small></span>`;
 
   $("mdExtraGrid").innerHTML = `
     <div class="eta-card">
@@ -1889,13 +2174,13 @@ function renderMapDetail() {
   const info = checkpointsData[selectedMapName];
   const cpKeys = Object.keys(info.cps).map(Number).sort((a,b) => a - b);
   $("cpSelectedMeta").textContent = en
-    ? `Checkpoints: ${cpKeys.length} (max #${info.max_cp})`
-    : `Чекпоинтов: ${cpKeys.length} (макс. №${info.max_cp})`;
+    ? `CPs: ${cpKeys.length} (max #${info.max_cp})`
+    : `Чеков: ${cpKeys.length} (макс. №${info.max_cp})`;
 
   if (!cpKeys.includes(parseInt($("cpNumInput").value, 10))) $("cpNumInput").value = cpKeys[0] || 1;
   const pillsWrap = $("cpButtonsRow");
   pillsWrap.innerHTML = cpKeys.map(k =>
-    `<button class="cp-pill ${parseInt($("cpNumInput").value,10) === k ? "active" : ""}" data-k="${k}">${en ? "CP" : "Чек"} ${k}</button>`
+    `<button class="cp-pill mono ${parseInt($("cpNumInput").value,10) === k ? "active" : ""}" data-k="${k}">${en ? "CP" : "Чек"} ${k}</button>`
   ).join("");
   pillsWrap.querySelectorAll(".cp-pill").forEach(b => {
     b.onclick = () => { $("cpNumInput").value = b.getAttribute("data-k"); renderMapDetail(); };
@@ -1921,8 +2206,8 @@ function renderCpEta() {
   if (!Number.isFinite(timerMin) || timerMin <= 0) {
     out.innerHTML = `
       <div class="eta-cards">
-        <div class="eta-card"><h4>${en ? `Median time to CP ${cpNum}` : `Медиана пути до чека ${cpNum}`}</h4><div class="val">${fmtDur(cp50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(cp25)} – ${fmtDur(cp75)} (${cpStat.n})</div></div>
-        <div class="eta-card"><h4>${en ? `Remaining from CP ${cpNum}` : `Остаток после чека ${cpNum}`}</h4><div class="val">${fmtDur(rem50)}</div><div style="font-size:12px;color:var(--muted)">p25–p75: ${fmtDur(rem25)} – ${fmtDur(rem75)}</div></div>
+        <div class="eta-card"><h4>${en ? `Median time to CP ${cpNum}` : `Медиана пути до чека ${cpNum}`}</h4><div class="val">${fmtDur(cp50)}</div><div class="mono" style="font-size:11.5px;color:var(--muted)">p25–p75: ${fmtDur(cp25)} – ${fmtDur(cp75)} (n=${cpStat.n})</div></div>
+        <div class="eta-card"><h4>${en ? `Remaining from CP ${cpNum}` : `Остаток после чека ${cpNum}`}</h4><div class="val">${fmtDur(rem50)}</div><div class="mono" style="font-size:11.5px;color:var(--muted)">p25–p75: ${fmtDur(rem25)} – ${fmtDur(rem75)}</div></div>
       </div>`;
     return;
   }
@@ -1934,14 +2219,14 @@ function renderCpEta() {
   const pctDone = Math.min(99, Math.max(1, Math.round((cp50 / (cp50 + rem50)) * 100)));
 
   out.innerHTML = `
-    <div style="margin-top:8px; font-size:13px; color:#b8d3ff;">
-      ${en ? `Pace to CP ${cpNum}:` : `Твой темп до чека ${cpNum}:`} <b>${pace.toFixed(2)}×</b>
+    <div style="margin-top:8px; font-size:12.5px; color:#b8d3ff;">
+      ${en ? `Pace to CP ${cpNum}:` : `Твой темп до чека ${cpNum}:`} <b class="mono">${pace.toFixed(2)}×</b>
       ${en ? "of median" : "от медианы"} (${fmtDur(cp50)}) • ${en ? `Progress: ~${pctDone}%` : `Прогресс: ~${pctDone}%`}
     </div>
     <div class="eta-cards">
-      <div class="eta-card"><h4 style="color:var(--ok)">🟢 ${en ? "Smoothly" : "Если пойдёт бодро"}</h4><div class="val">~${fmtDur(estFast)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estFast)}</div></div>
-      <div class="eta-card" style="border-color:var(--accent);"><h4 style="color:#7cb3ff">🔵 ${en ? "Realistic" : "Реалистично осталось"}</h4><div class="val">~${fmtDur(estReal)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estReal)}</div></div>
-      <div class="eta-card"><h4 style="color:var(--warn)">🟠 ${en ? "If stuck" : "Если будут затупы"}</h4><div class="val">~${fmtDur(estSlow)}</div><div style="font-size:12px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estSlow)}</div></div>
+      <div class="eta-card"><h4 style="color:var(--ok)">● ${en ? "Smoothly" : "Если пойдёт бодро"}</h4><div class="val">~${fmtDur(estFast)}</div><div class="mono" style="font-size:11.5px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estFast)}</div></div>
+      <div class="eta-card" style="border-color:var(--accent);"><h4 style="color:#79b0ff">● ${en ? "Realistic" : "Реалистично осталось"}</h4><div class="val">~${fmtDur(estReal)}</div><div class="mono" style="font-size:11.5px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estReal)}</div></div>
+      <div class="eta-card"><h4 style="color:var(--warn)">● ${en ? "If stuck" : "Если будут затупы"}</h4><div class="val">~${fmtDur(estSlow)}</div><div class="mono" style="font-size:11.5px;color:var(--muted)">${en ? "Total" : "Итого"}: ~${fmtDur(userSec + estSlow)}</div></div>
     </div>`;
 }
 
@@ -1966,11 +2251,11 @@ function renderCpBreakdown(info, cpKeys) {
   const maxSeg = Math.max(...segments.map(x => x.dur), 1);
   $("cpBreakdown").innerHTML = segments.map(seg => {
     const ratio = seg.dur / maxSeg;
-    const color = ratio > 0.75 ? "#e05d5d" : ratio > 0.45 ? "#f0ad4e" : "#3a86ff";
+    const color = ratio > 0.75 ? "#e05555" : ratio > 0.45 ? "#e5a93b" : "#3b82f6";
     return `<div class="seg-bar-row">
-      <span>${esc(seg.label)}</span>
+      <span class="mono">${esc(seg.label)}</span>
       <div class="bar-bg"><div class="bar-fill" style="width:${Math.max(4, Math.round(ratio * 100))}%; background:${color};"></div></div>
-      <span style="text-align:right; color:var(--muted);">+${fmtDur(seg.dur)} <small>(∑ ${fmtDur(seg.cum)})</small></span>
+      <span class="mono" style="text-align:right; color:var(--muted);">+${fmtDur(seg.dur)} <small>(∑ ${fmtDur(seg.cum)})</small></span>
     </div>`;
   }).join("");
 }
@@ -2154,41 +2439,41 @@ function renderGraphSummary() {
 
     let formText, formColor;
     if (h30 < 1 && daysSinceFinish > 30) {
-      formText = en ? `💤 Inactive (${daysSinceFinish}d)` : `💤 Не играет (${daysSinceFinish}д)`;
-      formColor = "#93a3ba";
+      formText = en ? `Inactive (${daysSinceFinish}d)` : `Не играет (${daysSinceFinish}д)`;
+      formColor = "#8490a3";
     } else if (h30 >= Math.max(8, hPrev30 * 1.25) || newMaps30 >= 8) {
-      formText = en ? "🔥 Progressing" : "🔥 Прогрессирует";
-      formColor = "#34c77b";
+      formText = en ? "Progressing" : "Прогрессирует";
+      formColor = "#2ec486";
     } else if (h30 >= 4 || newMaps30 >= 2) {
-      formText = en ? "⚡ Active" : "⚡ Активно играет";
+      formText = en ? "Active" : "Активен";
       formColor = "#4ea8ff";
     } else {
-      formText = en ? "📉 Slowing down" : "📉 Идёт на спад";
-      formColor = "#f0ad4e";
+      formText = en ? "Slowing down" : "Спад темпа";
+      formColor = "#e5a93b";
     }
 
     const playerRep = p.maps.length ? (totalRuns / p.maps.length).toFixed(2) : "1.00";
 
     return `
       <div style="border-left:3px solid ${pColor}; padding-left:10px;">
-        <div style="font-weight:700; font-size:13px; margin-bottom:6px; color:${pColor};">
-          ● ${esc(p.nick)}
+        <div style="font-weight:700; font-size:12.5px; margin-bottom:6px; color:${pColor}; font-family:var(--mono);">
+          ▪ ${esc(p.nick)}
         </div>
         <div class="eta-cards" style="margin-top:0;">
           <div class="eta-card">
             <h4>${en ? "Points & Form" : "Поинты и форма"}</h4>
-            <div class="val" style="color:${formColor}">${formText}</div>
-            <div style="font-size:12px;color:var(--muted)">${p.pts.toLocaleString()} pts • 30d: ${Math.round(h30)}${en ? "h" : "ч"} (+${newMaps30} ${en ? "maps" : "карт"})</div>
+            <div class="val" style="color:${formColor}; font-size:16px;">${formText}</div>
+            <div class="mono" style="font-size:11.5px;color:var(--muted)">${p.pts.toLocaleString()} pts • 30d: ${Math.round(h30)}${en ? "h" : "ч"} (+${newMaps30})</div>
           </div>
           <div class="eta-card">
             <h4>${en ? "Hardest Map Beaten" : "Самая сложная карта"}</h4>
-            <div class="val" style="font-size:15.5px; color:#34d399">${hardestMap ? esc(hardestMap.map) : "—"}</div>
-            <div style="font-size:12px;color:var(--muted)">${hardestMap ? `${en ? "med." : "мед."} ${hardestVal.toLocaleString()} • ${hardestAgo}` : ""}</div>
+            <div class="val" style="font-size:15px; color:#2ec486">${hardestMap ? esc(hardestMap.map) : "—"}</div>
+            <div class="mono" style="font-size:11.5px;color:var(--muted)">${hardestMap ? `${en ? "med." : "мед."} ${hardestVal.toLocaleString()} • ${hardestAgo}` : ""}</div>
           </div>
           <div class="eta-card">
             <h4>${en ? "Replayability & Age" : "Реиграбельность и стаж"}</h4>
-            <div class="val" style="color:#7cb3ff">${playerRep}× <small style="font-size:12px;color:var(--muted)">(${totalRuns.toLocaleString()} / ${p.maps.length})</small></div>
-            <div style="font-size:12px;color:var(--muted)">${en ? "Since" : "С"} ${firstDate}${topReplays > 1 ? ` • Top: ${esc(topReplayed)} (${topReplays}×)` : ""}</div>
+            <div class="val" style="color:#79b0ff; font-size:16px;">${playerRep}× <small style="font-size:11.5px;color:var(--muted)">(${totalRuns.toLocaleString()} / ${p.maps.length})</small></div>
+            <div class="mono" style="font-size:11.5px;color:var(--muted)">${en ? "Since" : "С"} ${firstDate}${topReplays > 1 ? ` • Top: ${esc(topReplayed)} (${topReplays}×)` : ""}</div>
           </div>
         </div>
       </div>`;
@@ -2249,8 +2534,8 @@ function renderMainCanvasChart() {
   const toX = (x) => pad.l + ((x - minX) / spanX) * pw;
   const toY = (y) => pad.t + ph - ((y - minY) / (maxY - minY)) * ph;
 
-  ctx.strokeStyle = "rgba(255,255,255,0.07)";
-  ctx.fillStyle = "#8ea0ba"; ctx.font = "11px Segoe UI, sans-serif"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.fillStyle = "#8490a3"; ctx.font = "11px Consolas, monospace"; ctx.lineWidth = 1;
 
   for (let i = 0; i <= 5; i++) {
     const val = Math.round(minY + ((maxY - minY) / 5) * i), y = toY(val);
@@ -2287,7 +2572,7 @@ function renderMainCanvasChart() {
     if (!drawPts.length) continue;
 
     const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
-    grad.addColorStop(0, s.color + (seriesList.length === 1 ? "40" : "1c"));
+    grad.addColorStop(0, s.color + (seriesList.length === 1 ? "38" : "18"));
     grad.addColorStop(1, s.color + "00");
 
     ctx.beginPath();
@@ -2298,11 +2583,11 @@ function renderMainCanvasChart() {
 
     ctx.beginPath();
     drawPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt.x), toY(pt.y)) : ctx.lineTo(toX(pt.x), toY(pt.y)));
-    ctx.strokeStyle = s.color; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.stroke();
 
     if (vis.length <= 60) {
       for (const pt of vis) {
-        ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.y), 3.2, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.y), 3, 0, Math.PI * 2);
         ctx.fillStyle = s.color; ctx.fill();
       }
     }
@@ -2362,7 +2647,7 @@ function setupGraphInteractions() {
     const targetX = minX + ((mx - pad.l) / pw) * spanX;
     renderMainCanvasChart();
     const ctx = canvas.getContext("2d");
-    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.setLineDash([4, 4]);
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, H - pad.b); ctx.stroke(); ctx.restore();
 
     const en = state.lang === "en";
@@ -2370,7 +2655,7 @@ function setupGraphInteractions() {
     for (const s of graphSeriesCache) {
       const lastReal = s.pts[s.pts.length - 1];
       let best = s.pts[0], dotX = best.x, isOnTail = false;
-      if (lastReal && targetX > lastReal.x && targetX <= fullMaxX) {
+      if (graphAxis !== "day0" && lastReal && targetX > lastReal.x && targetX <= fullMaxX) {
         best = lastReal;
         dotX = targetX;
         isOnTail = true;
@@ -2384,7 +2669,7 @@ function setupGraphInteractions() {
       }
 
       if (dotX >= minX && dotX <= maxX) {
-        ctx.beginPath(); ctx.arc(toX(dotX), toY(best.y), 5, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(toX(dotX), toY(best.y), 4.5, 0, Math.PI * 2);
         ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
       }
 
@@ -2404,9 +2689,9 @@ function setupGraphInteractions() {
         const top = [...best.maps].sort((a, b) => b[1] - a[1]).slice(0, 3);
         mapsInfo = `<div style="color:#9db4d4;font-size:11px;margin-top:2px;">` + top.map(x => `+${x[1]} ${esc(x[0])}`).join("<br>") + `</div>`;
       }
-      rowsHtml.push(`<div><span style="color:${s.color};font-weight:700;">● ${esc(s.nick)}</span>: <b>${valTxt}</b><br><small style="color:#8ea0ba">${dayLabel}${tailNote}</small>${mapsInfo}</div>`);
+      rowsHtml.push(`<div><span style="color:${s.color};font-weight:700;">▪ ${esc(s.nick)}</span>: <b class="mono">${valTxt}</b><br><small class="mono" style="color:#8490a3">${dayLabel}${tailNote}</small>${mapsInfo}</div>`);
     }
-    tip.innerHTML = rowsHtml.join("<hr style='border:none;border-top:1px solid #2a3a54;margin:4px 0'>");
+    tip.innerHTML = rowsHtml.join("<hr style='border:none;border-top:1px solid #232936;margin:4px 0'>");
     tip.style.display = "block";
     let tx = e.clientX + 16, ty = e.clientY + 14;
     if (tx + 330 > window.innerWidth) tx = Math.max(8, e.clientX - 300);
@@ -2523,8 +2808,8 @@ function prepareActivityData(resetTf = true) {
   for (let i = 1; i < 7; i++) if (wdHrs[i] > wdHrs[bestWd]) bestWd = i;
 
   $("actStatsLine").innerHTML = en
-    ? `Total logged: <b>${Math.round(totalHrs).toLocaleString()}h</b> (${activeDays} active days) • Max streak: <b>${maxStreak}d</b> • Current: <b>${curStreak}d</b> • Top day: <b>${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}h)`
-    : `Всего в игре: <b>${Math.round(totalHrs).toLocaleString()}ч</b> (${activeDays} актив. дн.) • Макс. стрик: <b>${maxStreak} дн.</b> • Текущий: <b>${curStreak} дн.</b> • Топ день: <b>${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}ч)`;
+    ? `Total logged: <b class="mono">${Math.round(totalHrs).toLocaleString()}h</b> (${activeDays} active days) • Max streak: <b class="mono">${maxStreak}d</b> • Current: <b class="mono">${curStreak}d</b> • Top day: <b class="mono">${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}h)`
+    : `Всего в игре: <b class="mono">${Math.round(totalHrs).toLocaleString()}ч</b> (${activeDays} актив. дн.) • Макс. стрик: <b class="mono">${maxStreak} дн.</b> • Текущий: <b class="mono">${curStreak} дн.</b> • Топ день: <b class="mono">${wdNames[bestWd]}</b> (${Math.round(wdHrs[bestWd])}ч)`;
 
   $("activityBox").classList.remove("hidden");
   actFullBounds = { minTs, maxTs: Math.max(minTs + 29 * 86400, maxTs) };
@@ -2544,10 +2829,10 @@ function applyActTimeframe(tf) {
 }
 
 function dayColor(hrs) {
-  if (hrs <= 0) return "#263142";
-  if (hrs < 1.0) return "#e0b43a";
-  if (hrs < 4.0) return "#34c77b";
-  return "#e05d5d";
+  if (hrs <= 0) return "#1c222d";
+  if (hrs < 1.0) return "#e5a93b";
+  if (hrs < 4.0) return "#2ec486";
+  return "#e05555";
 }
 
 function drawRoundedSquare(ctx, x, y, w, h, r) {
@@ -2593,8 +2878,8 @@ function renderActivityCanvas() {
   const isDaily = spanDays <= 310;
 
   $("activityTitle").textContent = en
-    ? `🗓 Activity (${isDaily ? `${spanDays} days` : "Monthly"} — ${p.nick})`
-    : `🗓 Активность (${isDaily ? `сетка ${spanDays} дн.` : "по месяцам"} — ${p.nick})`;
+    ? `Activity (${isDaily ? `${spanDays} days` : "Monthly"} — ${p.nick})`
+    : `Активность (${isDaily ? `сетка ${spanDays} дн.` : "по месяцам"} — ${p.nick})`;
 
   const canvas = $("activityCanvas");
   const dpr = window.devicePixelRatio || 1;
@@ -2629,8 +2914,8 @@ function renderActivityCanvas() {
       ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
       : ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
 
-    ctx.font = "10.5px Segoe UI, sans-serif";
-    ctx.fillStyle = "#8ea0ba";
+    ctx.font = "10.5px Consolas, monospace";
+    ctx.fillStyle = "#8490a3";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     [0, 2, 4, 6].forEach(r => {
@@ -2647,7 +2932,7 @@ function renderActivityCanvas() {
         const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
         const ym = dStr.slice(0, 7);
         if (ym !== lastMonth && x - lastLblX >= 46) {
-          ctx.fillStyle = "#9fb2cc";
+          ctx.fillStyle = "#95a3b8";
           ctx.textAlign = "left";
           ctx.textBaseline = "bottom";
           ctx.fillText(ym, x, gridTop - 6);
@@ -2666,7 +2951,7 @@ function renderActivityCanvas() {
         const fin = actFinishesByDay.get(dStr);
         const colFill = dayColor(hrs);
         const y = gridTop + row * stepY;
-        const radius = Math.min(5, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.22)));
+        const radius = Math.min(4, Math.max(2, Math.round(Math.min(cellW, cellH) * 0.2)));
 
         ctx.fillStyle = colFill;
         drawRoundedSquare(ctx, x, y, cellW, cellH, radius);
@@ -2680,23 +2965,23 @@ function renderActivityCanvas() {
         if (cellW >= 46) {
           const dayNum = dObj.getUTCDate();
           const monTxt = monthsShort[dObj.getUTCMonth()];
-          const txtColor = hrs <= 0 ? "#7a8da8" : hrs < 4.0 ? "#0d1520" : "#ffffff";
+          const txtColor = hrs <= 0 ? "#69768c" : hrs < 4.0 ? "#0a0d12" : "#ffffff";
           ctx.fillStyle = txtColor;
-          ctx.font = "600 11px Segoe UI, sans-serif";
+          ctx.font = "600 10.5px Consolas, monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          const finTag = fin && fin.count > 0 && cellW >= 78 ? ` · 🏁${fin.count}` : "";
+          const finTag = fin && fin.count > 0 && cellW >= 78 ? ` · ★${fin.count}` : "";
           const label = cellW >= 105
             ? (hrs > 0 ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}${finTag}` : `${dayNum} ${monTxt}${finTag}`)
             : (hrs > 0 ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}${finTag}` : `${dayNum}${finTag}`);
           ctx.fillText(label, x + cellW / 2, y + cellH / 2 + 0.5);
         } else if (fin && fin.count > 0 && cellW >= 7 && cellH >= 7) {
-          const dotR = Math.max(1.8, Math.min(3.2, cellW * 0.16));
+          const dotR = Math.max(1.8, Math.min(3.1, cellW * 0.16));
           ctx.beginPath();
           ctx.arc(x + cellW - dotR - 1.5, y + dotR + 1.5, dotR, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffd166";
+          ctx.fillStyle = "#e5a93b";
           ctx.fill();
-          ctx.strokeStyle = "#0f141d";
+          ctx.strokeStyle = "#090b0f";
           ctx.lineWidth = 0.8;
           ctx.stroke();
         }
@@ -2725,7 +3010,7 @@ function renderActivityCanvas() {
   }
   const bars = Array.from(byMonth.entries()).map(([ym, b]) => {
     const avgPerDay = b.hrs / Math.max(1, b.totalDays);
-    const col = b.hrs <= 0 ? "#263142" : avgPerDay < 0.4 ? "#e0b43a" : avgPerDay < 1.8 ? "#34c77b" : "#e05d5d";
+    const col = b.hrs <= 0 ? "#1c222d" : avgPerDay < 0.4 ? "#e5a93b" : avgPerDay < 1.8 ? "#2ec486" : "#e05555";
     return { kind: "month", label: ym, short: ym.slice(2), hrs: b.hrs, color: col, startTs: b.startTs, endTs: b.endTs, activeDays: b.activeDays, totalDays: b.totalDays };
   });
 
@@ -2733,12 +3018,12 @@ function renderActivityCanvas() {
   const maxH = Math.max(...bars.map(b => b.hrs), 10);
   const step = pw / bars.length, barW = Math.max(3, step * 0.72);
 
-  ctx.font = "10.5px Segoe UI, sans-serif";
+  ctx.font = "10.5px Consolas, monospace";
   ctx.strokeStyle = "rgba(255,255,255,0.06)";
   for (let i = 0; i <= 3; i++) {
     const v = Math.round((maxH / 3) * i), y = pad.t + ph - (v / maxH) * ph;
     ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
-    ctx.fillStyle = "#8ea0ba"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#8490a3"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillText(`${v}h`, pad.l - 6, y);
   }
 
@@ -2752,11 +3037,11 @@ function renderActivityCanvas() {
     ctx.fillRect(x, y, barW, bh);
 
     if (b.hrs >= 1 && barW >= 18) {
-      ctx.fillStyle = "#e8f0ff"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#e8edf5"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
       ctx.fillText(`${b.hrs.toFixed(b.hrs < 10 ? 1 : 0)}`, x + barW / 2, y - 2);
     }
     if (i % labelEvery === 0) {
-      ctx.fillStyle = "#8ea0ba"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillStyle = "#8490a3"; ctx.textAlign = "center"; ctx.textBaseline = "top";
       ctx.fillText(b.short, x + barW / 2, H - pad.b + 6);
     }
     actBarHitboxes.push({ x: pad.l + i * step, y: pad.t, w: step, h: ph, ...b });
@@ -2776,7 +3061,7 @@ function renderActDayPanel() {
   const fin = actFinishesByDay.get(actSelectedDay);
   const hrsStr = `${hrs.toFixed(1)} ${en ? "h played" : "ч сыграно"}`;
   const finBadge = fin && fin.count
-    ? `<span class="pill-badge" style="color:#ffd166; border-color:#7d6629;">🏁 +${fin.count} ${en ? "new maps" : "новых карт"} (+${fin.pts} pts)</span>`
+    ? `<span class="pill-badge" style="color:var(--gold); border-color:#59441f;">★ +${fin.count} ${en ? "new maps" : "новых карт"} (+${fin.pts} pts)</span>`
     : `<span class="pill-badge">${en ? "0 new finishes" : "0 новых финишей"}</span>`;
 
   let bodyHtml = "";
@@ -2789,13 +3074,13 @@ function renderActDayPanel() {
       return `<div class="act-day-item" data-open-map="${esc(item.name)}">
         <div style="min-width:0;">
           <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.name)}</div>
-          <div style="font-size:11.5px; color:var(--muted);">${timeStr} UTC • ${catStr}${medStr ? ` • ${medStr}` : ""}</div>
+          <div class="mono" style="font-size:11px; color:var(--muted);">${timeStr} UTC • ${catStr}${medStr ? ` • ${medStr}` : ""}</div>
         </div>
-        <div style="font-weight:700; color:var(--ok); flex-shrink:0;">+${item.pts}</div>
+        <div class="mono" style="font-weight:700; color:var(--ok); flex-shrink:0;">+${item.pts}</div>
       </div>`;
     }).join("") + `</div>`;
   } else {
-    bodyHtml = `<div style="font-size:12.5px; color:var(--muted);">${
+    bodyHtml = `<div style="font-size:12px; color:var(--muted);">${
       en ? "No new first-time finishes on this day (replays, unfinished runs, or practice)."
          : "В этот день не было новых первых финишей (реплеи, тренировки или незавершённые раны)."
     }</div>`;
@@ -2804,8 +3089,8 @@ function renderActDayPanel() {
   panel.innerHTML = `
     <div class="act-day-head">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <b>📅 ${esc(actSelectedDay)}</b>
-        <span style="color:var(--muted);">• ${esc(p.nick)} • ${hrsStr}</span>
+        <b class="mono">${esc(actSelectedDay)}</b>
+        <span style="color:var(--muted);">• ${esc(p.nick)} • <span class="mono">${hrsStr}</span></span>
         ${finBadge}
       </div>
       <button class="btn-sm" id="actDayCloseBtn">✕</button>
@@ -2895,14 +3180,14 @@ function setupActivityInteractions() {
     if (hit.kind === "day") {
       const hTxt = hit.hrs > 0 ? `${hit.hrs.toFixed(1)} ${en ? "h played" : "ч сыграно"}` : (en ? "0h (did not play)" : "0ч (не играл)");
       const f = actFinishesByDay.get(hit.label);
-      const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
-      const clickHint = `<br><small style="color:#8ea0ba">${en ? "Click to show maps for this day" : "Клик — показать карты за этот день"}</small>`;
-      tip.innerHTML = `<b>${hit.label}</b><br><span style="color:${hit.color === '#263142' ? '#93a3ba' : hit.color}">●</span> ${hTxt}${fTxt}${clickHint}`;
+      const fTxt = f ? `<br><span style="color:var(--gold)">★</span> +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
+      const clickHint = `<br><small style="color:#8490a3">${en ? "Click to show maps for this day" : "Клик — показать карты за этот день"}</small>`;
+      tip.innerHTML = `<b class="mono">${hit.label}</b><br><span style="color:${hit.color === '#1c222d' ? '#8490a3' : hit.color}">■</span> ${hTxt}${fTxt}${clickHint}`;
     } else {
       const f = actFinishesByMonth.get(hit.label);
-      const fTxt = f ? `<br>🏁 +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
+      const fTxt = f ? `<br><span style="color:var(--gold)">★</span> +${f.count} ${en ? "maps" : "карт"} (+${f.pts} pts)` : "";
       const hint = en ? "Click to zoom into days" : "Клик — приблизить в дни";
-      tip.innerHTML = `<b>${hit.label}</b>: ${hit.hrs.toFixed(1)} ${en ? "h" : "ч"}${fTxt}<br><small style="color:#8ea0ba">${en ? "Active days" : "Активных дней"}: ${hit.activeDays}/${hit.totalDays} • ${hint}</small>`;
+      tip.innerHTML = `<b class="mono">${hit.label}</b>: ${hit.hrs.toFixed(1)} ${en ? "h" : "ч"}${fTxt}<br><small style="color:#8490a3">${en ? "Active days" : "Активных дней"}: ${hit.activeDays}/${hit.totalDays} • ${hint}</small>`;
     }
     tip.style.display = "block";
     let tx = e.clientX + 14, ty = e.clientY + 14;
@@ -2957,8 +3242,8 @@ function renderDnaAndCompare() {
       const pct = Math.min(100, Math.round((cnt / tot) * 100));
       return `<div class="dna-cat-row">
         <span>${c}</span>
-        <div class="dna-bar-bg"><div style="width:${pct}%; height:100%; background:${pColor}; border-radius:5px;"></div></div>
-        <span style="text-align:right; color:var(--muted);">${pct}% <small>(${cnt}/${tot})</small></span>
+        <div class="dna-bar-bg"><div style="width:${pct}%; height:100%; background:${pColor}; border-radius:2px;"></div></div>
+        <span class="mono" style="text-align:right; color:var(--muted);">${pct}% <small>(${cnt}/${tot})</small></span>
       </div>`;
     }).join("");
 
@@ -2966,8 +3251,8 @@ function renderDnaAndCompare() {
       .sort((a, b) => b[1] - a[1]).slice(0, 3)
       .map(([mp, cnt]) => `${esc(mp)} (${cnt})`).join(", ");
 
-    return `<div class="eta-card" style="border-top:3px solid ${pColor};">
-      <div style="font-weight:700; margin-bottom:6px; color:${pColor};">● ${esc(p.nick)}</div>
+    return `<div class="eta-card" style="border-top:2px solid ${pColor};">
+      <div style="font-weight:700; margin-bottom:6px; color:${pColor}; font-family:var(--mono);">▪ ${esc(p.nick)}</div>
       ${catBars}
       <div style="margin-top:8px; font-size:11.5px; color:var(--muted);">
         ${en ? "Top mappers:" : "Топ мапперы:"} <span style="color:var(--text)">${topMappers || "—"}</span>
@@ -3018,33 +3303,33 @@ function renderDnaAndCompare() {
   ).join("");
 
   const renderChips = (arr) => arr.slice(0, 8).map(m =>
-    `<span class="map-chip" data-open-map="${esc(m.map)}">${esc(m.map)} <small style="color:var(--ok)">+${m.points}</small></span>`
+    `<span class="map-chip" data-open-map="${esc(m.map)}">${esc(m.map)} <small class="mono" style="color:var(--ok)">+${m.points}</small></span>`
   ).join("");
 
   cmpWrap.innerHTML = `
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
       <b>${en ? "Compare:" : "Сравнение:"}</b>
       <select id="cmpSelA" style="width:auto; min-width:140px;">${optsHtml(cmpIdxA)}</select>
-      <span>vs</span>
+      <span style="color:var(--muted);">vs</span>
       <select id="cmpSelB" style="width:auto; min-width:140px;">${optsHtml(cmpIdxB)}</select>
       <span class="pill-badge">${en ? "Common:" : "Общих:"} <b>${common.length}</b> • ${en ? "Same-time 1st finish:" : "Совместных 1-х финишей:"} <b>${coopFirst.length}</b></span>
     </div>
     <div class="dna-grid">
       <div class="eta-card">
         <h4>${en ? `Only ${esc(pA.nick)} has (missing for ${esc(pB.nick)})` : `Есть у ${esc(pA.nick)}, нет у ${esc(pB.nick)}`}</h4>
-        <div style="font-size:13px; margin-bottom:6px;"><b>${onlyA.length}</b> ${en ? "maps" : "карт"} (<span style="color:var(--ok)">+${sumA.toLocaleString()} pts</span>)</div>
+        <div style="font-size:13px; margin-bottom:6px;"><b class="mono">${onlyA.length}</b> ${en ? "maps" : "карт"} (<span class="mono" style="color:var(--ok)">+${sumA.toLocaleString()} pts</span>)</div>
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">${en ? "Easiest to catch up:" : "Самые лёгкие для добора:"}</div>
         <div>${onlyA.length ? renderChips(onlyA) : "—"}</div>
       </div>
       <div class="eta-card">
         <h4>${en ? `Only ${esc(pB.nick)} has (missing for ${esc(pA.nick)})` : `Есть у ${esc(pB.nick)}, нет у ${esc(pA.nick)}`}</h4>
-        <div style="font-size:13px; margin-bottom:6px;"><b>${onlyB.length}</b> ${en ? "maps" : "карт"} (<span style="color:var(--ok)">+${sumB.toLocaleString()} pts</span>)</div>
+        <div style="font-size:13px; margin-bottom:6px;"><b class="mono">${onlyB.length}</b> ${en ? "maps" : "карт"} (<span class="mono" style="color:var(--ok)">+${sumB.toLocaleString()} pts</span>)</div>
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">${en ? "Easiest to catch up:" : "Самые лёгкие для добора:"}</div>
         <div>${onlyB.length ? renderChips(onlyB) : "—"}</div>
       </div>
     </div>
     ${coopFirst.length ? `<div style="margin-top:8px; font-size:12px; color:var(--muted);">
-      🤝 ${en ? "Top co-op first finishes (Δ≤5s):" : "Топ совместных первых финишей (Δ≤5с):"}
+      ${en ? "Top co-op first finishes (Δ≤5s):" : "Топ совместных первых финишей (Δ≤5с):"}
       ${coopFirst.slice(0, 6).map(x => `<span class="map-chip" data-open-map="${esc(x.name)}">${esc(x.name)}</span>`).join("")}
     </div>` : ""}
   `;
