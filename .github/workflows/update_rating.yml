@@ -2,8 +2,12 @@ name: Update DDNet Maps Rating
 
 on:
   schedule:
-    # Запуск раз в неделю: каждый понедельник в 04:00 UTC
-    - cron: '0 4 * * 1'
+    # Основной запуск: каждый день в 04:30 UTC (через ~1.5 часа после обновления дампа DDNet)
+    - cron: '30 4 * * *'
+    # Запасной запуск №1: через 2 часа
+    - cron: '30 6 * * *'
+    # Запасной запуск №2: через 4 часа
+    - cron: '30 8 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,8 +20,29 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if already updated today
+        id: check_today
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Ручной запуск — принудительно обновляем."
+            echo "should_run=true" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          LAST_COMMIT_DATE=$(git log -1 --format=%cd --date=short -- maps_rating.json maps_checkpoints.json)
+          TODAY_DATE=$(date -u +%Y-%m-%d)
+          echo "Last update: $LAST_COMMIT_DATE, Today (UTC): $TODAY_DATE"
+          if [ "$LAST_COMMIT_DATE" = "$TODAY_DATE" ]; then
+            echo "Уже обновлено сегодня — пропускаем."
+            echo "should_run=false" >> $GITHUB_OUTPUT
+          else
+            echo "should_run=true" >> $GITHUB_OUTPUT
+          fi
 
       - name: Free disk space on runner
+        if: steps.check_today.outputs.should_run == 'true'
         run: |
           echo "=== Disk space BEFORE cleanup ==="
           df -h
@@ -25,7 +50,6 @@ jobs:
                       /usr/local/lib/android \
                       /opt/ghc \
                       /usr/local/.ghcup \
-                      /opt/hostedtoolcache/CodeQL \
                       /usr/local/share/boost \
                       /usr/share/swift \
                       /usr/local/julia* || true
@@ -35,15 +59,16 @@ jobs:
           df -h
 
       - name: Download DDNet SQLite archive
+        if: steps.check_today.outputs.should_run == 'true'
         run: |
-          URL="https://ddnet.org/stats/ddnet.sqlite.zip"
+          URL="https://ddnet.org"
           if ! curl -fSL --retry 2 --retry-delay 5 -o ddnet.sqlite.zip "$URL"; then
-            echo "Прямая ссылка не сработала, ищем актуальную на https://ddnet.org/stats/ ..."
+            echo "Прямая ссылка не сработала, ищем актуальную на https://ddnet.org ..."
             URL=$(python3 - <<'EOF'
           import re, urllib.request, urllib.parse
-          html = urllib.request.urlopen("https://ddnet.org/stats/", timeout=15).read().decode("utf-8", "ignore")
+          html = urllib.request.urlopen("https://ddnet.org", timeout=15).read().decode("utf-8", "ignore")
           m = re.search(r'''href=["']([^"']*sqlite[^"']*\.zip)["']''', html, re.I)
-          print(urllib.parse.urljoin("https://ddnet.org/stats/", m.group(1)) if m else "")
+          print(urllib.parse.urljoin("https://ddnet.org", m.group(1)) if m else "")
           EOF
           )
             echo "Found URL: $URL"
@@ -53,6 +78,7 @@ jobs:
           ls -lh ddnet.sqlite.zip
 
       - name: Unzip and immediately remove archive
+        if: steps.check_today.outputs.should_run == 'true'
         run: |
           unzip -o ddnet.sqlite.zip
           rm -f *.zip
@@ -60,21 +86,23 @@ jobs:
           df -h
 
       - name: Run analyze.py
+        if: steps.check_today.outputs.should_run == 'true'
         env:
           SQLITE_TMPDIR: ${{ github.workspace }}
         run: |
           python3 analyze.py
 
       - name: Remove unpacked SQLite database
-        if: always()
+        if: always() && steps.check_today.outputs.should_run == 'true'
         run: |
           rm -f *.sqlite *.sqlite3 *.db *.zip
           df -h
 
       - name: Commit and push updated JSON files
+        if: steps.check_today.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "github-actions[bot]@https://github.com"
           git add maps_rating.json maps_checkpoints.json
           if git diff --staged --quiet; then
             echo "Файлы не изменились — коммит не требуется."
