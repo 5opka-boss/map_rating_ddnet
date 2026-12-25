@@ -175,15 +175,28 @@
   .sidebar { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .sidebar-scroll { display: flex; flex-direction: column; gap: 10px; }
   .sidebar-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .mobile-only-btn { display: none; }
 
   @media (min-width: 961px) {
-    .layout {
-      height: calc(100vh - 80px);
+    body.tab-route {
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
-    .sidebar { height: 100%; }
+    body.tab-route .layout {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 0;
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+    }
+    .sidebar {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
     .sidebar-scroll {
-      flex: 1;
+      flex: 1 1 0;
       min-height: 0;
       overflow-y: auto;
       padding-right: 4px;
@@ -193,11 +206,23 @@
       padding-top: 6px;
       border-top: 1px solid var(--border);
     }
-    .main-col { height: 100%; min-height: 0; }
-    .table-wrap { flex: 1; max-height: none !important; min-height: 0; }
+    .main-col {
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .table-wrap {
+      flex: 1 1 0;
+      max-height: none !important;
+      min-height: 0;
+      overflow: auto;
+    }
   }
   @media (max-width: 960px) {
     .layout { grid-template-columns: 1fr; padding: 10px; }
+    .mobile-only-btn { display: inline-flex; align-items: center; gap: 4px; }
+    .sidebar.collapsed-mobile { display: none; }
+    .summary-card { position: sticky; top: 52px; z-index: 15; }
   }
 
   .box {
@@ -314,6 +339,17 @@
   .seg3 button.active-req { background: #1c5c40; color: #fff; }
   .seg3 button.active-exc { background: #6b262c; color: #fff; }
 
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #172338; border: 1px solid #3c5d91; color: #c7ddff;
+    border-radius: 4px; padding: 3px 8px; font-size: 12px; font-weight: 600;
+  }
+  .filter-chip button {
+    background: transparent; border: none; color: #9fc2f5; cursor: pointer;
+    padding: 0 2px; font-weight: 700; font-size: 11px; line-height: 1;
+  }
+  .filter-chip button:hover { color: #fff; }
+
   /* ===== MAIN TABLE ===== */
   .main-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .summary-card {
@@ -332,7 +368,13 @@
     overflow: auto;
     max-height: 68vh;
   }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
   thead th {
     background: #141923;
     color: #9fb0c9;
@@ -346,7 +388,7 @@
     z-index: 5;
     cursor: pointer;
     user-select: none;
-    border-bottom: 1px solid #2b3446;
+    box-shadow: inset 0 -1px 0 #2b3446;
   }
   thead th:hover { background: #1a212e; color: #fff; }
   tbody tr.odd { background: var(--row-odd); }
@@ -362,6 +404,21 @@
     border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer;
   }
   .cp-mini-btn:hover { background: #233147; border-color: #4b6a99; color: #fff; }
+
+  .table-more-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
 
   /* Category badges */
   .cat-pill {
@@ -562,7 +619,7 @@
   .hidden { display: none !important; }
 </style>
 </head>
-<body>
+<body class="tab-route">
 
 <header>
   <div class="brand">
@@ -585,7 +642,7 @@
 
 <!-- ===================== TAB 1: ROUTE PLANNER ===================== -->
 <div id="viewRoute" class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" id="routeSidebar">
     <div class="sidebar-scroll">
       <div class="box">
         <div class="box-title">
@@ -602,6 +659,7 @@
       <div class="box">
         <div class="box-title">
           <span data-i18n="sort_hdr" data-tip-key="sort_tip">Сортировка и веса <span class="tip-icon">(?)</span></span>
+          <button class="btn-sm" id="resetFiltersBtn" data-i18n="btn_reset_filters">Сбросить фильтры</button>
         </div>
         <select id="sortSelect"></select>
 
@@ -670,8 +728,9 @@
 
     <div class="sidebar-actions">
       <button class="btn-primary" id="findRouteBtn" data-i18n="btn_find">▸ Подобрать маршрут</button>
-      <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+      <div style="display:grid; grid-template-columns:1fr auto auto; gap:6px;">
         <button class="btn-secondary" id="catalogOnlyBtn" data-i18n="btn_catalog">Каталог карт</button>
+        <button class="btn-secondary" id="copyRouteBtn" data-i18n="btn_copy_route" title="Скопировать список карт">Копир.</button>
         <button class="btn-secondary mono" id="exportBtn" data-i18n="btn_export">.TXT</button>
       </div>
     </div>
@@ -679,7 +738,7 @@
 
   <main class="main-col">
     <div class="summary-card">
-      <div>
+      <div style="min-width:0; flex:1 1 260px;">
         <div id="summaryPlayers" style="font-weight:700; margin-bottom:2px;" data-i18n="summary_empty">
           Добавь игроков слева или нажми «Каталог карт».
         </div>
@@ -687,8 +746,10 @@
           Клик по карте копирует её • Клик по карточке справа открывает превью и чеки.
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <input type="text" id="searchMapIn" style="width:190px;" placeholder="Поиск карты / маппера...">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn-sm mobile-only-btn" id="toggleFiltersBtn">⚙ Фильтры</button>
+        <span id="mapperFilterChip" class="filter-chip hidden"></span>
+        <input type="text" id="searchMapIn" style="width:190px;" placeholder="Поиск карты / маппера... (/)">
         <label class="chk-row" style="margin-top:0;">
           <input type="checkbox" id="showAllChk">
           <span data-i18n="show_all">Показать сверх цели</span>
@@ -696,12 +757,14 @@
       </div>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap" id="tableWrap">
       <table>
         <thead><tr id="tableHeadRow"></tr></thead>
         <tbody id="routeTableBody"></tbody>
       </table>
     </div>
+
+    <div id="tableMoreBar" class="table-more-bar hidden"></div>
   </main>
 </div>
 
@@ -725,6 +788,7 @@
           <span id="mdMapperWrap" style="margin-left:8px; font-size:12.5px; color:var(--muted); text-transform:none; letter-spacing:0; font-weight:500;"></span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; text-transform:none; letter-spacing:0;">
+          <button class="btn-sm" id="mdShareBtn" data-i18n="btn_share">🔗 Ссылка</button>
           <button class="btn-sm" id="mdToggleIframeBtn">Скрыть превью</button>
           <a class="btn-sm" id="mdPreviewLink" href="#" target="_blank" data-i18n="md_open_preview">Превью ↗</a>
           <a class="btn-sm" id="mdPageLink" href="#" target="_blank" data-i18n="md_open_page">Страница карты ↗</a>
@@ -774,6 +838,7 @@
     <div class="box-title">
       <span data-i18n="g_title">Телеметрия прогресса и активности (до 5 игроков)</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap; text-transform:none; letter-spacing:0;">
+        <button class="btn-sm" id="graphShareBtn" data-i18n="btn_share">🔗 Ссылка</button>
         <button class="btn-sm" id="graphFromPlannerBtn" data-i18n="g_from_planner">Взять из подборщика</button>
         <button class="btn-sm" id="graphAddPlayerBtn" data-i18n="g_add_player">+ Игрок</button>
       </div>
@@ -924,6 +989,8 @@ const DEFAULT_WORKER_URL = "https://holy-lake-0f30.boonietoozers.workers.dev/";
 const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
 const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
 const PLAYER_TTL_MS = 10 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 12000;
+const TABLE_PAGE_SIZE = 600;
 const GRAPH_COLORS = ["#4ea8ff", "#2ec486", "#e5a93b", "#f472b6", "#a78bfa"];
 
 const ALL_CATEGORIES = [
@@ -978,6 +1045,7 @@ const COLUMNS = [
   { key: "entry", ru: "Порог входа", en: "Entry" },
   { key: "median", ru: "Медиана", en: "Median" },
   { key: "time", ru: "Время", en: "Time" },
+  { key: "pts_hour", ru: "Очк/ч", en: "Pts/h" },
   { key: "duo", ru: "Дуо %", en: "Duo %" },
   { key: "replay", ru: "Реигр.", en: "Replay" },
   { key: "mapper", ru: "Маппер", en: "Mapper" },
@@ -989,6 +1057,11 @@ const I18N = {
   ru: {
     nav_route: "Подборщик маршрута", nav_maps: "Карты & Чеки", nav_graph: "График & Активность",
     btn_manual: "JSON профиль",
+    btn_share: "🔗 Ссылка",
+    btn_reset_filters: "Сбросить фильтры",
+    btn_copy_route: "Копир.",
+    btn_filters_show: "⚙ Фильтры",
+    btn_filters_hide: "✕ Скрыть фильтры",
     players_hdr: "Игроки и цели (?)", inc_no_tgt: "Учитывать пройденное у друзей без цели",
     sort_hdr: "Сортировка и веса (?)",
     range_time: "Время (мин) (?):", range_skill: "Скилл медиана (?):", range_pts: "Очки карты (?):",
@@ -1023,12 +1096,12 @@ const I18N = {
     man_title: "Загрузить профиль вручную (без прокси)",
     man_desc: "Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 10 мин.",
     man_open: "Открыть JSON ↗", man_apply: "Сохранить профиль в кэш",
-    add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты / маппера...", mp_ph: "Введи название карты или маппера...",
+    add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты / маппера... (/)", mp_ph: "Введи название карты или маппера...",
     bias_easy: "Упор на лёгкость: +{v} (?)", bias_hard: "Упор на сложность: {v} (?)", bias_zero: "Скилл не важен: 0.0 (?)",
     speed_lbl: "Важность скорости: {v} (?)", alpha_lbl: "Ориентир скилла: {v}% (?)",
     min_duo_lbl: "Дуо % от: {v}% (?)", max_duo_lbl: "Дуо % до: {v}% (?)",
     tips: {
-      players_tip: "От 1 до 10 игроков. Другу без цели можно оставить поле пустым.",
+      players_tip: "От 1 до 10 игроков. Другу без цели можно оставить поле пустым. Enter — запуск.",
       inc_no_tgt_tip: "Если включено — не предлагает карты, уже пройденные друзьями без цели.",
       sort_tip: "Режим сортировки карт в маршруте.",
       bias_tip: "> 0: упор на лёгкие карты.\n0.0: нейтрально.\n< 0: упор на сложные карты (челлендж).",
@@ -1041,15 +1114,21 @@ const I18N = {
       col_category: "Категория сервера DDNet.", col_stars: "Звёзды от маппера (0–5★).",
       col_points: "Очки за карту.", col_entry: "Порог входа (15-й перцентиль).",
       col_median: "Медиана скилла (50-й перцентиль).", col_time: "Медиана времени первого финиша.",
+      col_pts_hour: "Оценочная скорость фарма (очки / час медианного времени, минимум 1.2 мин).",
       col_duo: "% командных финишей ровно вдвоём.",
       col_replay: "Реиграбельность: во сколько раз всего финишей больше, чем уникальных игроков.",
-      col_mapper: "Автор карты (клик отфильтрует карты этого маппера).",
+      col_mapper: "Автор карты (клик фильтрует строго по этому мапперу).",
       col_mechanics: "Тайлы и оружие на карте.", col_cp_act: "Открыть карточку карты, превью и чекпоинты."
     }
   },
   en: {
     nav_route: "Route Planner", nav_maps: "Maps & CPs", nav_graph: "Graph & Activity",
     btn_manual: "Paste JSON",
+    btn_share: "🔗 Share",
+    btn_reset_filters: "Reset filters",
+    btn_copy_route: "Copy",
+    btn_filters_show: "⚙ Filters",
+    btn_filters_hide: "✕ Hide filters",
     players_hdr: "Players & Targets (?)", inc_no_tgt: "Exclude maps beaten by friends without target",
     sort_hdr: "Sorting & Weights (?)",
     range_time: "Time (min) (?):", range_skill: "Median skill (?):", range_pts: "Map points (?):",
@@ -1084,12 +1163,12 @@ const I18N = {
     man_title: "Load Profile Manually (no proxy needed)",
     man_desc: "Enter a nickname, click «Open JSON», copy all text (Ctrl+A → Ctrl+C) and paste it below. Cached for 10 min.",
     man_open: "Open JSON ↗", man_apply: "Save profile to cache",
-    add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map / mapper...", mp_ph: "Type map or mapper name...",
+    add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map / mapper... (/)", mp_ph: "Type map or mapper name...",
     bias_easy: "Prefer easier: +{v} (?)", bias_hard: "Prefer harder: {v} (?)", bias_zero: "Skill neutral: 0.0 (?)",
     speed_lbl: "Speed importance: {v} (?)", alpha_lbl: "Skill reference: {v}% (?)",
     min_duo_lbl: "Duo % min: {v}% (?)", max_duo_lbl: "Duo % max: {v}% (?)",
     tips: {
-      players_tip: "1 to 10 players. Leave target empty for helper friends.",
+      players_tip: "1 to 10 players. Leave target empty for helper friends. Press Enter to run.",
       inc_no_tgt_tip: "When enabled, excludes maps beaten by helper friends too.",
       sort_tip: "Controls route ranking order.",
       bias_tip: "> 0: prefer easier maps.\n0.0: neutral.\n< 0: prefer harder maps (challenge).",
@@ -1102,9 +1181,10 @@ const I18N = {
       col_category: "DDNet server category.", col_stars: "Mapper star rating (0–5★).",
       col_points: "Rank points awarded.", col_entry: "Entry skill (15th percentile).",
       col_median: "Median skill (50th percentile).", col_time: "Median first-completion time.",
+      col_pts_hour: "Estimated farm rate (points / median hour, min 1.2m).",
       col_duo: "% of 2-player teamrace finishes.",
       col_replay: "Replayability: total finishes divided by unique finishers.",
-      col_mapper: "Map author (click to filter maps by this mapper).",
+      col_mapper: "Map author (click to filter strictly by this mapper).",
       col_mechanics: "Map tiles & weapons.", col_cp_act: "Open map details, preview & checkpoints."
     }
   }
@@ -1121,18 +1201,24 @@ let lastFetchedPlayers = null;
 let lastSelectedRows = [];
 let routeNamesSet = new Set();
 let displayedRows = [];
+let tableLimit = TABLE_PAGE_SIZE;
+let exactMapperFilter = "";
 let colSortState = {};
 let selectedMapName = null;
 let mdPreviewVisible = true;
 let pageScrollLocked = false;
+let pendingUrlMap = null;
+let pendingUrlGraph = false;
 
 let graphPlayersData = [];
 let graphSeriesCache = [];
+let graphBaseCanvas = null;
 let graphMetric = "pts"; // pts | peak | skill | maps
 let graphAxis = "dates"; // dates | day0
 let graphTf = "all";
 let graphFullBounds = null;
 let graphViewBounds = null;
+let graphRafPending = false;
 
 // Activity Zoom & Day Drilldown State
 let actPlayerIdx = 0;
@@ -1143,6 +1229,7 @@ let actFullBounds = null;
 let actViewBounds = null;
 let actBarHitboxes = [];
 let actSelectedDay = null;
+let actRafPending = false;
 let cmpIdxA = 0, cmpIdxB = 1;
 
 function loadState() {
@@ -1184,6 +1271,10 @@ function fmtDur(sec) {
   if (state.lang === "en") return h > 0 ? `${h}h ${String(m).padStart(2,"0")}m` : `${m}m`;
   return h > 0 ? `${h}ч ${String(m).padStart(2,"0")}м` : `${m}м`;
 }
+function calcPtsHour(m) {
+  if (!m || m.points <= 0) return 0;
+  return Math.round(m.points / Math.max((m.median_time_sec || 0) / 3600, 0.02));
+}
 function fmtStars(st) {
   const n = Number(st) || 0;
   return (n >= 0 && n <= 5) ? ("★".repeat(n) + "☆".repeat(5 - n)) : `${n}★`;
@@ -1209,6 +1300,43 @@ function toast(msg) {
 }
 const $ = (id) => document.getElementById(id);
 
+async function fetchWithTimeout(url, opts = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error(state.lang === "en"
+        ? `Request timed out (${Math.round(timeoutMs / 1000)}s)`
+        : `Таймаут запроса (${Math.round(timeoutMs / 1000)} сек)`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function copyShareLink(params) {
+  try {
+    const url = new URL(window.location.href);
+    url.search = "";
+    for (const [k, v] of Object.entries(params)) {
+      if (v) url.searchParams.set(k, v);
+    }
+    const str = url.toString();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(str)
+        .then(() => toast(state.lang === "en" ? "Share link copied!" : "Ссылка скопирована!"))
+        .catch(() => toast(str));
+    } else {
+      toast(str);
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 function lockPageScroll() {
   if (pageScrollLocked) return;
   const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
@@ -1223,12 +1351,47 @@ function unlockPageScroll() {
   pageScrollLocked = false;
 }
 
+function readInitialUrlParams() {
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const mapParam = sp.get("map");
+    const pParam = sp.get("p");
+    const tabParam = sp.get("tab");
+    if (mapParam) {
+      pendingUrlMap = mapParam;
+      switchMainTab("maps");
+      return;
+    }
+    if (pParam) {
+      const nicks = pParam.split(",").map(x => x.trim()).filter(Boolean).slice(0, 5);
+      if (nicks.length) {
+        state.graphNicks = nicks;
+        saveState();
+        pendingUrlGraph = true;
+        switchMainTab("graph");
+        return;
+      }
+    }
+    if (tabParam === "maps" || tabParam === "graph" || tabParam === "route") {
+      switchMainTab(tabParam);
+    }
+  } catch {}
+}
+
 function init() {
+  document.body.classList.add("tab-route");
+
   $("tabBtnRoute").onclick = () => switchMainTab("route");
   $("tabBtnMaps").onclick = () => switchMainTab("maps");
   $("tabBtnGraph").onclick = () => switchMainTab("graph");
   $("subCatsBtn").onclick = () => switchSubTab("cats");
   $("subMechsBtn").onclick = () => switchSubTab("mechs");
+
+  $("toggleFiltersBtn").onclick = () => {
+    const sb = $("routeSidebar");
+    sb.classList.toggle("collapsed-mobile");
+    updateToggleFiltersBtn();
+  };
 
   $("engravedPlaque").onclick = () => {
     switchMainTab("graph");
@@ -1242,10 +1405,12 @@ function init() {
     state.lang = state.lang === "ru" ? "en" : "ru";
     saveState();
     applyLanguage();
+    renderMapperFilterChip();
     recalcCurrentView();
     renderMapEmptyHints();
     if (selectedMapName) renderMapDetail();
     if (graphPlayersData.length) {
+      renderGraphLegend();
       prepareActivityData(false);
       renderAllCharts(false);
       renderActDayPanel();
@@ -1259,6 +1424,7 @@ function init() {
     $("settingsModal").style.display = "flex";
   };
   $("closeSettingsBtn").onclick = () => { $("settingsModal").style.display = "none"; };
+  $("settingsModal").onclick = (e) => { if (e.target === $("settingsModal")) $("settingsModal").style.display = "none"; };
   $("saveSettingsBtn").onclick = () => {
     state.workerUrl = $("workerUrlIn").value.trim().replace(/\/+$/, "");
     state.ratingUrl = $("ratingUrlIn").value.trim() || DEFAULT_RATING_URL;
@@ -1280,6 +1446,7 @@ function init() {
     $("manualModal").style.display = "flex";
   };
   $("manualCloseBtn").onclick = () => { $("manualModal").style.display = "none"; };
+  $("manualModal").onclick = (e) => { if (e.target === $("manualModal")) $("manualModal").style.display = "none"; };
   $("manualOpenBtn").onclick = () => {
     const nick = $("manualNickIn").value.trim();
     if (!nick) { toast(state.lang === "en" ? "Enter nickname first" : "Сначала впиши ник"); return; }
@@ -1306,6 +1473,8 @@ function init() {
   };
   $("incNoTgtChk").checked = state.incNoTgt;
   $("incNoTgtChk").onchange = () => { state.incNoTgt = $("incNoTgtChk").checked; saveState(); recalcCurrentView(); };
+
+  $("resetFiltersBtn").onclick = resetAllFilters;
 
   $("biasSlider").value = state.bias; $("speedSlider").value = state.speed; $("alphaSlider").value = state.alpha;
   $("minDuoSlider").value = state.minDuo; $("maxDuoSlider").value = state.maxDuo;
@@ -1341,22 +1510,23 @@ function init() {
   };
 
   ["minTimeIn","maxTimeIn","minSkillIn","maxSkillIn","minPtsIn","maxPtsIn","searchMapIn"].forEach(id => {
-    $(id).oninput = () => recalcCurrentView();
+    $(id).oninput = () => { tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
   });
   $("hideZeroChk").checked = state.hideZero;
-  $("hideZeroChk").onchange = () => { state.hideZero = $("hideZeroChk").checked; saveState(); recalcCurrentView(); };
+  $("hideZeroChk").onchange = () => { state.hideZero = $("hideZeroChk").checked; saveState(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
   $("autoSoloChk").checked = state.autoSolo;
-  $("autoSoloChk").onchange = () => { state.autoSolo = $("autoSoloChk").checked; saveState(); recalcCurrentView(); };
+  $("autoSoloChk").onchange = () => { state.autoSolo = $("autoSoloChk").checked; saveState(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
   $("showAllChk").checked = state.showAll;
-  $("showAllChk").onchange = () => { state.showAll = $("showAllChk").checked; saveState(); recalcCurrentView(); };
+  $("showAllChk").onchange = () => { state.showAll = $("showAllChk").checked; saveState(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
 
-  $("catAllBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => c !== "Fun"); saveState(); renderCats(); recalcCurrentView(); };
-  $("catChillBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => !["Brutal","Insane","Fun"].includes(c)); saveState(); renderCats(); recalcCurrentView(); };
-  $("catNoneBtn").onclick = () => { state.cats = []; saveState(); renderCats(); recalcCurrentView(); };
-  $("mechResetBtn").onclick = () => { state.reqMechs = []; state.excMechs = []; saveState(); renderMechs(); recalcCurrentView(); };
+  $("catAllBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => c !== "Fun"); saveState(); renderCats(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
+  $("catChillBtn").onclick = () => { state.cats = ALL_CATEGORIES.filter(c => !["Brutal","Insane","Fun"].includes(c)); saveState(); renderCats(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
+  $("catNoneBtn").onclick = () => { state.cats = []; saveState(); renderCats(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
+  $("mechResetBtn").onclick = () => { state.reqMechs = []; state.excMechs = []; saveState(); renderMechs(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(); };
 
   $("findRouteBtn").onclick = () => runWithProfiles();
-  $("catalogOnlyBtn").onclick = () => { lastFetchedPlayers = null; recalcCurrentView(true); };
+  $("catalogOnlyBtn").onclick = () => { lastFetchedPlayers = null; tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(true); };
+  $("copyRouteBtn").onclick = copyRouteList;
   $("exportBtn").onclick = exportTxt;
 
   // Maps & Checkpoints tab
@@ -1364,6 +1534,9 @@ function init() {
   $("mapSearchIn").onkeydown = (e) => { if (e.key === "Escape") $("mapSuggestions").style.display = "none"; };
   $("cpNumInput").oninput = renderCpEta;
   $("cpTimerInput").oninput = renderCpEta;
+  $("mdShareBtn").onclick = () => {
+    if (selectedMapName) copyShareLink({ map: selectedMapName });
+  };
   $("mdToggleIframeBtn").onclick = () => {
     mdPreviewVisible = !mdPreviewVisible;
     syncPreviewFrame();
@@ -1375,6 +1548,11 @@ function init() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) unlockPageScroll(); });
 
   // Progress Graph controls
+  $("graphShareBtn").onclick = () => {
+    const nicks = state.graphNicks.map(x => x.trim()).filter(Boolean).slice(0, 5);
+    if (!nicks.length) { toast(state.lang === "en" ? "Enter at least 1 nickname" : "Введи хотя бы 1 ник"); return; }
+    copyShareLink({ tab: "graph", p: nicks.join(",") });
+  };
   $("graphAddPlayerBtn").onclick = () => {
     if (state.graphNicks.length < 5) { state.graphNicks.push(""); saveState(); renderGraphPlayers(); }
   };
@@ -1421,6 +1599,24 @@ function init() {
     };
   });
 
+  // Global keyboard shortcuts: '/' focuses search, 'Escape' closes modals/suggestions
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if ($("settingsModal").style.display === "flex") $("settingsModal").style.display = "none";
+      if ($("manualModal").style.display === "flex") $("manualModal").style.display = "none";
+      $("mapSuggestions").style.display = "none";
+      return;
+    }
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    if (e.key === "/" && !["input", "textarea", "select"].includes(tag) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!$("viewRoute").classList.contains("hidden")) {
+        e.preventDefault(); $("searchMapIn").focus(); $("searchMapIn").select();
+      } else if (!$("viewMaps").classList.contains("hidden")) {
+        e.preventDefault(); $("mapSearchIn").focus(); $("mapSearchIn").select();
+      }
+    }
+  });
+
   setupGraphInteractions();
   setupActivityInteractions();
   window.addEventListener("resize", () => {
@@ -1436,10 +1632,13 @@ function init() {
   renderGraphPlayers();
   renderCats();
   renderMechs();
+  readInitialUrlParams();
   loadRatingData(false);
 }
 
 function switchMainTab(tab) {
+  document.body.classList.toggle("tab-route", tab === "route");
+  if (tab === "route") window.scrollTo(0, 0);
   if (tab !== "maps") unlockPageScroll();
   $("viewRoute").classList.toggle("hidden", tab !== "route");
   $("viewMaps").classList.toggle("hidden", tab !== "maps");
@@ -1470,6 +1669,11 @@ function switchSubTab(t) {
   }
 }
 
+function updateToggleFiltersBtn() {
+  const collapsed = $("routeSidebar").classList.contains("collapsed-mobile");
+  $("toggleFiltersBtn").textContent = tr(collapsed ? "btn_filters_show" : "btn_filters_hide");
+}
+
 function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
@@ -1487,6 +1691,7 @@ function applyLanguage() {
   $("mapSearchIn").placeholder = tr("mp_ph");
   $("addPlayerBtn").textContent = tr("add_friend");
   updatePreviewToggleBtn();
+  updateToggleFiltersBtn();
 
   const sel = $("sortSelect");
   sel.innerHTML = SORT_MODES.map(m =>
@@ -1523,6 +1728,50 @@ function updateDuoLabels() {
   $("maxDuoLabel").textContent = tr("max_duo_lbl").replace("{v}", state.maxDuo);
 }
 
+function resetAllFilters() {
+  state.sort = "balance";
+  state.bias = 1.0; state.speed = 1.0; state.alpha = 0.6;
+  state.minDuo = 0; state.maxDuo = 100;
+  state.cats = ALL_CATEGORIES.filter(c => c !== "Fun");
+  state.reqMechs = []; state.excMechs = [];
+  state.hideZero = true; state.autoSolo = true;
+  exactMapperFilter = "";
+  tableLimit = TABLE_PAGE_SIZE;
+
+  $("sortSelect").value = state.sort;
+  $("biasSlider").value = state.bias;
+  $("speedSlider").value = state.speed;
+  $("alphaSlider").value = state.alpha;
+  $("minDuoSlider").value = state.minDuo;
+  $("maxDuoSlider").value = state.maxDuo;
+  ["minTimeIn","maxTimeIn","minSkillIn","maxSkillIn","minPtsIn","maxPtsIn","searchMapIn"].forEach(id => { $(id).value = ""; });
+  $("hideZeroChk").checked = true;
+  $("autoSoloChk").checked = true;
+
+  saveState();
+  updateSliderLabels(); updateDuoLabels();
+  renderCats(); renderMechs(); renderMapperFilterChip();
+  recalcCurrentView(true);
+  toast(state.lang === "en" ? "Filters reset" : "Фильтры сброшены");
+}
+
+function renderMapperFilterChip() {
+  const chip = $("mapperFilterChip");
+  if (!exactMapperFilter) {
+    chip.classList.add("hidden");
+    chip.innerHTML = "";
+    return;
+  }
+  chip.classList.remove("hidden");
+  chip.innerHTML = `${state.lang === "en" ? "Mapper:" : "Маппер:"} <b>${esc(exactMapperFilter)}</b> <button id="clearMapperChipBtn" title="Clear">✕</button>`;
+  $("clearMapperChipBtn").onclick = () => {
+    exactMapperFilter = "";
+    tableLimit = TABLE_PAGE_SIZE;
+    renderMapperFilterChip();
+    recalcCurrentView();
+  };
+}
+
 function renderPlayers() {
   const wrap = $("playersList");
   wrap.innerHTML = "";
@@ -1533,9 +1782,27 @@ function renderPlayers() {
 
     const nIn = document.createElement("input"); nIn.type = "text"; nIn.value = p.nick; nIn.placeholder = nPh;
     nIn.oninput = () => { state.players[idx].nick = nIn.value; saveState(); };
+    nIn.onkeydown = (e) => { if (e.key === "Enter") runWithProfiles(); };
 
     const tIn = document.createElement("input"); tIn.type = "text"; tIn.className = "mono"; tIn.value = p.target; tIn.placeholder = tPh;
-    tIn.oninput = () => { state.players[idx].target = tIn.value; saveState(); };
+    tIn.oninput = () => {
+      state.players[idx].target = tIn.value;
+      saveState();
+      // Live recalculation when profile is already fetched
+      if (lastFetchedPlayers) {
+        const nick = state.players[idx].nick.trim();
+        const fp = lastFetchedPlayers.find(x => x.nick === nick);
+        if (fp) {
+          const tStr = tIn.value.trim();
+          if (!tStr) { fp.target = null; recalcCurrentView(); }
+          else {
+            const parsed = parseInt(tStr, 10);
+            if (Number.isFinite(parsed)) { fp.target = parsed; recalcCurrentView(); }
+          }
+        }
+      }
+    };
+    tIn.onkeydown = (e) => { if (e.key === "Enter") runWithProfiles(); };
 
     const delBtn = document.createElement("button"); delBtn.className = "btn-del"; delBtn.textContent = "✕";
     delBtn.disabled = state.players.length <= 1;
@@ -1574,7 +1841,7 @@ function renderCats() {
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = enabled.has(cat);
     cb.onchange = () => {
       const s = new Set(state.cats); if (cb.checked) s.add(cat); else s.delete(cat);
-      state.cats = Array.from(s); saveState(); recalcCurrentView();
+      state.cats = Array.from(s); saveState(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView();
     };
     lbl.append(cb, document.createTextNode(cat)); grid.appendChild(lbl);
   });
@@ -1596,7 +1863,7 @@ function renderMechs() {
         r.delete(key); e.delete(key);
         if (val === "+") r.add(key); if (val === "-") e.add(key);
         state.reqMechs = Array.from(r); state.excMechs = Array.from(e);
-        saveState(); renderMechs(); recalcCurrentView();
+        saveState(); renderMechs(); tableLimit = TABLE_PAGE_SIZE; recalcCurrentView();
       };
       seg.appendChild(b);
     });
@@ -1654,13 +1921,22 @@ function buildRatingIndexes() {
 async function loadRatingData(bust = false) {
   try {
     const url = bust ? `${state.ratingUrl}?t=${Date.now()}` : state.ratingUrl;
-    const resp = await fetch(url);
+    const resp = await fetchWithTimeout(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     allMaps = await resp.json();
     buildRatingIndexes();
     updateDbBadge();
     recalcCurrentView(true);
     renderMapEmptyHints();
+    if (pendingUrlMap) {
+      const targetMap = pendingUrlMap;
+      pendingUrlMap = null;
+      if (mapRatingByName[targetMap]) openMapDetails(targetMap);
+    }
+    if (pendingUrlGraph) {
+      pendingUrlGraph = false;
+      buildProgressGraph();
+    }
     if (selectedMapName) renderMapDetail();
     if (graphPlayersData.length) renderDnaAndCompare();
   } catch (e) {
@@ -1673,7 +1949,7 @@ async function ensureCheckpointsLoaded() {
   if (checkpointsData !== null) return true;
   $("cpDbCount").textContent = state.lang === "en" ? "Loading..." : "Загрузка...";
   try {
-    const resp = await fetch(state.cpUrl);
+    const resp = await fetchWithTimeout(state.cpUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     checkpointsData = await resp.json();
     const cnt = Object.keys(checkpointsData).length;
@@ -1727,7 +2003,7 @@ async function fetchPlayerSmart(nick, needHistory = false) {
 
   const base = (state.workerUrl || "").trim().replace(/\/+$/, "");
   if (base) {
-    const resp = await fetch(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
+    const resp = await fetchWithTimeout(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
     const norm = normalizePlayerPayload(nick, data);
@@ -1735,7 +2011,7 @@ async function fetchPlayerSmart(nick, needHistory = false) {
   }
 
   try {
-    const resp = await fetch(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`);
+    const resp = await fetchWithTimeout(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`);
     if (resp.status === 404) throw new Error(`Player '${nick}' not found`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
@@ -1777,7 +2053,7 @@ async function runWithProfiles() {
       const prof = await fetchPlayerSmart(active[i].nick, false);
       fetched.push({ nick: active[i].nick, target: active[i].target, pts: prof.pts, done: prof.done });
     }
-    lastFetchedPlayers = fetched; recalcCurrentView(true);
+    lastFetchedPlayers = fetched; tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(true);
   } catch (e) { toast(e.message); }
   finally { btn.disabled = false; btn.textContent = tr("btn_find"); }
 }
@@ -1794,7 +2070,7 @@ function sortCandidates(cands) {
   const effSkill = (m) => (1 - alpha) * m.entry_skill_pts + alpha * m.median_skill_pts;
   const cost = (m) => Math.max(0, bias) * (effSkill(m) / 1000) + wT * (m.median_time_sec / 1800);
 
-  if (key === "pts_hour") cands.sort((a,b) => (b.points / Math.max(b.median_time_sec / 3600, 0.02)) - (a.points / Math.max(a.median_time_sec / 3600, 0.02)) || a.median_skill_pts - b.median_skill_pts);
+  if (key === "pts_hour") cands.sort((a,b) => calcPtsHour(b) - calcPtsHour(a) || a.median_skill_pts - b.median_skill_pts);
   else if (key === "easy_fast") cands.sort((a,b) => cost(a) - cost(b) || b.points - a.points);
   else if (key === "easy_med") cands.sort((a,b) => a.median_skill_pts - b.median_skill_pts || a.entry_skill_pts - b.entry_skill_pts || b.points - a.points);
   else if (key === "easy_entry") cands.sort((a,b) => a.entry_skill_pts - b.entry_skill_pts || a.median_skill_pts - b.median_skill_pts || b.points - a.points);
@@ -1861,6 +2137,7 @@ function recalcCurrentView(forceRender = false) {
     if (maxS !== null && m.median_skill_pts > maxS) continue;
     if (minP !== null && m.points < minP) continue;
     if (maxP !== null && m.points > maxP) continue;
+    if (exactMapperFilter && (m.mapper || "") !== exactMapperFilter) continue;
     if (q) {
       const hitMap = m.map.toLowerCase().includes(q);
       const hitMapper = (m.mapper || "").toLowerCase().includes(q);
@@ -1903,14 +2180,17 @@ function renderTable(rows) {
   displayedRows = rows;
   const tbody = $("routeTableBody");
   const mechMap = Object.fromEntries(MECHANICS.map(([k, r, e]) => [k, state.lang === "en" ? e : r]));
+  const visibleRows = rows.slice(0, tableLimit);
 
-  tbody.innerHTML = rows.slice(0, 600).map((m, idx) => {
+  tbody.innerHTML = visibleRows.map((m, idx) => {
     const inRoute = routeNamesSet.has(m.map);
     const cls = inRoute ? ((idx + 1) % 2 === 0 ? "even" : "odd") : "extra";
     const mechs = (m.mechanics || []).map(t => mechMap[t] || t).join(", ");
     const ddUrl = `https://ddnet.org/maps/${encodeURIComponent(m.map)}`;
     const rep = m.replay_ratio ? `${m.replay_ratio}×` : "—";
     const mapperStr = m.mapper || "—";
+    const ph = calcPtsHour(m);
+    const phStr = ph > 0 ? ph.toLocaleString() : "—";
     return `<tr class="${cls}">
       <td class="mono" style="color:var(--muted)">${idx + 1}</td>
       <td class="map-cell" data-copy="${esc(m.map)}">${esc(m.map)} <a href="${ddUrl}" target="_blank" onclick="event.stopPropagation()">↗</a></td>
@@ -1920,6 +2200,7 @@ function renderTable(rows) {
       <td class="mono">${m.entry_skill_pts.toLocaleString()}</td>
       <td class="mono">${m.median_skill_pts.toLocaleString()}</td>
       <td class="mono">${fmtDur(m.median_time_sec)}</td>
+      <td class="mono" style="color:#9fc2f5">${phStr}</td>
       <td class="mono">${m.duo_percent}%</td>
       <td class="mono" style="color:var(--muted)">${rep}</td>
       <td class="mapper-cell" style="cursor:pointer;color:#9fc2f5;" data-mapper="${esc(m.mapper || "")}">${esc(mapperStr)}</td>
@@ -1939,7 +2220,9 @@ function renderTable(rows) {
     td.onclick = () => {
       const mp = td.getAttribute("data-mapper");
       if (!mp) return;
-      $("searchMapIn").value = mp;
+      exactMapperFilter = mp;
+      tableLimit = TABLE_PAGE_SIZE;
+      renderMapperFilterChip();
       recalcCurrentView();
       toast(`${state.lang === "en" ? "Filtered by mapper:" : "Фильтр по мапперу:"} ${mp}`);
     };
@@ -1947,6 +2230,35 @@ function renderTable(rows) {
   tbody.querySelectorAll(".cp-mini-btn").forEach(btn => {
     btn.onclick = () => openMapDetails(btn.getAttribute("data-cp-map"));
   });
+
+  renderTableMoreBar(visibleRows.length, rows.length);
+}
+
+function renderTableMoreBar(shown, total) {
+  const bar = $("tableMoreBar");
+  if (total <= shown) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+    return;
+  }
+  const en = state.lang === "en";
+  const nextStep = Math.min(TABLE_PAGE_SIZE, total - shown);
+  bar.classList.remove("hidden");
+  bar.innerHTML = `
+    <span class="mono">${en ? `Showing ${shown.toLocaleString()} of ${total.toLocaleString()} maps` : `Показано ${shown.toLocaleString()} из ${total.toLocaleString()} карт`}</span>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-sm" id="showMoreBtn">+${nextStep}</button>
+      <button class="btn-sm" id="showAllRowsBtn">${en ? "Show all" : "Показать все"}</button>
+    </div>
+  `;
+  $("showMoreBtn").onclick = () => {
+    tableLimit += TABLE_PAGE_SIZE;
+    renderTable(displayedRows);
+  };
+  $("showAllRowsBtn").onclick = () => {
+    tableLimit = displayedRows.length;
+    renderTable(displayedRows);
+  };
 }
 
 function sortDisplayedByCol(col) {
@@ -1956,7 +2268,8 @@ function sortDisplayedByCol(col) {
   const fns = {
     map: m => m.map.toLowerCase(), category: m => m.category.toLowerCase(),
     stars: m => m.stars, points: m => m.points, entry: m => m.entry_skill_pts,
-    median: m => m.median_skill_pts, time: m => m.median_time_sec, duo: m => m.duo_percent,
+    median: m => m.median_skill_pts, time: m => m.median_time_sec,
+    pts_hour: m => calcPtsHour(m), duo: m => m.duo_percent,
     replay: m => m.replay_ratio || 0, mapper: m => (m.mapper || "").toLowerCase(),
     mechanics: m => (m.mechanics || []).length,
   };
@@ -1968,17 +2281,37 @@ function sortDisplayedByCol(col) {
   renderTable(copy);
 }
 
+function copyRouteList() {
+  if (!displayedRows.length) {
+    toast(state.lang === "en" ? "Nothing to copy" : "Список пуст");
+    return;
+  }
+  const sourceRows = lastFetchedPlayers
+    ? displayedRows.filter(m => routeNamesSet.has(m.map))
+    : displayedRows.slice(0, 100);
+  const lines = [
+    $("summaryRoute").textContent,
+    ...sourceRows.map((m, i) => `${i + 1}. ${m.map} (+${m.points} pts, ~${fmtDur(m.median_time_sec)})`)
+  ];
+  const txt = lines.join("\n");
+  navigator.clipboard?.writeText(txt)
+    .then(() => toast(state.lang === "en" ? `Copied ${sourceRows.length} maps` : `Скопировано карт: ${sourceRows.length}`))
+    .catch(() => toast(state.lang === "en" ? "Clipboard error" : "Не удалось скопировать"));
+}
+
 function exportTxt() {
   if (!displayedRows.length) return;
   const lines = [
     `DDNet Route (${new Date().toISOString().slice(0,16).replace("T"," ")})`,
     $("summaryPlayers").textContent, $("summaryRoute").textContent, "-".repeat(75),
     ...displayedRows.map((m, i) =>
-      `${i+1}. ${m.map} [${m.category}, ${m.stars}★] +${m.points} pts | entry ${m.entry_skill_pts} / med ${m.median_skill_pts} | ~${fmtDur(m.median_time_sec)} | duo ${m.duo_percent}%`
+      `${i+1}. ${m.map} [${m.category}, ${m.stars}★] +${m.points} pts | entry ${m.entry_skill_pts} / med ${m.median_skill_pts} | ~${fmtDur(m.median_time_sec)} | ${calcPtsHour(m)} pts/h | duo ${m.duo_percent}%`
     )
   ];
   const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ddnet_route.txt"; a.click();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "ddnet_route.txt"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ============================================================================
@@ -2075,7 +2408,7 @@ function renderMapDetail() {
   const popPct = Math.max(1, Math.round((popRank / totalMaps) * 100));
   const catMed = catMedSkillByName[m.category] || 0;
   const catMedStr = catMed > 0
-    ? (en ? `${m.category} med: ${catMed.toLocaleString()} pts` : `Мед. ${m.category}: ${catMed.toLocaleString()} pts`)
+    ? (en ? `${esc(m.category)} med: ${catMed.toLocaleString()} pts` : `Мед. ${esc(m.category)}: ${catMed.toLocaleString()} pts`)
     : esc(m.category);
 
   $("mdStatsGrid").innerHTML = `
@@ -2345,6 +2678,20 @@ function buildPlayerSeries(prof) {
   return pts;
 }
 
+function findClosestPoint(pts, targetX) {
+  let lo = 0, hi = pts.length - 1;
+  if (hi <= 0) return pts[0];
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].x < targetX) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(pts[lo - 1].x - targetX) <= Math.abs(pts[lo].x - targetX)) {
+    return pts[lo - 1];
+  }
+  return pts[lo];
+}
+
 function computeFullBounds(seriesList) {
   let minX = Infinity, maxX = -Infinity;
   for (const s of seriesList) {
@@ -2366,6 +2713,12 @@ function applyTimeframeBounds() {
   graphViewBounds = (!win || (maxX - minX) <= win) ? { minX, maxX } : { minX: maxX - win, maxX };
 }
 
+function renderGraphLegend() {
+  $("graphLegend").innerHTML = graphSeriesCache.map(s =>
+    `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${esc(s.nick)}</span>`
+  ).join("");
+}
+
 function renderAllCharts(resetBounds = true) {
   graphSeriesCache = graphPlayersData.map((p, idx) => ({
     nick: p.nick,
@@ -2378,6 +2731,7 @@ function renderAllCharts(resetBounds = true) {
     applyTimeframeBounds();
   }
 
+  renderGraphLegend();
   renderGraphSummary();
   renderMainCanvasChart();
   renderActivityCanvas();
@@ -2491,22 +2845,46 @@ function formatXLabel(xv, spanSec, axisMode, en) {
   return d.toISOString().slice(0, 7);
 }
 
+function blitGraphBase() {
+  const canvas = $("graphCanvas");
+  if (!canvas || !canvas._meta || !graphBaseCanvas) return;
+  const ctx = canvas.getContext("2d");
+  const { W, H, dpr } = canvas._meta;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(graphBaseCanvas, 0, 0);
+  ctx.restore();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function renderMainCanvasChart() {
   const canvas = $("graphCanvas");
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   const W = Math.max(300, rect.width || 800), H = 390;
-  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
+  const pwPx = Math.round(W * dpr), phPx = Math.round(H * dpr);
+
+  if (canvas.width !== pwPx || canvas.height !== phPx) {
+    canvas.width = pwPx; canvas.height = phPx;
+  }
+  if (!graphBaseCanvas) graphBaseCanvas = document.createElement("canvas");
+  if (graphBaseCanvas.width !== pwPx || graphBaseCanvas.height !== phPx) {
+    graphBaseCanvas.width = pwPx; graphBaseCanvas.height = phPx;
+  }
+
+  const ctx = graphBaseCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
 
   const seriesList = graphSeriesCache;
-  $("graphLegend").innerHTML = seriesList.map(s =>
-    `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${esc(s.nick)}</span>`
-  ).join("");
-
-  ctx.clearRect(0, 0, W, H);
-  if (!seriesList.length || !graphViewBounds) return;
+  if (!seriesList.length || !graphViewBounds) {
+    canvas._meta = null;
+    const vctx = canvas.getContext("2d");
+    vctx.setTransform(1, 0, 0, 1, 0, 0);
+    vctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
 
   const en = state.lang === "en";
   const pad = { l: 60, r: 22, t: 20, b: 36 };
@@ -2593,7 +2971,9 @@ function renderMainCanvasChart() {
     }
   }
   ctx.restore();
-  canvas._meta = { pad, minX, maxX, spanX, minY, maxY, toX, toY, W, H, fullMaxX };
+
+  canvas._meta = { pad, minX, maxX, spanX, minY, maxY, toX, toY, W, H, dpr, fullMaxX };
+  blitGraphBase();
 }
 
 function setupGraphInteractions() {
@@ -2620,7 +3000,10 @@ function setupGraphInteractions() {
     if (newMax > graphFullBounds.maxX) { newMax = graphFullBounds.maxX; newMin = Math.max(graphFullBounds.minX, newMax - newSpan); }
     graphViewBounds = { minX: newMin, maxX: newMax };
     $("graphRangePills").querySelectorAll(".tf-pill[data-tf]").forEach(b => b.classList.remove("active"));
-    renderMainCanvasChart();
+    if (!graphRafPending) {
+      graphRafPending = true;
+      requestAnimationFrame(() => { graphRafPending = false; renderMainCanvasChart(); });
+    }
   }, { passive: false });
 
   canvas.addEventListener("dblclick", () => { if (graphFullBounds) $("graphResetZoomBtn").click(); });
@@ -2638,14 +3021,22 @@ function setupGraphInteractions() {
       if (newMax > graphFullBounds.maxX) { newMax = graphFullBounds.maxX; newMin = Math.max(graphFullBounds.minX, newMax - span); }
       graphViewBounds = { minX: newMin, maxX: newMax };
       $("graphRangePills").querySelectorAll(".tf-pill[data-tf]").forEach(b => b.classList.remove("active"));
-      renderMainCanvasChart();
+      if (!graphRafPending) {
+        graphRafPending = true;
+        requestAnimationFrame(() => { graphRafPending = false; renderMainCanvasChart(); });
+      }
       return;
     }
 
     const mx = e.clientX - rect.left;
-    if (mx < pad.l || mx > W - pad.r) { tip.style.display = "none"; return; }
+    if (mx < pad.l || mx > W - pad.r) {
+      tip.style.display = "none";
+      blitGraphBase();
+      return;
+    }
     const targetX = minX + ((mx - pad.l) / pw) * spanX;
-    renderMainCanvasChart();
+    // Fast offscreen blit instead of full chart redraw
+    blitGraphBase();
     const ctx = canvas.getContext("2d");
     ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(mx, pad.t); ctx.lineTo(mx, H - pad.b); ctx.stroke(); ctx.restore();
@@ -2660,11 +3051,7 @@ function setupGraphInteractions() {
         dotX = targetX;
         isOnTail = true;
       } else {
-        let bestDist = Infinity;
-        for (const pt of s.pts) {
-          const d = Math.abs(pt.x - targetX);
-          if (d < bestDist) { bestDist = d; best = pt; }
-        }
+        best = findClosestPoint(s.pts, targetX);
         dotX = best.x;
       }
 
@@ -2698,7 +3085,7 @@ function setupGraphInteractions() {
     if (ty + 180 > window.innerHeight) ty = Math.max(8, e.clientY - 140);
     tip.style.left = tx + "px"; tip.style.top = ty + "px";
   });
-  canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; if (!isDragging && graphSeriesCache.length) renderMainCanvasChart(); });
+  canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; if (!isDragging && graphSeriesCache.length) blitGraphBase(); });
 }
 
 // ============================================================================
@@ -3135,7 +3522,10 @@ function setupActivityInteractions() {
     if (nMax > actFullBounds.maxTs) { nMax = actFullBounds.maxTs; nMin = Math.max(actFullBounds.minTs, nMax - newSpan); }
     actViewBounds = { minTs: nMin, maxTs: nMax };
     $("actRangePills").querySelectorAll(".tf-pill[data-atf]").forEach(b => b.classList.remove("active"));
-    renderActivityCanvas();
+    if (!actRafPending) {
+      actRafPending = true;
+      requestAnimationFrame(() => { actRafPending = false; renderActivityCanvas(); });
+    }
   }, { passive: false });
 
   canvas.addEventListener("click", (e) => {
@@ -3166,7 +3556,10 @@ function setupActivityInteractions() {
       if (nMin < actFullBounds.minTs) { nMin = actFullBounds.minTs; nMax = nMin + span; }
       if (nMax > actFullBounds.maxTs) { nMax = actFullBounds.maxTs; nMin = Math.max(actFullBounds.minTs, nMax - span); }
       actViewBounds = { minTs: nMin, maxTs: nMax };
-      renderActivityCanvas();
+      if (!actRafPending) {
+        actRafPending = true;
+        requestAnimationFrame(() => { actRafPending = false; renderActivityCanvas(); });
+      }
       tip.style.display = "none";
       return;
     }
