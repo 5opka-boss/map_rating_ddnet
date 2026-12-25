@@ -3304,6 +3304,19 @@ function strokeRoundedSquare(ctx, x, y, w, h, r) {
   ctx.stroke();
 }
 
+function drawTopRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h);
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+  ctx.fill();
+}
+
 function renderActivityCanvas() {
   const p = graphPlayersData[actPlayerIdx];
   if (!p || !actViewBounds || $("activityBox").classList.contains("hidden")) return;
@@ -3312,11 +3325,23 @@ function renderActivityCanvas() {
   const startDay = Math.floor(actViewBounds.minTs / 86400) * 86400;
   const endDay = Math.floor(actViewBounds.maxTs / 86400) * 86400;
   const spanDays = Math.round((endDay - startDay) / 86400) + 1;
-  const isDaily = spanDays <= 310;
 
-  $("activityTitle").textContent = en
-    ? `Activity (${isDaily ? `${spanDays} days` : "Monthly"} — ${p.nick})`
-    : `Активность (${isDaily ? `сетка ${spanDays} дн.` : "по месяцам"} — ${p.nick})`;
+  // 3 adaptive modes: <=120d Daily Bars | 121..400d Heatmap | >400d Monthly Bars
+  const mode = spanDays <= 120 ? "dailyBars" : (spanDays <= 400 ? "heatmap" : "monthly");
+
+  if (mode === "dailyBars") {
+    $("activityTitle").textContent = en
+      ? `Activity (daily bars, ${spanDays}d — ${p.nick})`
+      : `Активность (по дням, ${spanDays} дн. — ${p.nick})`;
+  } else if (mode === "heatmap") {
+    $("activityTitle").textContent = en
+      ? `Activity (heatmap, ${spanDays}d — ${p.nick})`
+      : `Активность (сетка, ${spanDays} дн. — ${p.nick})`;
+  } else {
+    $("activityTitle").textContent = en
+      ? `Activity (monthly — ${p.nick})`
+      : `Активность (по месяцам — ${p.nick})`;
+  }
 
   const canvas = $("activityCanvas");
   const dpr = window.devicePixelRatio || 1;
@@ -3328,7 +3353,162 @@ function renderActivityCanvas() {
   ctx.clearRect(0, 0, W, H);
   actBarHitboxes = [];
 
-  if (isDaily) {
+  const monthsShort = en
+    ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    : ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+  const wdNames = en ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+
+  // ================= MODE 1: DAILY VERTICAL BARS (<= 120d) =================
+  if (mode === "dailyBars") {
+    const pad = { l: 44, r: 14, t: 24, b: 30 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    const days = [];
+    let rawMaxH = 0;
+    let totalFin = 0;
+    for (let ts = startDay; ts <= endDay; ts += 86400) {
+      const dObj = new Date(ts * 1000);
+      const dStr = dObj.toISOString().slice(0, 10);
+      const hrs = actDailyMap.get(dStr) || 0;
+      const fin = actFinishesByDay.get(dStr);
+      if (hrs > rawMaxH) rawMaxH = hrs;
+      if (fin && fin.count) totalFin += fin.count;
+      days.push({ ts, dObj, dStr, hrs, fin, dow: (dObj.getUTCDay() + 6) % 7 });
+    }
+    if (!days.length) return;
+
+    const maxH = rawMaxH <= 0 ? 4 : Math.max(4, Math.ceil(rawMaxH * 1.15));
+    const step = pw / days.length;
+    const barW = Math.max(2, Math.min(44, step * 0.72));
+    const toY = (h) => pad.t + ph - (h / maxH) * ph;
+
+    // Weekend & selected-day background bands
+    days.forEach((d, i) => {
+      const colX = pad.l + i * step;
+      if (d.dow >= 5) {
+        ctx.fillStyle = "rgba(255,255,255,0.025)";
+        ctx.fillRect(colX, pad.t, step, ph);
+      }
+      if (d.dStr === actSelectedDay) {
+        ctx.fillStyle = "rgba(79,143,247,0.16)";
+        ctx.fillRect(colX, pad.t, step, ph);
+      }
+    });
+
+    // Y-axis gridlines
+    ctx.font = "10.5px Consolas, monospace";
+    ctx.lineWidth = 1;
+    const yTicks = [0, maxH / 2, maxH];
+    yTicks.forEach(v => {
+      const y = Math.round(toY(v)) + 0.5;
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = "#8490a3"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      const lbl = `${Number.isInteger(v) ? v : v.toFixed(1)}${en ? "h" : "ч"}`;
+      ctx.fillText(lbl, pad.l - 6, y);
+    });
+
+    // Threshold guides (1h yellow / 4h red)
+    if (rawMaxH > 0) {
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      if (maxH >= 1.2) {
+        ctx.strokeStyle = "rgba(229,169,59,0.28)";
+        const y1 = Math.round(toY(1)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, y1); ctx.lineTo(W - pad.r, y1); ctx.stroke();
+      }
+      if (maxH >= 4.2) {
+        ctx.strokeStyle = "rgba(224,85,85,0.28)";
+        const y4 = Math.round(toY(4)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, y4); ctx.lineTo(W - pad.r, y4); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Bars & labels
+    const maxLabels = Math.max(5, Math.floor(pw / (step >= 46 ? 58 : 42)));
+    const labelEvery = Math.max(1, Math.ceil(days.length / maxLabels));
+    const showFullDate = step >= 42;
+
+    days.forEach((d, i) => {
+      const colX = pad.l + i * step;
+      const x = colX + (step - barW) / 2;
+      const colFill = dayColor(d.hrs);
+      const bh = d.hrs <= 0 ? 4 : Math.max(5, (d.hrs / maxH) * ph);
+      const y = pad.t + ph - bh;
+
+      ctx.fillStyle = colFill;
+      drawTopRoundedRect(ctx, x, y, barW, bh, Math.min(4, Math.max(1.5, barW * 0.25)));
+
+      if (d.dStr === actSelectedDay) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, barW - 1), Math.max(1, bh - 1));
+      }
+
+      // Hours label above active bar when wide enough
+      if (d.hrs > 0 && barW >= 22) {
+        ctx.fillStyle = "#e8edf5";
+        ctx.font = "600 10px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(d.hrs.toFixed(d.hrs < 10 ? 1 : 0), colX + step / 2, y - 3);
+      }
+
+      // Gold marker for days with new finishes
+      if (d.fin && d.fin.count > 0) {
+        const markY = (d.hrs > 0 && barW >= 22) ? Math.max(10, y - 16) : Math.max(10, y - 7);
+        if (barW >= 26) {
+          ctx.fillStyle = "#e5a93b";
+          ctx.font = "700 9.5px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(`★${d.fin.count}`, colX + step / 2, markY + 2);
+        } else if (step >= 5) {
+          ctx.beginPath();
+          ctx.arc(colX + step / 2, markY, Math.min(3, Math.max(1.8, step * 0.16)), 0, Math.PI * 2);
+          ctx.fillStyle = "#e5a93b";
+          ctx.fill();
+        }
+      }
+
+      // X-axis date ticks (always show month change if spaced)
+      const isFirst = i === 0;
+      const isMonthStart = d.dObj.getUTCDate() === 1;
+      if (isFirst || isMonthStart || i % labelEvery === 0) {
+        const dayNum = d.dObj.getUTCDate();
+        const monTxt = monthsShort[d.dObj.getUTCMonth()];
+        const txt = (showFullDate || isFirst || isMonthStart) ? `${dayNum} ${monTxt}` : `${dayNum}`;
+        ctx.fillStyle = isMonthStart ? "#cbd5e6" : "#8490a3";
+        ctx.font = isMonthStart ? "700 10px Consolas, monospace" : "10px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(txt, colX + step / 2, H - pad.b + 7);
+      }
+
+      actBarHitboxes.push({
+        x: colX, y: pad.t, w: step, h: ph,
+        kind: "day", label: d.dStr, hrs: d.hrs, color: colFill, startTs: d.ts, endTs: d.ts
+      });
+    });
+
+    // Helpful hint when selected range has zero playtime
+    if (rawMaxH <= 0 && totalFin === 0) {
+      ctx.fillStyle = "#5f6c82";
+      ctx.font = "600 12px Inter, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        en ? "No playtime logged in this range (click any day to inspect)" : "Нет сыгранных часов за этот период (клик по дню — детали)",
+        pad.l + pw / 2,
+        pad.t + ph * 0.45
+      );
+    }
+    return;
+  }
+
+  // ================= MODE 2: PROPORTIONAL HEATMAP (121..400d) ================
+  if (mode === "heatmap") {
     const pad = { l: 38, r: 14, t: 26, b: 14 };
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
 
@@ -3338,18 +3518,19 @@ function renderActivityCanvas() {
     const totalGridDays = Math.round((endDay - gridStartTs) / 86400) + 1;
     const numCols = Math.max(1, Math.ceil(totalGridDays / 7));
 
-    const stepX = pw / numCols;
     const stepY = ph / 7;
-    const gapX = Math.max(2, Math.min(6, Math.round(stepX * 0.12)));
-    const gapY = Math.max(2, Math.min(5, Math.round(stepY * 0.16)));
-    const cellW = Math.max(3, stepX - gapX);
+    const gapY = Math.max(2, Math.min(4, Math.round(stepY * 0.16)));
     const cellH = Math.max(4, stepY - gapY);
 
-    const gridTop = pad.t, gridLeft = pad.l;
-    const wdNames = en ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] : ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-    const monthsShort = en
-      ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-      : ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+    // Clamp width so heatmap cells stay clean squares/tiles and never stretch
+    const rawStepX = pw / numCols;
+    const gapX = Math.max(1, Math.min(4, Math.round(rawStepX * 0.14)));
+    const maxStepX = Math.round(cellH * 1.45) + gapX;
+    const stepX = Math.min(rawStepX, maxStepX);
+    const cellW = Math.max(3, stepX - gapX);
+    const gridW = numCols * stepX;
+    const gridLeft = pad.l + Math.max(0, (pw - gridW) / 2);
+    const gridTop = pad.t;
 
     ctx.font = "10.5px Consolas, monospace";
     ctx.fillStyle = "#8490a3";
@@ -3366,8 +3547,7 @@ function renderActivityCanvas() {
       for (let row = 0; row < 7; row++) {
         const ts = gridStartTs + (col * 7 + row) * 86400;
         if (ts < startDay || ts > endDay) continue;
-        const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
-        const ym = dStr.slice(0, 7);
+        const ym = new Date(ts * 1000).toISOString().slice(0, 7);
         if (ym !== lastMonth && x - lastLblX >= 46) {
           ctx.fillStyle = "#95a3b8";
           ctx.textAlign = "left";
@@ -3382,8 +3562,7 @@ function renderActivityCanvas() {
       for (let row = 0; row < 7; row++) {
         const ts = gridStartTs + (col * 7 + row) * 86400;
         if (ts < startDay || ts > endDay) continue;
-        const dObj = new Date(ts * 1000);
-        const dStr = dObj.toISOString().slice(0, 10);
+        const dStr = new Date(ts * 1000).toISOString().slice(0, 10);
         const hrs = actDailyMap.get(dStr) || 0;
         const fin = actFinishesByDay.get(dStr);
         const colFill = dayColor(hrs);
@@ -3399,20 +3578,7 @@ function renderActivityCanvas() {
           strokeRoundedSquare(ctx, x + 0.5, y + 0.5, cellW - 1, cellH - 1, radius);
         }
 
-        if (cellW >= 46) {
-          const dayNum = dObj.getUTCDate();
-          const monTxt = monthsShort[dObj.getUTCMonth()];
-          const txtColor = hrs <= 0 ? "#69768c" : hrs < 4.0 ? "#0a0d12" : "#ffffff";
-          ctx.fillStyle = txtColor;
-          ctx.font = "600 10.5px Consolas, monospace";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          const finTag = fin && fin.count > 0 && cellW >= 78 ? ` · ★${fin.count}` : "";
-          const label = cellW >= 105
-            ? (hrs > 0 ? `${dayNum} ${monTxt} · ${hrs.toFixed(1)}${en ? "h" : "ч"}${finTag}` : `${dayNum} ${monTxt}${finTag}`)
-            : (hrs > 0 ? `${dayNum} · ${hrs.toFixed(hrs < 10 ? 1 : 0)}${en ? "h" : "ч"}${finTag}` : `${dayNum}${finTag}`);
-          ctx.fillText(label, x + cellW / 2, y + cellH / 2 + 0.5);
-        } else if (fin && fin.count > 0 && cellW >= 7 && cellH >= 7) {
+        if (fin && fin.count > 0 && cellW >= 8 && cellH >= 8) {
           const dotR = Math.max(1.8, Math.min(3.1, cellW * 0.16));
           ctx.beginPath();
           ctx.arc(x + cellW - dotR - 1.5, y + dotR + 1.5, dotR, 0, Math.PI * 2);
@@ -3432,7 +3598,7 @@ function renderActivityCanvas() {
     return;
   }
 
-  // Monthly mode (bars)
+  // ================= MODE 3: MONTHLY VERTICAL BARS (> 400d) ==================
   const pad = { l: 44, r: 16, t: 22, b: 32 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const byMonth = new Map();
@@ -3467,15 +3633,15 @@ function renderActivityCanvas() {
   const labelEvery = Math.max(1, Math.ceil(bars.length / 12));
   bars.forEach((b, i) => {
     const x = pad.l + i * step + (step - barW) / 2;
-    const bh = b.hrs <= 0 ? 10 : Math.max(10, (b.hrs / maxH) * ph);
+    const bh = b.hrs <= 0 ? 4 : Math.max(6, (b.hrs / maxH) * ph);
     const y = pad.t + ph - bh;
 
     ctx.fillStyle = b.color;
-    ctx.fillRect(x, y, barW, bh);
+    drawTopRoundedRect(ctx, x, y, barW, bh, Math.min(4, Math.max(1.5, barW * 0.2)));
 
     if (b.hrs >= 1 && barW >= 18) {
       ctx.fillStyle = "#e8edf5"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.fillText(`${b.hrs.toFixed(b.hrs < 10 ? 1 : 0)}`, x + barW / 2, y - 2);
+      ctx.fillText(`${b.hrs.toFixed(b.hrs < 10 ? 1 : 0)}`, x + barW / 2, y - 3);
     }
     if (i % labelEvery === 0) {
       ctx.fillStyle = "#8490a3"; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -3484,7 +3650,6 @@ function renderActivityCanvas() {
     actBarHitboxes.push({ x: pad.l + i * step, y: pad.t, w: step, h: ph, ...b });
   });
 }
-
 function renderActDayPanel() {
   const panel = $("actDayPanel");
   const p = graphPlayersData[actPlayerIdx];
