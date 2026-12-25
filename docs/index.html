@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -850,6 +851,7 @@
         Колёсико — зум, зажатая ЛКМ — сдвиг, 2× клик — сброс зума.
       </span>
     </div>
+    <div id="graphStatusLine" class="mono" style="margin-top:6px; font-size:12px; color:var(--muted);"></div>
   </div>
 
   <div id="graphControlsBox" class="box hidden" style="padding:12px;">
@@ -969,7 +971,7 @@
       <button class="btn-sm" id="manualCloseBtn">✕</button>
     </div>
     <p style="margin:0; font-size:12px; color:var(--muted);" data-i18n="man_desc">
-      Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 10 мин.
+      Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 30 мин.
     </p>
     <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
       <input type="text" id="manualNickIn" placeholder="Ник в DDNet">
@@ -988,8 +990,8 @@
 const DEFAULT_WORKER_URL = "https://holy-lake-0f30.boonietoozers.workers.dev/";
 const DEFAULT_RATING_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_rating.json";
 const DEFAULT_CP_URL = "https://raw.githubusercontent.com/5opka-boss/map_rating_ddnet/main/maps_checkpoints.json";
-const PLAYER_TTL_MS = 10 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 12000;
+const PLAYER_TTL_MS = 30 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 20000;
 const TABLE_PAGE_SIZE = 600;
 const GRAPH_COLORS = ["#4ea8ff", "#2ec486", "#e5a93b", "#f472b6", "#a78bfa"];
 
@@ -1094,7 +1096,7 @@ const I18N = {
     cfg_rating_lbl: "URL базы maps_rating.json:", cfg_cp_lbl: "URL базы maps_checkpoints.json:",
     cfg_refresh: "Обновить кэш JSON", cfg_save: "Сохранить",
     man_title: "Загрузить профиль вручную (без прокси)",
-    man_desc: "Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 10 мин.",
+    man_desc: "Введи ник, нажми «Открыть JSON», скопируй весь текст (Ctrl+A → Ctrl+C) и вставь сюда. Профиль сохранится в кэше браузера на 30 мин.",
     man_open: "Открыть JSON ↗", man_apply: "Сохранить профиль в кэш",
     add_friend: "+ Друг", from: "от", to: "до", search_ph: "Поиск карты / маппера... (/)", mp_ph: "Введи название карты или маппера...",
     bias_easy: "Упор на лёгкость: +{v} (?)", bias_hard: "Упор на сложность: {v} (?)", bias_zero: "Скилл не важен: 0.0 (?)",
@@ -1161,7 +1163,7 @@ const I18N = {
     cfg_rating_lbl: "maps_rating.json URL:", cfg_cp_lbl: "maps_checkpoints.json URL:",
     cfg_refresh: "Refresh JSON cache", cfg_save: "Save",
     man_title: "Load Profile Manually (no proxy needed)",
-    man_desc: "Enter a nickname, click «Open JSON», copy all text (Ctrl+A → Ctrl+C) and paste it below. Cached for 10 min.",
+    man_desc: "Enter a nickname, click «Open JSON», copy all text (Ctrl+A → Ctrl+C) and paste it below. Cached for 30 min.",
     man_open: "Open JSON ↗", man_apply: "Save profile to cache",
     add_friend: "+ Friend", from: "min", to: "max", search_ph: "Search map / mapper... (/)", mp_ph: "Type map or mapper name...",
     bias_easy: "Prefer easier: +{v} (?)", bias_hard: "Prefer harder: {v} (?)", bias_zero: "Skill neutral: 0.0 (?)",
@@ -1296,7 +1298,7 @@ function toast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 2800);
 }
 const $ = (id) => document.getElementById(id);
 
@@ -1305,6 +1307,25 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error(state.lang === "en"
+        ? `Request timed out (${Math.round(timeoutMs / 1000)}s)`
+        : `Таймаут запроса (${Math.round(timeoutMs / 1000)} сек)`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchJsonWithTimeout(url, opts = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { ...opts, signal: ctrl.signal });
+    const data = await resp.json().catch(() => null);
+    return { resp, data };
   } catch (err) {
     if (err.name === "AbortError") {
       throw new Error(state.lang === "en"
@@ -2003,18 +2024,17 @@ async function fetchPlayerSmart(nick, needHistory = false) {
 
   const base = (state.workerUrl || "").trim().replace(/\/+$/, "");
   if (base) {
-    const resp = await fetchWithTimeout(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    const { resp, data } = await fetchJsonWithTimeout(`${base}/api/player?nick=${encodeURIComponent(nick)}`);
+    if (!resp.ok) throw new Error((data && data.error) || `HTTP ${resp.status}`);
+    if (!data) throw new Error(state.lang === "en" ? "Empty/invalid JSON from proxy" : "Пустой или битый JSON от прокси");
     const norm = normalizePlayerPayload(nick, data);
     norm.ts = now; playerCache[nick] = norm; return norm;
   }
 
   try {
-    const resp = await fetchWithTimeout(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`);
+    const { resp, data } = await fetchJsonWithTimeout(`https://ddnet.org/players/?json2=${encodeURIComponent(nick)}`);
     if (resp.status === 404) throw new Error(`Player '${nick}' not found`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
     if (!data || !data.points) throw new Error(`Player '${nick}' not found`);
     const norm = normalizePlayerPayload(nick, data);
     norm.ts = now; playerCache[nick] = norm; return norm;
@@ -2045,14 +2065,18 @@ async function runWithProfiles() {
   if (!active.length) { toast(state.lang === "en" ? "Enter a nickname" : "Введи хотя бы один ник"); return; }
   if (active.every(p => p.target === null)) { toast(state.lang === "en" ? "Set at least one target" : "Укажи цель хотя бы одному игроку"); return; }
 
-  const btn = $("findRouteBtn"); btn.disabled = true;
+  const btn = $("findRouteBtn");
+  const en = state.lang === "en";
+  let doneCnt = 0;
+  btn.disabled = true;
+  btn.textContent = en ? `Loading 0/${active.length}...` : `Загрузка 0/${active.length}...`;
   try {
-    const fetched = [];
-    for (let i = 0; i < active.length; i++) {
-      btn.textContent = `${i + 1}/${active.length}: ${active[i].nick}...`;
-      const prof = await fetchPlayerSmart(active[i].nick, false);
-      fetched.push({ nick: active[i].nick, target: active[i].target, pts: prof.pts, done: prof.done });
-    }
+    const fetched = await Promise.all(active.map(async (p) => {
+      const prof = await fetchPlayerSmart(p.nick, false);
+      doneCnt++;
+      btn.textContent = `${doneCnt}/${active.length}: ${p.nick}...`;
+      return { nick: p.nick, target: p.target, pts: prof.pts, done: prof.done };
+    }));
     lastFetchedPlayers = fetched; tableLimit = TABLE_PAGE_SIZE; recalcCurrentView(true);
   } catch (e) { toast(e.message); }
   finally { btn.disabled = false; btn.textContent = tr("btn_find"); }
@@ -2602,30 +2626,56 @@ async function buildProgressGraph() {
     const n = raw.trim();
     if (n && !seen.has(n)) { seen.add(n); nicks.push(n); }
   }
-  if (!nicks.length) { toast(state.lang === "en" ? "Enter at least 1 nickname" : "Введи хотя бы 1 ник"); return; }
+  const status = $("graphStatusLine");
+  const en = state.lang === "en";
+  if (!nicks.length) {
+    toast(en ? "Enter at least 1 nickname" : "Введи хотя бы 1 ник");
+    return;
+  }
 
-  const btn = $("graphLoadBtn"); btn.disabled = true;
+  const btn = $("graphLoadBtn");
+  let doneCnt = 0;
+  btn.disabled = true;
+  btn.textContent = en ? `Loading 0/${nicks.length}...` : `Загрузка 0/${nicks.length}...`;
+  if (status) {
+    status.style.color = "var(--muted)";
+    status.textContent = en
+      ? `Fetching: ${nicks.join(", ")}...`
+      : `Загружаю: ${nicks.join(", ")}...`;
+  }
+
   try {
-    const loaded = [];
-    for (const n of nicks) {
+    const loaded = await Promise.all(nicks.map(async (n) => {
       const prof = await fetchPlayerSmart(n, true);
       if (!prof.maps || !prof.maps.length) {
-        throw new Error(state.lang === "en"
+        throw new Error(en
           ? `No finish timestamps for '${n}' (set proxy or paste JSON)`
           : `Нет истории дат для '${n}' (укажи прокси в ⚙ или вставь JSON вручную)`);
       }
-      loaded.push(prof);
-    }
+      doneCnt++;
+      btn.textContent = en ? `Loading ${doneCnt}/${nicks.length}...` : `Загрузка ${doneCnt}/${nicks.length}...`;
+      return prof;
+    }));
+
     graphPlayersData = loaded;
     actPlayerIdx = 0;
     actSelectedDay = null;
     cmpIdxA = 0;
     cmpIdxB = loaded.length > 1 ? 1 : 0;
     $("graphControlsBox").classList.remove("hidden");
+    if (status) status.textContent = "";
     prepareActivityData(true);
     renderAllCharts(true);
-  } catch (e) { toast(e.message); }
-  finally { btn.disabled = false; }
+  } catch (e) {
+    if (status) {
+      status.style.color = "var(--bad)";
+      status.textContent = `✕ ${e.message}`;
+    }
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = tr("g_build");
+  }
 }
 
 function buildPlayerSeries(prof) {
@@ -2849,7 +2899,7 @@ function blitGraphBase() {
   const canvas = $("graphCanvas");
   if (!canvas || !canvas._meta || !graphBaseCanvas) return;
   const ctx = canvas.getContext("2d");
-  const { W, H, dpr } = canvas._meta;
+  const { dpr } = canvas._meta;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
