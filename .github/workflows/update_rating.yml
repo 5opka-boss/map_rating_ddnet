@@ -61,21 +61,26 @@ jobs:
       - name: Download DDNet SQLite archive
         if: steps.check_today.outputs.should_run == 'true'
         run: |
-          URL="https://ddnet.org"
-          if ! curl -fSL --retry 2 --retry-delay 5 -o ddnet.sqlite.zip "$URL"; then
-            echo "Прямая ссылка не сработала, ищем актуальную на https://ddnet.org ..."
-            URL=$(python3 - <<'EOF'
+          URL=$(python3 - <<'EOF'
           import re, urllib.request, urllib.parse
-          html = urllib.request.urlopen("https://ddnet.org", timeout=15).read().decode("utf-8", "ignore")
-          m = re.search(r'''href=["']([^"']*sqlite[^"']*\.zip)["']''', html, re.I)
-          print(urllib.parse.urljoin("https://ddnet.org", m.group(1)) if m else "")
+          req = urllib.request.Request(
+              "https://ddnet.org/stats/",
+              headers={"User-Agent": "Mozilla/5.0"}
+          )
+          html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+          m = (
+              re.search(r'''href=["']([^"']*sqlite[^"']*\.zip)["']''', html, re.I)
+              or re.search(r'''href=["']([^"']+\.zip)["'][^>]*>\s*sqlite\s*<''', html, re.I)
+          )
+          print(urllib.parse.urljoin("https://ddnet.org/stats/", m.group(1)) if m else "")
           EOF
           )
-            echo "Found URL: $URL"
-            test -n "$URL"
-            curl -fSL --retry 3 --retry-delay 10 -o ddnet.sqlite.zip "$URL"
-          fi
+          echo "Found URL: $URL"
+          test -n "$URL"
+          curl -fSL --retry 3 --retry-delay 10 -o ddnet.sqlite.zip "$URL"
           ls -lh ddnet.sqlite.zip
+          file ddnet.sqlite.zip
+          head -c 2 ddnet.sqlite.zip | grep -q "PK"
 
       - name: Unzip and immediately remove archive
         if: steps.check_today.outputs.should_run == 'true'
@@ -102,7 +107,7 @@ jobs:
         if: steps.check_today.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add maps_rating.json maps_checkpoints.json
           if git diff --staged --quiet; then
             echo "Файлы не изменились — коммит не требуется."
